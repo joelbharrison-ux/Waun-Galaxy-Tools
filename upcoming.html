@@ -488,13 +488,11 @@
             if (!rawDateStr) return null;
             const clean = rawDateStr.trim();
 
-            // ISO YYYY-MM-DD
             const isoMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
             if (isoMatch) {
                 return new Date(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
             }
 
-            // UK DD/MM/YYYY or DD-MM-YYYY
             const ukMatch = clean.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
             if (ukMatch) {
                 return new Date(parseInt(ukMatch[3], 10), parseInt(ukMatch[2], 10) - 1, parseInt(ukMatch[1], 10));
@@ -544,7 +542,7 @@
                     parseFixturesCSV(csvText);
                 })
                 .catch(err => {
-                    listContainer.innerHTML = `<div style="padding: 10px; color: #f87171; font-size: 0.85rem;">❌ Error loading fixtures.csv (${err.message}). Make sure fixtures.csv is in the same folder and opened via a web server / GitHub Pages.</div>`;
+                    listContainer.innerHTML = `<div style="padding: 10px; color: #f87171; font-size: 0.85rem;">❌ Error loading fixtures.csv (${err.message}).</div>`;
                     updateCanvasPreview();
                 });
         }
@@ -601,14 +599,12 @@
 
                 if (!opponent && !rawDate) continue;
 
-                // Handle embedded kick-off time in venue (e.g. "Waunarlwydd @ 14:30")
                 if (!time && venue.includes('@')) {
                     const parts = venue.split('@');
                     venue = parts[0].trim();
                     time = parts[1].trim();
                 }
 
-                // Determine Home / Away status
                 let haTag = "";
                 const checkStr = `${homeAway} ${venue}`.toLowerCase();
                 if (checkStr.includes('home') || checkStr.includes('waun') || homeAway.toUpperCase() === 'H') {
@@ -632,13 +628,11 @@
                 });
             }
 
-            // Sort chronologically
             allFixtures.sort((a, b) => {
                 if (a.dateObj && b.dateObj) return a.dateObj - b.dateObj;
                 return 0;
             });
 
-            // Re-index after sort
             allFixtures.forEach((f, idx) => f.id = idx);
 
             renderFixtureChecklist();
@@ -712,7 +706,6 @@
                 if (matchingIds.length >= maxGames) break;
             }
 
-            // Fallback: if no games fall in the exact next 7 days, pick the next upcoming games in the file
             if (matchingIds.length === 0 && allFixtures.length > 0) {
                 const future = allFixtures.filter(f => !f.dateObj || f.dateObj >= today);
                 const pool = future.length > 0 ? future : allFixtures;
@@ -802,7 +795,6 @@
 
             const leftStripWidth = 240;
 
-            // Active sponsors check
             const activeSponsors = sponsorImgs.filter(img => img.src && img.complete && img.naturalWidth !== 0);
             const hasSponsors = activeSponsors.length > 0;
             const bottomStripHeight = hasSponsors ? 220 : 0;
@@ -911,7 +903,7 @@
                 ctx.drawImage(compLogoImg, centerX - (compSize / 2), compY, compSize, compSize);
             }
 
-            // Layer 3: Bottom Sponsor Strip (If sponsors uploaded)
+            // Layer 3: Bottom Sponsor Strip
             if (hasSponsors) {
                 ctx.fillStyle = "#ffffff";
                 ctx.fillRect(0, canvas.height - bottomStripHeight, canvas.width, bottomStripHeight);
@@ -978,17 +970,17 @@
             }
 
             const count = selectedFixtures.length;
-            const gap = count >= 6 ? 10 : 14;
+            const gap = count >= 6 ? 10 : 12;
             const rawCardH = (availableHeight - (gap * (count - 1))) / count;
-            const cardH = Math.min(rawCardH, 138);
+            const cardH = Math.min(rawCardH, 165);
 
-            // Vertically center the stack if fewer cards are displayed
             const totalStackH = (cardH * count) + (gap * (count - 1));
             let currentY = listStartY + Math.max(0, (availableHeight - totalStackH) / 2);
 
-            const isCompact = cardH < 88;
-            const primaryFontSize = isCompact ? 20 : (cardH < 105 ? 23 : 26);
-            const metaFontSize = isCompact ? 14 : (cardH < 105 ? 16 : 18);
+            const isCompact = cardH < 105;
+            const teamFontSize = isCompact ? 18 : (cardH < 130 ? 21 : 23);
+            const oppFontSize = isCompact ? 17 : (cardH < 130 ? 20 : 22);
+            const metaFontSize = isCompact ? 13 : (cardH < 130 ? 15 : 16);
 
             selectedFixtures.forEach(fix => {
                 // Card Background
@@ -1003,28 +995,35 @@
                 const padLeft = rightAreaX + 22;
                 const padRight = rightAreaX + contentWidth - 20;
 
-                // Top Row: Squad vs Opponent (Left) & Date + Kick-Off (Right)
-                const topTextY = currentY + (isCompact ? 12 : 18);
+                const topPad = isCompact ? 9 : 13;
+                const bottomPad = isCompact ? 9 : 13;
+                const innerH = cardH - topPad - bottomPad;
+                const lineStep = innerH / 2.2;
 
+                // Line 1: Team Playing (Left) & Date + Kick-Off (Right)
                 ctx.textAlign = "left";
                 ctx.textBaseline = "top";
                 ctx.fillStyle = textColor;
-                ctx.font = `900 ${primaryFontSize}px system-ui, sans-serif`;
+                ctx.font = `900 ${teamFontSize}px system-ui, sans-serif`;
+                ctx.fillText(truncateText(ctx, fix.team.toUpperCase(), contentWidth - 250), padLeft, currentY + topPad);
 
-                const matchTitle = `${fix.team.toUpperCase()} VS ${fix.opponent.toUpperCase()}`;
-                ctx.fillText(truncateText(ctx, matchTitle, contentWidth - 250), padLeft, topTextY);
-
-                // Date & Time Pill on Right
                 const dateStr = fix.dateObj ? formatCompactDate(fix.dateObj, fix.rawDate) : fix.rawDate.toUpperCase();
                 const dateTimeLabel = fix.time ? `${dateStr} • ${fix.time}` : dateStr;
 
                 ctx.textAlign = "right";
                 ctx.fillStyle = brandingColor;
                 ctx.font = `800 ${metaFontSize + 1}px system-ui, sans-serif`;
-                ctx.fillText(dateTimeLabel, padRight, topTextY + 3);
+                ctx.fillText(dateTimeLabel, padRight, currentY + topPad + 2);
 
-                // Bottom Row: Venue & Competition
-                const bottomTextY = currentY + cardH - (isCompact ? 14 : 20);
+                // Line 2: Separated Opponent Line underneath Team Playing
+                const oppLineY = currentY + topPad + lineStep;
+                ctx.textAlign = "left";
+                ctx.fillStyle = textColor;
+                ctx.font = `800 ${oppFontSize}px system-ui, sans-serif`;
+                ctx.fillText(truncateText(ctx, `VS ${fix.opponent.toUpperCase()}`, contentWidth - 130), padLeft, oppLineY);
+
+                // Line 3 (Bottom): Venue, Competition & Home/Away Tag
+                const bottomTextY = currentY + cardH - bottomPad;
                 ctx.textAlign = "left";
                 ctx.textBaseline = "alphabetic";
                 ctx.fillStyle = "#cbd5e1";
@@ -1037,11 +1036,10 @@
 
                 ctx.fillText(truncateText(ctx, subDetails, contentWidth - 130), padLeft, bottomTextY);
 
-                // Home / Away Badge if detected
                 if (fix.haTag) {
                     ctx.textAlign = "right";
                     ctx.fillStyle = fix.haTag === "HOME" ? "#4ade80" : "#94a3b8";
-                    ctx.font = `800 ${metaFontSize - 1}px system-ui, sans-serif`;
+                    ctx.font = `800 ${metaFontSize}px system-ui, sans-serif`;
                     ctx.fillText(fix.haTag, padRight, bottomTextY);
                 }
 
