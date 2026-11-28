@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waun Galaxy Weekly Fixtures Engine</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --accent: #0d8c22;
+            --text: #f8fafc;
+            --border: #334155;
+        }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .header-bar {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .exit-btn {
+            background-color: var(--bg-secondary);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .exit-btn:hover {
+            background-color: var(--border);
+            border-color: #64748b;
+        }
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+        }
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 6px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+            background-color: #000;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #94a3b8;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            box-sizing: border-box;
+            font-size: 0.95rem;
+        }
+        input[type="range"] {
+            padding: 0;
+            cursor: pointer;
+        }
+        input[type="checkbox"] {
+            width: auto;
+            accent-color: #0d8c22;
+            cursor: pointer;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #0d8c22;
+        }
+        input[type="file"] {
+            padding: 6px;
+            cursor: pointer;
+        }
+        .row-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .triple-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+        .history-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .action-btn {
+            flex: 1;
+            padding: 8px 12px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .action-btn:hover:not(:disabled) {
+            background-color: var(--border);
+        }
+        .action-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .fixture-checklist {
+            max-height: 185px;
+            overflow-y: auto;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px;
+        }
+        .fixture-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 8px;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .fixture-item:last-child {
+            border-bottom: none;
+        }
+        .fixture-item:hover {
+            background-color: rgba(255, 255, 255, 0.04);
+        }
+        .fixture-item span {
+            flex: 1;
+            line-height: 1.3;
+        }
+        .fixture-tag {
+            font-size: 0.72rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background-color: #1e293b;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+        h1 { margin: 0; font-size: 1.85rem; font-weight: 800; letter-spacing: -0.025em; }
+        h2 { margin: 0 0 16px 0; font-size: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; font-weight: 600; }
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background-color: #0d8c22;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        hr { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+    <div class="header-bar">
+        <div>
+            <h1>🌌 Waun Galaxy Pro Media Engine</h1>
+            <div class="badge">Weekly Fixtures Studio</div>
+        </div>
+        <a href="index.html" class="exit-btn">← Exit to Dashboard</a>
+    </div>
+
+    <div class="container">
+        <!-- Control Panel -->
+        <div class="panel">
+            <h2>Schedule Configuration</h2>
+
+            <div class="history-controls">
+                <button id="undo-btn" class="action-btn" onclick="undoState()" disabled>↩ Undo</button>
+                <button id="redo-btn" class="action-btn" onclick="redoState()" disabled>↪ Redo</button>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="game-count-select">Number of Games to Show</label>
+                    <select id="game-count-select" onchange="onFilterOrCountChange()">
+                        <option value="2">2 Games</option>
+                        <option value="3">3 Games</option>
+                        <option value="4" selected>4 Games</option>
+                        <option value="5">5 Games</option>
+                        <option value="6">6 Games</option>
+                        <option value="7">7 Games</option>
+                        <option value="8">8 Games</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="date-window-select">Date Filter (from fixtures.html)</label>
+                    <select id="date-window-select" onchange="onFilterOrCountChange()">
+                        <option value="7" selected>Next 7 Days</option>
+                        <option value="10">Next 10 Days</option>
+                        <option value="14">Next 14 Days</option>
+                        <option value="UPCOMING">All Upcoming Games</option>
+                        <option value="ALL">All Games in fixtures.html</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Select Fixtures to Include (<span id="selected-count-label">0</span> selected)</label>
+                <div id="fixture-checklist" class="fixture-checklist">
+                    <div style="padding: 10px; color: #94a3b8; font-size: 0.85rem;">Loading fixtures.html...</div>
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="header-kicker-input">Top Kicker Label</label>
+                    <input type="text" id="header-kicker-input" value="CLUB SCHEDULE" oninput="updateCanvasPreview()">
+                </div>
+                <div class="form-group">
+                    <label for="header-title-input">Main Headline</label>
+                    <input type="text" id="header-title-input" value="UPCOMING FIXTURES" oninput="updateCanvasPreview()">
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="comp-logo-uploader">Optional Crest / League Badge</label>
+                    <input type="file" id="comp-logo-uploader" accept="image/*" onchange="onCompLogoUploaded()">
+                </div>
+                <div class="form-group">
+                    <label for="bg-file-uploader">Background Canvas Image</label>
+                    <input type="file" id="bg-file-uploader" accept="image/*" onchange="onBackgroundFileUploaded()">
+                </div>
+            </div>
+
+            <!-- Background Image Controls -->
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="bg-opacity-slider">Background Opacity (<span id="opacity-val">90%</span>)</label>
+                    <input type="range" id="bg-opacity-slider" min="0" max="1" step="0.05" value="0.9" oninput="onOpacityChange(this.value)">
+                </div>
+                <div class="form-group">
+                    <label for="bg-zoom-slider">Background Zoom (<span id="zoom-val">100%</span>)</label>
+                    <input type="range" id="bg-zoom-slider" min="0.5" max="2.5" step="0.05" value="1.0" oninput="onZoomChange(this.value)">
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="bg-offset-x-slider">Horizontal Pan (X Offset: <span id="offset-x-val">0px</span>)</label>
+                    <input type="range" id="bg-offset-x-slider" min="-300" max="300" step="5" value="0" oninput="onOffsetXChange(this.value)">
+                </div>
+                <div class="form-group">
+                    <label for="bg-offset-y-slider">Vertical Pan (Y Offset: <span id="offset-y-val">0px</span>)</label>
+                    <input type="range" id="bg-offset-y-slider" min="-300" max="300" step="5" value="0" oninput="onOffsetYChange(this.value)">
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- Sponsor Logos Uploaders -->
+            <label>Sponsor Logos (Up to 3 - Leave empty to hide sponsor strip)</label>
+            <div class="triple-grid" style="margin-bottom: 16px;">
+                <input type="file" id="sponsor1-uploader" accept="image/*" onchange="onSponsorUploaded(0)">
+                <input type="file" id="sponsor2-uploader" accept="image/*" onchange="onSponsorUploaded(1)">
+                <input type="file" id="sponsor3-uploader" accept="image/*" onchange="onSponsorUploaded(2)">
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="home-crest-bg-color">Club Crest Background Color</label>
+                    <input type="color" id="home-crest-bg-color" value="#ffffff" oninput="updateCanvasPreview()">
+                </div>
+                <div class="form-group">
+                    <label for="card-bg-opacity">Fixture Card Darkness (<span id="card-alpha-val">75%</span>)</label>
+                    <input type="range" id="card-bg-opacity" min="0.2" max="0.95" step="0.05" value="0.75" oninput="onCardAlphaChange(this.value)">
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="bg-color">Graphic Accent Branding Theme</label>
+                    <input type="color" id="bg-color" value="#0d8c22" oninput="updateCanvasPreview()">
+                </div>
+                <div class="form-group">
+                    <label for="text-color">Typography Color Tint</label>
+                    <input type="color" id="text-color" value="#ffffff" oninput="updateCanvasPreview()">
+                </div>
+            </div>
+        </div>
+
+        <!-- Canvas Preview Panel -->
+        <div class="panel preview-panel">
+            <h2>Live Production Canvas</h2>
+            <canvas id="clubMediaCanvas" width="1000" height="1000"></canvas>
+            <p style="font-size: 0.8rem; color: #64748b; margin-top: 14px; text-align: center; font-weight: 500;">
+                Right-click the production window above to save or export your weekly fixtures graphic.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let allFixtures = [];
+        const canvas = document.getElementById('clubMediaCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let clubLogoImg = new Image();
+        let compLogoImg = new Image();
+        let posterBackgroundImg = new Image();
+        let sponsorImgs = [new Image(), new Image(), new Image()];
+
+        clubLogoImg.crossOrigin = "anonymous";
+        compLogoImg.crossOrigin = "anonymous";
+        posterBackgroundImg.crossOrigin = "anonymous";
+        sponsorImgs.forEach(img => img.crossOrigin = "anonymous");
+
+        clubLogoImg.src = 'WaunG.png';
+
+        clubLogoImg.onload = () => updateCanvasPreview();
+        posterBackgroundImg.onload = () => updateCanvasPreview();
+        compLogoImg.onload = () => updateCanvasPreview();
+        sponsorImgs.forEach(img => img.onload = () => updateCanvasPreview());
+
+        let historyStack = [];
+        let historyIndex = -1;
+        let isUndoRedoOperation = false;
+
+        window.addEventListener('load', () => {
+            loadFixturesHTMLFile();
+            setupChangeListeners();
+            saveState();
+        });
+
+        function setupChangeListeners() {
+            const inputs = document.querySelectorAll('input:not([type="checkbox"]), select');
+            inputs.forEach(input => {
+                input.addEventListener('change', () => {
+                    if (!isUndoRedoOperation) saveState();
+                });
+            });
+        }
+
+        function onOpacityChange(val) {
+            document.getElementById('opacity-val').textContent = `${Math.round(val * 100)}%`;
+            updateCanvasPreview();
+        }
+
+        function onZoomChange(val) {
+            document.getElementById('zoom-val').textContent = `${Math.round(val * 100)}%`;
+            updateCanvasPreview();
+        }
+
+        function onOffsetXChange(val) {
+            document.getElementById('offset-x-val').textContent = `${val}px`;
+            updateCanvasPreview();
+        }
+
+        function onOffsetYChange(val) {
+            document.getElementById('offset-y-val').textContent = `${val}px`;
+            updateCanvasPreview();
+        }
+
+        function onCardAlphaChange(val) {
+            document.getElementById('card-alpha-val').textContent = `${Math.round(val * 100)}%`;
+            updateCanvasPreview();
+        }
+
+        function getCurrentState() {
+            const checkedIds = Array.from(document.querySelectorAll('.fixture-checkbox:checked')).map(cb => parseInt(cb.value, 10));
+            return {
+                gameCount: document.getElementById('game-count-select').value,
+                dateWindow: document.getElementById('date-window-select').value,
+                checkedIds,
+                headerKicker: document.getElementById('header-kicker-input').value,
+                headerTitle: document.getElementById('header-title-input').value,
+                bgOpacity: document.getElementById('bg-opacity-slider').value,
+                bgZoom: document.getElementById('bg-zoom-slider').value,
+                bgOffsetX: document.getElementById('bg-offset-x-slider').value,
+                bgOffsetY: document.getElementById('bg-offset-y-slider').value,
+                homeCrestBg: document.getElementById('home-crest-bg-color').value,
+                cardBgOpacity: document.getElementById('card-bg-opacity').value,
+                bgColor: document.getElementById('bg-color').value,
+                textColor: document.getElementById('text-color').value
+            };
+        }
+
+        function restoreState(state) {
+            isUndoRedoOperation = true;
+            document.getElementById('game-count-select').value = state.gameCount;
+            document.getElementById('date-window-select').value = state.dateWindow;
+            document.getElementById('header-kicker-input').value = state.headerKicker;
+            document.getElementById('header-title-input').value = state.headerTitle;
+            document.getElementById('bg-opacity-slider').value = state.bgOpacity;
+            document.getElementById('opacity-val').textContent = `${Math.round(state.bgOpacity * 100)}%`;
+            document.getElementById('bg-zoom-slider').value = state.bgZoom;
+            document.getElementById('zoom-val').textContent = `${Math.round(state.bgZoom * 100)}%`;
+            document.getElementById('bg-offset-x-slider').value = state.bgOffsetX;
+            document.getElementById('offset-x-val').textContent = `${state.bgOffsetX}px`;
+            document.getElementById('bg-offset-y-slider').value = state.bgOffsetY;
+            document.getElementById('offset-y-val').textContent = `${state.bgOffsetY}px`;
+            document.getElementById('home-crest-bg-color').value = state.homeCrestBg;
+            document.getElementById('card-bg-opacity').value = state.cardBgOpacity;
+            document.getElementById('card-alpha-val').textContent = `${Math.round(state.cardBgOpacity * 100)}%`;
+            document.getElementById('bg-color').value = state.bgColor;
+            document.getElementById('text-color').value = state.textColor;
+
+            if (state.checkedIds) {
+                document.querySelectorAll('.fixture-checkbox').forEach(cb => {
+                    cb.checked = state.checkedIds.includes(parseInt(cb.value, 10));
+                });
+                updateSelectedCountLabel();
+            }
+
+            updateCanvasPreview();
+            isUndoRedoOperation = false;
+            updateHistoryButtons();
+        }
+
+        function saveState() {
+            if (isUndoRedoOperation) return;
+            const currentState = getCurrentState();
+            if (historyIndex < historyStack.length - 1) {
+                historyStack = historyStack.slice(0, historyIndex + 1);
+            }
+            historyStack.push(currentState);
+            historyIndex = historyStack.length - 1;
+            updateHistoryButtons();
+        }
+
+        function undoState() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                restoreState(historyStack[historyIndex]);
+            }
+        }
+
+        function redoState() {
+            if (historyIndex < historyStack.length - 1) {
+                historyIndex++;
+                restoreState(historyStack[historyIndex]);
+            }
+        }
+
+        function updateHistoryButtons() {
+            document.getElementById('undo-btn').disabled = historyIndex <= 0;
+            document.getElementById('redo-btn').disabled = historyIndex >= historyStack.length - 1;
+        }
+
+        function parseFlexibleDate(rawDateStr) {
+            if (!rawDateStr) return null;
+            const clean = rawDateStr.trim();
+
+            // ISO YYYY-MM-DD
+            const isoMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            if (isoMatch) {
+                return new Date(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
+            }
+
+            // UK DD/MM/YYYY or DD-MM-YYYY
+            const ukMatch = clean.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+            if (ukMatch) {
+                return new Date(parseInt(ukMatch[3], 10), parseInt(ukMatch[2], 10) - 1, parseInt(ukMatch[1], 10));
+            }
+
+            const parsed = new Date(clean);
+            return isNaN(parsed.getTime()) ? null : parsed;
+        }
+
+        function getOrdinalSuffix(day) {
+            if (day > 3 && day < 21) return 'th';
+            switch (day % 10) {
+                case 1:  return "st";
+                case 2:  return "nd";
+                case 3:  return "rd";
+                default: return "th";
+            }
+        }
+
+        function formatCompactDate(dateObj, fallbackStr) {
+            if (!dateObj || isNaN(dateObj.getTime())) return fallbackStr || "TBC";
+            const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+            const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+            const d = dateObj.getDate();
+            return `${days[dateObj.getDay()]} ${d}${getOrdinalSuffix(d).toUpperCase()} ${months[dateObj.getMonth()]}`;
+        }
+
+        function formatHHMM(timeStr) {
+            if (!timeStr) return "";
+            const match = timeStr.match(/(\d{1,2})[:.](\d{2})/);
+            if (match) {
+                return `${match[1].padStart(2, '0')}:${match[2]}`;
+            }
+            return timeStr.trim();
+        }
+
+        function loadFixturesHTMLFile() {
+            const listContainer = document.getElementById('fixture-checklist');
+            fetch('fixtures.html')
+                .then(res => {
+                    if (!res.ok) throw new Error("Could not load fixtures.html");
+                    return res.text();
+                })
+                .then(htmlText => {
+                    parseFixturesHTML(htmlText);
+                })
+                .catch(err => {
+                    listContainer.innerHTML = `<div style="padding: 10px; color: #f87171; font-size: 0.85rem;">❌ Error loading fixtures.html (${err.message}). Ensure fixtures.html is in the same folder.</div>`;
+                    updateCanvasPreview();
+                });
+        }
+
+        function parseFixturesHTML(htmlText) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(htmlText, 'text/html');
+            allFixtures = [];
+
+            // Strategy 1: Parse HTML Tables
+            const tables = doc.querySelectorAll('table');
+            tables.forEach(table => {
+                const rows = Array.from(table.querySelectorAll('tr'));
+                if (rows.length < 2) return;
+
+                const headerCells = Array.from(rows[0].querySelectorAll('th, td')).map(c => c.textContent.trim().toLowerCase());
+                const idxDate = headerCells.findIndex(h => h.includes('dat'));
+                const idxTeam = headerCells.findIndex(h => h === 'team' || h === 'squad' || h.includes('age') || h.includes('unit'));
+                const idxOpponent = headerCells.findIndex(h => h.includes('opp') || h.includes('against') || h.includes('vs'));
+                const idxHomeAway = headerCells.findIndex(h => h.includes('h/a') || h.includes('home') || h.includes('loc'));
+                const idxVenue = headerCells.findIndex(h => h.includes('ven') || h.includes('pitch'));
+                const idxComp = headerCells.findIndex(h => h.includes('comp') || h.includes('league') || h.includes('cup'));
+                const idxTime = headerCells.findIndex(h => h.includes('time') || h.includes('ko') || h.includes('kick'));
+
+                const hasExplicitHeaders = idxDate !== -1 || idxOpponent !== -1;
+                const startRow = hasExplicitHeaders ? 1 : 0;
+
+                for (let i = startRow; i < rows.length; i++) {
+                    const cells = Array.from(rows[i].querySelectorAll('td')).map(td => td.textContent.trim());
+                    if (cells.length < 2) continue;
+
+                    let rawDate = idxDate !== -1 ? (cells[idxDate] || "") : (cells[0] || "");
+                    let team = idxTeam !== -1 ? (cells[idxTeam] || "First Team") : (cells[1] || "First Team");
+                    let opponent = idxOpponent !== -1 ? (cells[idxOpponent] || "") : (cells[2] || "");
+                    let venue = idxVenue !== -1 ? (cells[idxVenue] || "") : (cells[3] || "");
+                    let comp = idxComp !== -1 ? (cells[idxComp] || "") : (cells[4] || "");
+                    let time = idxTime !== -1 ? (cells[idxTime] || "") : (cells[5] || "");
+                    let homeAway = idxHomeAway !== -1 ? (cells[idxHomeAway] || "") : "";
+
+                    if (!opponent && !rawDate) continue;
+
+                    // Extract embedded time if venue contains '@'
+                    if (!time && venue.includes('@')) {
+                        const parts = venue.split('@');
+                        venue = parts[0].trim();
+                        time = parts[1].trim();
+                    }
+
+                    // Determine Home/Away tag
+                    let haTag = "";
+                    const checkStr = `${homeAway} ${venue}`.toLowerCase();
+                    if (checkStr.includes('home') || checkStr.includes('waun') || homeAway.toUpperCase() === 'H') {
+                        haTag = "HOME";
+                    } else if (checkStr.includes('away') || homeAway.toUpperCase() === 'A') {
+                        haTag = "AWAY";
+                    }
+
+                    const dateObj = parseFlexibleDate(rawDate);
+                    allFixtures.push({
+                        id: allFixtures.length,
+                        rawDate,
+                        dateObj,
+                        team: team || "First Team",
+                        opponent: opponent || "TBC",
+                        venue: venue || "TBC",
+                        competition: comp || "",
+                        time: formatHHMM(time),
+                        haTag
+                    });
+                }
+            });
+
+            // Strategy 2: Fallback to structured cards/items with data attributes or classes if no table rows found
+            if (allFixtures.length === 0) {
+                const cards = doc.querySelectorAll('[data-opponent], .fixture-row, .fixture-card, .match-row');
+                cards.forEach(el => {
+                    const rawDate = el.dataset.date || el.querySelector('.date, .match-date')?.textContent.trim() || "";
+                    const team = el.dataset.team || el.dataset.squad || el.querySelector('.team, .squad')?.textContent.trim() || "First Team";
+                    const opponent = el.dataset.opponent || el.querySelector('.opponent')?.textContent.trim() || "";
+                    const venue = el.dataset.venue || el.querySelector('.venue')?.textContent.trim() || "TBC";
+                    const comp = el.dataset.competition || el.querySelector('.competition, .comp')?.textContent.trim() || "";
+                    const time = el.dataset.time || el.querySelector('.time, .ko')?.textContent.trim() || "";
+
+                    if (opponent || rawDate) {
+                        allFixtures.push({
+                            id: allFixtures.length,
+                            rawDate,
+                            dateObj: parseFlexibleDate(rawDate),
+                            team,
+                            opponent,
+                            venue,
+                            competition: comp,
+                            time: formatHHMM(time),
+                            haTag: venue.toLowerCase().includes('waun') || venue.toLowerCase().includes('home') ? "HOME" : ""
+                        });
+                    }
+                });
+            }
+
+            // Sort chronologically
+            allFixtures.sort((a, b) => {
+                if (a.dateObj && b.dateObj) return a.dateObj - b.dateObj;
+                return 0;
+            });
+
+            // Re-index after sort
+            allFixtures.forEach((f, idx) => f.id = idx);
+
+            renderFixtureChecklist();
+            applyAutoSelection();
+        }
+
+        function renderFixtureChecklist() {
+            const listContainer = document.getElementById('fixture-checklist');
+            if (allFixtures.length === 0) {
+                listContainer.innerHTML = `<div style="padding: 10px; color: #94a3b8; font-size: 0.85rem;">No fixtures found inside fixtures.html.</div>`;
+                return;
+            }
+
+            listContainer.innerHTML = '';
+            allFixtures.forEach(fix => {
+                const label = document.createElement('label');
+                label.className = 'fixture-item';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'fixture-checkbox';
+                checkbox.value = fix.id;
+                checkbox.addEventListener('change', () => {
+                    updateSelectedCountLabel();
+                    updateCanvasPreview();
+                    if (!isUndoRedoOperation) saveState();
+                });
+
+                const dateLabel = fix.dateObj ? formatCompactDate(fix.dateObj, fix.rawDate) : fix.rawDate;
+                const textSpan = document.createElement('span');
+                textSpan.innerHTML = `<strong>${dateLabel}</strong> — ${fix.team} vs ${fix.opponent}`;
+
+                const tagSpan = document.createElement('span');
+                tagSpan.className = 'fixture-tag';
+                tagSpan.style.flex = 'none';
+                tagSpan.textContent = fix.time || fix.haTag || 'FIXTURE';
+
+                label.appendChild(checkbox);
+                label.appendChild(textSpan);
+                label.appendChild(tagSpan);
+                listContainer.appendChild(label);
+            });
+        }
+
+        function applyAutoSelection() {
+            const maxGames = parseInt(document.getElementById('game-count-select').value, 10);
+            const windowSetting = document.getElementById('date-window-select').value;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            let matchingIds = [];
+
+            for (const fix of allFixtures) {
+                if (windowSetting === "ALL") {
+                    matchingIds.push(fix.id);
+                } else if (fix.dateObj) {
+                    const diffDays = (fix.dateObj - today) / (1000 * 60 * 60 * 24);
+                    if (windowSetting === "UPCOMING") {
+                        if (diffDays >= 0) matchingIds.push(fix.id);
+                    } else {
+                        const maxDays = parseInt(windowSetting, 10);
+                        if (diffDays >= 0 && diffDays <= maxDays) {
+                            matchingIds.push(fix.id);
+                        }
+                    }
+                } else {
+                    matchingIds.push(fix.id);
+                }
+
+                if (matchingIds.length >= maxGames) break;
+            }
+
+            // Fallback: if no games fall in the exact next 7 days, pick the next upcoming games in the file
+            if (matchingIds.length === 0 && allFixtures.length > 0) {
+                const future = allFixtures.filter(f => !f.dateObj || f.dateObj >= today);
+                const pool = future.length > 0 ? future : allFixtures;
+                matchingIds = pool.slice(0, maxGames).map(f => f.id);
+            }
+
+            document.querySelectorAll('.fixture-checkbox').forEach(cb => {
+                cb.checked = matchingIds.includes(parseInt(cb.value, 10));
+            });
+
+            updateSelectedCountLabel();
+            updateCanvasPreview();
+        }
+
+        function onFilterOrCountChange() {
+            applyAutoSelection();
+            saveState();
+        }
+
+        function updateSelectedCountLabel() {
+            const count = document.querySelectorAll('.fixture-checkbox:checked').length;
+            document.getElementById('selected-count-label').textContent = count;
+        }
+
+        function onBackgroundFileUploaded() {
+            const fileInput = document.getElementById('bg-file-uploader');
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    posterBackgroundImg.src = e.target.result;
+                    saveState();
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            }
+        }
+
+        function onCompLogoUploaded() {
+            const fileInput = document.getElementById('comp-logo-uploader');
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    compLogoImg.src = e.target.result;
+                    saveState();
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            }
+        }
+
+        function onSponsorUploaded(index) {
+            const fileInput = document.getElementById(`sponsor${index+1}-uploader`);
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    sponsorImgs[index].src = e.target.result;
+                    saveState();
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            }
+        }
+
+        function drawRoundedRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        function updateCanvasPreview() {
+            const headerKicker = document.getElementById('header-kicker-input').value.toUpperCase();
+            const headerTitle = document.getElementById('header-title-input').value.toUpperCase();
+            const brandingColor = document.getElementById('bg-color').value;
+            const homeCrestBg = document.getElementById('home-crest-bg-color').value;
+            const textColor = document.getElementById('text-color').value;
+            const cardAlpha = parseFloat(document.getElementById('card-bg-opacity').value);
+
+            const bgOpacity = parseFloat(document.getElementById('bg-opacity-slider').value);
+            const bgZoom = parseFloat(document.getElementById('bg-zoom-slider').value);
+            const bgOffsetX = parseFloat(document.getElementById('bg-offset-x-slider').value);
+            const bgOffsetY = parseFloat(document.getElementById('bg-offset-y-slider').value);
+
+            const leftStripWidth = 240;
+
+            // Active sponsors check
+            const activeSponsors = sponsorImgs.filter(img => img.src && img.complete && img.naturalWidth !== 0);
+            const hasSponsors = activeSponsors.length > 0;
+            const bottomStripHeight = hasSponsors ? 220 : 0;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Layer 1: Background Image Area
+            const activeViewWidth = canvas.width - leftStripWidth;
+            const activeViewHeight = canvas.height - bottomStripHeight;
+
+            ctx.fillStyle = "#0c111d";
+            ctx.fillRect(leftStripWidth, 0, activeViewWidth, activeViewHeight);
+
+            if (posterBackgroundImg.src && posterBackgroundImg.complete && posterBackgroundImg.naturalWidth !== 0) {
+                const imgRatio = posterBackgroundImg.naturalWidth / posterBackgroundImg.naturalHeight;
+                const viewRatio = activeViewWidth / activeViewHeight;
+                let drawW, drawH, drawX, drawY;
+
+                if (imgRatio > viewRatio) {
+                    drawH = activeViewHeight;
+                    drawW = activeViewHeight * imgRatio;
+                } else {
+                    drawW = activeViewWidth;
+                    drawH = activeViewWidth / imgRatio;
+                }
+
+                drawW *= bgZoom;
+                drawH *= bgZoom;
+
+                drawX = leftStripWidth + ((activeViewWidth - drawW) / 2) + bgOffsetX;
+                drawY = ((activeViewHeight - drawH) / 2) + bgOffsetY;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(leftStripWidth, 0, activeViewWidth, activeViewHeight);
+                ctx.clip();
+
+                ctx.globalAlpha = bgOpacity;
+                ctx.drawImage(posterBackgroundImg, drawX, drawY, drawW, drawH);
+                ctx.restore();
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(leftStripWidth, 0, activeViewWidth, activeViewHeight);
+                ctx.clip();
+                ctx.fillStyle = "rgba(10, 15, 30, 0.45)";
+                ctx.fillRect(leftStripWidth, 0, activeViewWidth, activeViewHeight);
+                ctx.restore();
+            }
+
+            // Outer Top Framing Accent Bar
+            ctx.fillStyle = brandingColor;
+            ctx.fillRect(leftStripWidth, 0, activeViewWidth, 16);
+
+            // Gradient Overlay
+            let gradient = ctx.createLinearGradient(leftStripWidth, 0, canvas.width, activeViewHeight);
+            gradient.addColorStop(0, "rgba(12, 17, 29, 0.15)");
+            gradient.addColorStop(1, "rgba(12, 17, 29, 0.92)");
+            ctx.fillStyle = gradient;
+            ctx.fillRect(leftStripWidth, 0, activeViewWidth, activeViewHeight);
+
+            // Layer 2: Left White Sidebar
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, leftStripWidth, canvas.height);
+
+            // Right Border Accent on Left Strip
+            ctx.fillStyle = brandingColor;
+            ctx.fillRect(leftStripWidth - 5, 0, 5, canvas.height);
+
+            // Club Crest in Left Sidebar
+            const crestDimension = 195;
+            const centerX = leftStripWidth / 2;
+            const crestY = hasSponsors ? 185 : 220;
+
+            ctx.fillStyle = homeCrestBg;
+            ctx.beginPath();
+            ctx.arc(centerX, crestY, (crestDimension / 2) + 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (clubLogoImg.src && clubLogoImg.complete && clubLogoImg.naturalWidth !== 0) {
+                ctx.drawImage(clubLogoImg, centerX - (crestDimension / 2), crestY - (crestDimension / 2), crestDimension, crestDimension);
+            } else {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+                ctx.beginPath();
+                ctx.arc(centerX, crestY, crestDimension / 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#334155";
+                ctx.font = "bold 16px system-ui, sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("WAUN GALAXY", centerX, crestY);
+            }
+
+            // Club Name Under Crest
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "900 18px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            ctx.fillText("WAUNARLWYDD", centerX, crestY + (crestDimension / 2) + 18);
+            ctx.fillText("GALAXY FC", centerX, crestY + (crestDimension / 2) + 40);
+
+            // Optional Competition/League Logo in Lower Left Sidebar
+            if (compLogoImg.src && compLogoImg.complete && compLogoImg.naturalWidth !== 0) {
+                const compSize = 150;
+                const compY = hasSponsors ? 560 : 720;
+                ctx.drawImage(compLogoImg, centerX - (compSize / 2), compY, compSize, compSize);
+            }
+
+            // Layer 3: Bottom Sponsor Strip (If sponsors uploaded)
+            if (hasSponsors) {
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, canvas.height - bottomStripHeight, canvas.width, bottomStripHeight);
+
+                ctx.fillStyle = brandingColor;
+                ctx.fillRect(leftStripWidth, canvas.height - bottomStripHeight, activeViewWidth, 5);
+
+                const sponsorCount = activeSponsors.length;
+                const slotWidth = canvas.width / sponsorCount;
+                const maxSponsorH = 140;
+                const maxSponsorW = slotWidth * 0.75;
+
+                activeSponsors.forEach((img, idx) => {
+                    const sCenterX = (slotWidth * idx) + (slotWidth / 2);
+                    const sCenterY = canvas.height - (bottomStripHeight / 2);
+
+                    let renderW = img.naturalWidth;
+                    let renderH = img.naturalHeight;
+                    const scale = Math.min(maxSponsorW / renderW, maxSponsorH / renderH);
+                    renderW *= scale;
+                    renderH *= scale;
+
+                    ctx.drawImage(img, sCenterX - (renderW / 2), sCenterY - (renderH / 2), renderW, renderH);
+                });
+            }
+
+            // Layer 4: Main Content Header
+            const rightAreaX = leftStripWidth + 40;
+            const contentWidth = activeViewWidth - 80;
+
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+
+            ctx.fillStyle = brandingColor;
+            ctx.font = "900 24px system-ui, sans-serif";
+            ctx.letterSpacing = "4px";
+            ctx.fillText(headerKicker || "CLUB SCHEDULE", rightAreaX, 46);
+
+            ctx.fillStyle = textColor;
+            ctx.font = "black italic 900 46px system-ui, sans-serif";
+            ctx.letterSpacing = "0px";
+            ctx.fillText(headerTitle || "UPCOMING FIXTURES", rightAreaX, 80);
+
+            // Layer 5: Render Selected Fixture Rows
+            const maxGames = parseInt(document.getElementById('game-count-select').value, 10);
+            const selectedIds = Array.from(document.querySelectorAll('.fixture-checkbox:checked')).map(cb => parseInt(cb.value, 10));
+            const selectedFixtures = allFixtures.filter(f => selectedIds.includes(f.id)).slice(0, maxGames);
+
+            const listStartY = 152;
+            const listEndY = activeViewHeight - 28;
+            const availableHeight = listEndY - listStartY;
+
+            if (selectedFixtures.length === 0) {
+                ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
+                drawRoundedRect(ctx, rightAreaX, listStartY, contentWidth, 120, 10);
+                ctx.fill();
+
+                ctx.fillStyle = "#94a3b8";
+                ctx.font = "600 22px system-ui, sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("No fixtures selected from fixtures.html", rightAreaX + (contentWidth / 2), listStartY + 60);
+                return;
+            }
+
+            const count = selectedFixtures.length;
+            const gap = count >= 6 ? 10 : 14;
+            const rawCardH = (availableHeight - (gap * (count - 1))) / count;
+            const cardH = Math.min(rawCardH, 138);
+
+            // Vertically center the stack if fewer cards are displayed
+            const totalStackH = (cardH * count) + (gap * (count - 1));
+            let currentY = listStartY + Math.max(0, (availableHeight - totalStackH) / 2);
+
+            const isCompact = cardH < 88;
+            const primaryFontSize = isCompact ? 20 : (cardH < 105 ? 23 : 26);
+            const metaFontSize = isCompact ? 14 : (cardH < 105 ? 16 : 18);
+
+            selectedFixtures.forEach(fix => {
+                // Card Background
+                ctx.fillStyle = `rgba(15, 23, 42, ${cardAlpha})`;
+                drawRoundedRect(ctx, rightAreaX, currentY, contentWidth, cardH, 8);
+                ctx.fill();
+
+                // Left Accent Bar on Card
+                ctx.fillStyle = brandingColor;
+                ctx.fillRect(rightAreaX, currentY + 8, 6, cardH - 16);
+
+                const padLeft = rightAreaX + 22;
+                const padRight = rightAreaX + contentWidth - 20;
+
+                // Top Row: Squad vs Opponent (Left) & Date + Kick-Off (Right)
+                const topTextY = currentY + (isCompact ? 12 : 18);
+
+                ctx.textAlign = "left";
+                ctx.textBaseline = "top";
+                ctx.fillStyle = textColor;
+                ctx.font = `900 ${primaryFontSize}px system-ui, sans-serif`;
+
+                const matchTitle = `${fix.team.toUpperCase()} VS ${fix.opponent.toUpperCase()}`;
+                ctx.fillText(truncateText(ctx, matchTitle, contentWidth - 250), padLeft, topTextY);
+
+                // Date & Time Pill on Right
+                const dateStr = fix.dateObj ? formatCompactDate(fix.dateObj, fix.rawDate) : fix.rawDate.toUpperCase();
+                const dateTimeLabel = fix.time ? `${dateStr} • ${fix.time}` : dateStr;
+
+                ctx.textAlign = "right";
+                ctx.fillStyle = brandingColor;
+                ctx.font = `800 ${metaFontSize + 1}px system-ui, sans-serif`;
+                ctx.fillText(dateTimeLabel, padRight, topTextY + 3);
+
+                // Bottom Row: Venue & Competition
+                const bottomTextY = currentY + cardH - (isCompact ? 14 : 20);
+                ctx.textAlign = "left";
+                ctx.textBaseline = "alphabetic";
+                ctx.fillStyle = "#cbd5e1";
+                ctx.font = `600 ${metaFontSize}px system-ui, sans-serif`;
+
+                const subDetails = [
+                    fix.venue ? `VENUE: ${fix.venue.toUpperCase()}` : "",
+                    fix.competition ? fix.competition.toUpperCase() : ""
+                ].filter(Boolean).join("   |   ");
+
+                ctx.fillText(truncateText(ctx, subDetails, contentWidth - 130), padLeft, bottomTextY);
+
+                // Home / Away Badge if detected
+                if (fix.haTag) {
+                    ctx.textAlign = "right";
+                    ctx.fillStyle = fix.haTag === "HOME" ? "#4ade80" : "#94a3b8";
+                    ctx.font = `800 ${metaFontSize - 1}px system-ui, sans-serif`;
+                    ctx.fillText(fix.haTag, padRight, bottomTextY);
+                }
+
+                currentY += cardH + gap;
+            });
+        }
+
+        function truncateText(ctx, text, maxWidth) {
+            if (ctx.measureText(text).width <= maxWidth) return text;
+            let trimmed = text;
+            while (trimmed.length > 0 && ctx.measureText(trimmed + "…").width > maxWidth) {
+                trimmed = trimmed.slice(0, -1);
+            }
+            return trimmed + "…";
+        }
+    </script>
+</body>
+</html>
