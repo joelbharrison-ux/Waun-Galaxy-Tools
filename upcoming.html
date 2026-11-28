@@ -68,10 +68,40 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
+        }
+        .format-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 16px;
+        }
+        .format-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 9px 12px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .format-btn:hover {
+            background-color: var(--border);
+        }
+        .format-btn.active {
+            background-color: var(--accent);
+            border-color: #22c55e;
+            color: #ffffff;
         }
         canvas {
             max-width: 100%;
+            max-height: 760px;
+            width: auto;
             height: auto;
             border-radius: 6px;
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
@@ -403,8 +433,21 @@
 
         <!-- Canvas Preview Panel -->
         <div class="panel preview-panel">
-            <h2>Live Production Canvas</h2>
-            <canvas id="clubMediaCanvas" width="1000" height="1000"></canvas>
+            <h2>Live Production Canvas (<span id="canvas-dims-label">1080×1080</span>)</h2>
+
+            <div class="format-bar" role="group" aria-label="Social Media Format Presets">
+                <button type="button" id="fmt-square" class="format-btn active" onclick="setCanvasFormat('SQUARE')">
+                    FB / IG Square (1:1)
+                </button>
+                <button type="button" id="fmt-portrait" class="format-btn" onclick="setCanvasFormat('PORTRAIT')">
+                    IG / FB Portrait (4:5)
+                </button>
+                <button type="button" id="fmt-story" class="format-btn" onclick="setCanvasFormat('STORY')">
+                    Stories / Reels (9:16)
+                </button>
+            </div>
+
+            <canvas id="clubMediaCanvas" width="1080" height="1080"></canvas>
             <p style="font-size: 0.8rem; color: #64748b; margin-top: 14px; text-align: center; font-weight: 500;">
                 Right-click the production window above to save or export your weekly fixtures graphic.
             </p>
@@ -412,6 +455,13 @@
     </div>
 
     <script>
+        const FORMAT_PRESETS = {
+            SQUARE:   { width: 1080, height: 1080, btnId: 'fmt-square' },
+            PORTRAIT: { width: 1080, height: 1350, btnId: 'fmt-portrait' },
+            STORY:    { width: 1080, height: 1920, btnId: 'fmt-story' }
+        };
+
+        let currentFormatKey = 'SQUARE';
         let allFixtures = [];
         let selectedFixtureIds = [];
         let cardCompLogos = {}; // keyed by fixture id -> dataURL string
@@ -443,10 +493,34 @@
         let isUndoRedoOperation = false;
 
         window.addEventListener('load', () => {
+            applyFormatPreset('SQUARE', false);
             loadFixturesCSVFile();
             setupChangeListeners();
             saveState();
         });
+
+        function setCanvasFormat(formatKey) {
+            applyFormatPreset(formatKey, true);
+            saveState();
+        }
+
+        function applyFormatPreset(formatKey, shouldRedraw = true) {
+            const preset = FORMAT_PRESETS[formatKey] || FORMAT_PRESETS.SQUARE;
+            currentFormatKey = formatKey in FORMAT_PRESETS ? formatKey : 'SQUARE';
+
+            canvas.width = preset.width;
+            canvas.height = preset.height;
+            document.getElementById('canvas-dims-label').textContent = `${preset.width}×${preset.height}`;
+
+            Object.values(FORMAT_PRESETS).forEach(p => {
+                const btn = document.getElementById(p.btnId);
+                if (btn) btn.classList.toggle('active', p.btnId === preset.btnId);
+            });
+
+            if (shouldRedraw) {
+                updateCanvasPreview();
+            }
+        }
 
         function setupChangeListeners() {
             const inputs = document.querySelectorAll('input:not([type="checkbox"]):not([type="file"]), select');
@@ -484,6 +558,7 @@
 
         function getCurrentState() {
             return {
+                formatKey: currentFormatKey,
                 gameCount: document.getElementById('game-count-select').value,
                 dateWindow: document.getElementById('date-window-select').value,
                 selectedFixtureIds: [...selectedFixtureIds],
@@ -504,6 +579,9 @@
 
         function restoreState(state) {
             isUndoRedoOperation = true;
+            if (state.formatKey) {
+                applyFormatPreset(state.formatKey, false);
+            }
             document.getElementById('game-count-select').value = state.gameCount;
             document.getElementById('date-window-select').value = state.dateWindow;
             selectedFixtureIds = [...(state.selectedFixtureIds || [])];
@@ -695,13 +773,9 @@
                     time = parts[1].trim();
                 }
 
-                let haTag = "";
                 const checkStr = `${homeAway} ${venue}`.toLowerCase();
-                if (checkStr.includes('home') || checkStr.includes('waun') || checkStr.includes('elba')|| homeAway.toUpperCase() === 'H') {
-                    haTag = "HOME";
-                } else if (homeAway.toUpperCase() === 'A') {
-                    haTag = "AWAY";
-                }
+                const isHome = checkStr.includes('home') || checkStr.includes('waun') || checkStr.includes('elba') || homeAway.toUpperCase() === 'H';
+                const haTag = isHome ? "HOME" : "AWAY";
 
                 const dateObj = parseFlexibleDate(rawDate);
 
@@ -1040,10 +1114,12 @@
             const bgOffsetX = parseFloat(document.getElementById('bg-offset-x-slider').value);
             const bgOffsetY = parseFloat(document.getElementById('bg-offset-y-slider').value);
 
-            // White left bar removed: background spans full width of canvas
+            const isStory = currentFormatKey === 'STORY';
+            const isPortrait = currentFormatKey === 'PORTRAIT';
+
             const activeSponsors = sponsorImgs.filter(img => img.src && img.complete && img.naturalWidth !== 0);
             const hasSponsors = activeSponsors.length > 0;
-            const bottomStripHeight = hasSponsors ? 220 : 0;
+            const bottomStripHeight = hasSponsors ? (isStory ? 240 : 220) : 0;
 
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -1102,14 +1178,15 @@
             ctx.fillStyle = gradient;
             ctx.fillRect(0, 0, activeViewWidth, activeViewHeight);
 
-            // Layer 2: Club Logo in Top-Left Corner (No white sidebar)
-            const crestDimension = 132;
-            const crestCenterX = 112;
-            const crestCenterY = 104;
+            // Layer 2: Larger Club Logo in Top-Left Corner
+            const crestDimension = isStory ? 176 : 164;
+            const topMargin = isStory ? 64 : 46;
+            const crestCenterX = 56 + (crestDimension / 2);
+            const crestCenterY = topMargin + (crestDimension / 2);
 
             ctx.fillStyle = homeCrestBg;
             ctx.beginPath();
-            ctx.arc(crestCenterX, crestCenterY, (crestDimension / 2) + 5, 0, Math.PI * 2);
+            ctx.arc(crestCenterX, crestCenterY, (crestDimension / 2) + 6, 0, Math.PI * 2);
             ctx.fill();
 
             if (clubLogoImg.src && clubLogoImg.complete && clubLogoImg.naturalWidth !== 0) {
@@ -1120,7 +1197,7 @@
                 ctx.arc(crestCenterX, crestCenterY, crestDimension / 2, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.fillStyle = "#ffffff";
-                ctx.font = "bold 14px system-ui, sans-serif";
+                ctx.font = "bold 16px system-ui, sans-serif";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText("WAUN GALAXY", crestCenterX, crestCenterY);
@@ -1136,7 +1213,7 @@
 
                 const sponsorCount = activeSponsors.length;
                 const slotWidth = canvas.width / sponsorCount;
-                const maxSponsorH = 140;
+                const maxSponsorH = 145;
                 const maxSponsorW = slotWidth * 0.75;
 
                 activeSponsors.forEach((img, idx) => {
@@ -1153,23 +1230,26 @@
                 });
             }
 
-            // Layer 4: Main Content Header (Positioned beside Top-Left Club Crest)
+            // Layer 4: Larger Label & Main Headline beside Top-Left Club Crest
             const headerLeftX = crestCenterX + (crestDimension / 2) + 34;
             const contentX = 56;
             const contentWidth = activeViewWidth - (contentX * 2);
+
+            const kickerFontSize = isStory ? 34 : 30;
+            const headlineFontSize = isStory ? 64 : 58;
 
             ctx.textAlign = "left";
             ctx.textBaseline = "top";
 
             ctx.fillStyle = brandingColor;
-            ctx.font = "900 24px system-ui, sans-serif";
+            ctx.font = `900 ${kickerFontSize}px system-ui, sans-serif`;
             ctx.letterSpacing = "4px";
-            ctx.fillText(headerKicker || "CLUB SCHEDULE", headerLeftX, 50);
+            ctx.fillText(headerKicker || "CLUB SCHEDULE", headerLeftX, topMargin + 6);
 
             ctx.fillStyle = textColor;
-            ctx.font = "black italic 900 48px system-ui, sans-serif";
+            ctx.font = `black italic 900 ${headlineFontSize}px system-ui, sans-serif`;
             ctx.letterSpacing = "0px";
-            ctx.fillText(headerTitle || "UPCOMING FIXTURES", headerLeftX, 86);
+            ctx.fillText(headerTitle || "UPCOMING FIXTURES", headerLeftX, topMargin + 6 + kickerFontSize + 8);
 
             // Layer 5: Render Selected & Reordered Fixture Cards
             const maxGames = parseInt(document.getElementById('game-count-select').value, 10);
@@ -1178,45 +1258,51 @@
                 .map(id => allFixtures.find(f => f.id === id))
                 .filter(Boolean);
 
-            const listStartY = 186;
-            const listEndY = activeViewHeight - 28;
+            const headerBottomY = Math.max(
+                crestCenterY + (crestDimension / 2) + 28,
+                topMargin + 6 + kickerFontSize + 8 + headlineFontSize + 28
+            );
+            const listStartY = headerBottomY;
+            const listEndY = activeViewHeight - (isStory ? 54 : 32);
             const availableHeight = listEndY - listStartY;
 
             if (selectedFixtures.length === 0) {
                 ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
-                drawRoundedRect(ctx, contentX, listStartY, contentWidth, 120, 10);
+                drawRoundedRect(ctx, contentX, listStartY, contentWidth, 130, 10);
                 ctx.fill();
 
                 ctx.fillStyle = "#94a3b8";
-                ctx.font = "600 22px system-ui, sans-serif";
+                ctx.font = "600 24px system-ui, sans-serif";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText("No fixtures selected from fixtures.csv", contentX + (contentWidth / 2), listStartY + 60);
+                ctx.fillText("No fixtures selected from fixtures.csv", contentX + (contentWidth / 2), listStartY + 65);
                 return;
             }
 
             const count = selectedFixtures.length;
-            const gap = count >= 6 ? 10 : 12;
+            const gap = isStory ? 18 : (count >= 6 ? 11 : 14);
+            const maxCardCap = isStory ? 235 : (isPortrait ? 205 : 178);
             const rawCardH = (availableHeight - (gap * (count - 1))) / count;
-            const cardH = Math.min(rawCardH, 165);
+            const cardH = Math.min(rawCardH, maxCardCap);
 
             const totalStackH = (cardH * count) + (gap * (count - 1));
             let currentY = listStartY + Math.max(0, (availableHeight - totalStackH) / 2);
 
-            const isCompact = cardH < 105;
-            const teamFontSize = isCompact ? 19 : (cardH < 130 ? 22 : 24);
-            const oppFontSize = isCompact ? 18 : (cardH < 130 ? 21 : 23);
-            const metaFontSize = isCompact ? 14 : (cardH < 130 ? 15 : 17);
+            const isCompact = cardH < 110;
+            const teamFontSize = isCompact ? 19 : (cardH < 145 ? 22 : 25);
+            const oppFontSize = isCompact ? 24 : (cardH < 145 ? 29 : 34);
+            const dateTimeFontSize = isCompact ? 17 : (cardH < 145 ? 20 : 22);
+            const metaFontSize = isCompact ? 14 : (cardH < 145 ? 16 : 17);
 
             selectedFixtures.forEach(fix => {
                 // Card Background
                 ctx.fillStyle = `rgba(15, 23, 42, ${cardAlpha})`;
-                drawRoundedRect(ctx, contentX, currentY, contentWidth, cardH, 8);
+                drawRoundedRect(ctx, contentX, currentY, contentWidth, cardH, 10);
                 ctx.fill();
 
                 // Left Accent Bar on Card
                 ctx.fillStyle = brandingColor;
-                ctx.fillRect(contentX, currentY + 8, 6, cardH - 16);
+                ctx.fillRect(contentX, currentY + 8, 7, cardH - 16);
 
                 // Resolve per-card competition logo, falling back to default competition logo if set
                 const customImg = perCardCompImgs[fix.id];
@@ -1224,42 +1310,48 @@
                 const hasDefaultLogo = defaultCompLogoImg.getAttribute('src') && defaultCompLogoImg.complete && defaultCompLogoImg.naturalWidth !== 0;
                 const activeCompImg = hasCustomLogo ? customImg : (hasDefaultLogo ? defaultCompLogoImg : null);
 
-                const logoSize = Math.min(cardH - 22, 84);
-                const rightLogoSlotWidth = activeCompImg ? (logoSize + 18) : 0;
+                const logoSize = Math.min(cardH - 24, 96);
+                const rightLogoSlotWidth = activeCompImg ? (logoSize + 20) : 0;
 
-                const padLeft = contentX + 24;
-                const padRight = contentX + contentWidth - 22 - rightLogoSlotWidth;
-                const textMaxWidth = padRight - padLeft - 240;
+                const padLeft = contentX + 26;
+                const padRight = contentX + contentWidth - 24 - rightLogoSlotWidth;
+                const dateStr = fix.dateObj ? formatCompactDate(fix.dateObj, fix.rawDate) : fix.rawDate.toUpperCase();
+                const dateTimeLabel = fix.time ? `${dateStr} • ${fix.time}` : dateStr;
 
-                const topPad = isCompact ? 9 : 13;
-                const bottomPad = isCompact ? 9 : 13;
-                const innerH = cardH - topPad - bottomPad;
-                const lineStep = innerH / 2.2;
+                ctx.font = `800 ${dateTimeFontSize}px system-ui, sans-serif`;
+                const dateTimeWidth = ctx.measureText(dateTimeLabel).width;
+                const leftTextMaxWidth = Math.max(140, (padRight - padLeft) - dateTimeWidth - 28);
 
-                // Line 1: Team Playing (Left) & Date + Kick-Off (Right)
+                const topPad = isCompact ? 10 : 14;
+                const bottomPad = isCompact ? 10 : 14;
+                const cardCenterY = currentY + (cardH / 2);
+
+                // Top Row: Team Playing (Left)
                 ctx.textAlign = "left";
                 ctx.textBaseline = "top";
                 ctx.fillStyle = textColor;
                 ctx.font = `900 ${teamFontSize}px system-ui, sans-serif`;
-                ctx.fillText(truncateText(ctx, fix.team.toUpperCase(), Math.max(120, textMaxWidth)), padLeft, currentY + topPad);
+                ctx.fillText(truncateText(ctx, fix.team.toUpperCase(), leftTextMaxWidth), padLeft, currentY + topPad);
 
-                const dateStr = fix.dateObj ? formatCompactDate(fix.dateObj, fix.rawDate) : fix.rawDate.toUpperCase();
-                const dateTimeLabel = fix.time ? `${dateStr} • ${fix.time}` : dateStr;
+                // Vertically Centred Row: Larger Opponent Name (Left) & Date + Kick-Off Time (Right)
+                ctx.textBaseline = "middle";
+                ctx.textAlign = "left";
+                ctx.fillStyle = textColor;
+                ctx.font = `black italic 900 ${oppFontSize}px system-ui, sans-serif`;
+                ctx.fillText(truncateText(ctx, `VS ${fix.opponent.toUpperCase()}`, leftTextMaxWidth), padLeft, cardCenterY + 2);
 
                 ctx.textAlign = "right";
                 ctx.fillStyle = brandingColor;
-                ctx.font = `800 ${metaFontSize + 1}px system-ui, sans-serif`;
-                ctx.fillText(dateTimeLabel, padRight, currentY + topPad + 2);
+                ctx.font = `800 ${dateTimeFontSize}px system-ui, sans-serif`;
+                ctx.fillText(dateTimeLabel, padRight, cardCenterY + 2);
 
-                // Line 2: Separated Opponent Line underneath Team Playing
-                const oppLineY = currentY + topPad + lineStep;
-                ctx.textAlign = "left";
-                ctx.fillStyle = textColor;
-                ctx.font = `800 ${oppFontSize}px system-ui, sans-serif`;
-                ctx.fillText(truncateText(ctx, `VS ${fix.opponent.toUpperCase()}`, padRight - padLeft - 110), padLeft, oppLineY);
-
-                // Line 3 (Bottom): Venue, Competition & Home/Away Tag
+                // Bottom Row: Venue, Competition (Left) & HOME / AWAY Tag (Right)
                 const bottomTextY = currentY + cardH - bottomPad;
+                const badgeLabel = fix.haTag || "AWAY";
+
+                ctx.font = `800 ${metaFontSize}px system-ui, sans-serif`;
+                const badgeWidth = ctx.measureText(badgeLabel).width;
+
                 ctx.textAlign = "left";
                 ctx.textBaseline = "alphabetic";
                 ctx.fillStyle = "#cbd5e1";
@@ -1270,18 +1362,16 @@
                     fix.competition ? fix.competition.toUpperCase() : ""
                 ].filter(Boolean).join("   |   ");
 
-                ctx.fillText(truncateText(ctx, subDetails, padRight - padLeft - 110), padLeft, bottomTextY);
+                ctx.fillText(truncateText(ctx, subDetails, Math.max(140, (padRight - padLeft) - badgeWidth - 24)), padLeft, bottomTextY);
 
-                if (fix.haTag) {
-                    ctx.textAlign = "right";
-                    ctx.fillStyle = fix.haTag === "HOME" ? "#4ade80" : "#94a3b8";
-                    ctx.font = `800 ${metaFontSize}px system-ui, sans-serif`;
-                    ctx.fillText(fix.haTag, padRight, bottomTextY);
-                }
+                ctx.textAlign = "right";
+                ctx.fillStyle = badgeLabel === "HOME" ? "#4ade80" : "#94a3b8";
+                ctx.font = `800 ${metaFontSize}px system-ui, sans-serif`;
+                ctx.fillText(badgeLabel, padRight, bottomTextY);
 
                 // Draw Competition Logo on Right Side of Card if present
                 if (activeCompImg) {
-                    const logoX = contentX + contentWidth - 16 - logoSize;
+                    const logoX = contentX + contentWidth - 18 - logoSize;
                     const logoY = currentY + ((cardH - logoSize) / 2);
 
                     let renderW = activeCompImg.naturalWidth;
