@@ -231,13 +231,13 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="date-window-select">Date Filter (from fixtures.html)</label>
+                    <label for="date-window-select">Date Filter (from fixtures.csv)</label>
                     <select id="date-window-select" onchange="onFilterOrCountChange()">
                         <option value="7" selected>Next 7 Days</option>
                         <option value="10">Next 10 Days</option>
                         <option value="14">Next 14 Days</option>
                         <option value="UPCOMING">All Upcoming Games</option>
-                        <option value="ALL">All Games in fixtures.html</option>
+                        <option value="ALL">All Games in fixtures.csv</option>
                     </select>
                 </div>
             </div>
@@ -245,7 +245,7 @@
             <div class="form-group">
                 <label>Select Fixtures to Include (<span id="selected-count-label">0</span> selected)</label>
                 <div id="fixture-checklist" class="fixture-checklist">
-                    <div style="padding: 10px; color: #94a3b8; font-size: 0.85rem;">Loading fixtures.html...</div>
+                    <div style="padding: 10px; color: #94a3b8; font-size: 0.85rem;">Loading fixtures.csv...</div>
                 </div>
             </div>
 
@@ -364,7 +364,7 @@
         let isUndoRedoOperation = false;
 
         window.addEventListener('load', () => {
-            loadFixturesHTMLFile();
+            loadFixturesCSVFile();
             setupChangeListeners();
             saveState();
         });
@@ -524,121 +524,111 @@
 
         function formatHHMM(timeStr) {
             if (!timeStr) return "";
-            const match = timeStr.match(/(\d{1,2})[:.](\d{2})/);
+            const match = timeStr.match(/(\d{1,2})[:.]?(\d{2})?/);
             if (match) {
-                return `${match[1].padStart(2, '0')}:${match[2]}`;
+                let hours = match[1].padStart(2, '0');
+                let minutes = match[2] ? match[2] : '00';
+                return `${hours}:${minutes}`;
             }
             return timeStr.trim();
         }
 
-        function loadFixturesHTMLFile() {
+        function loadFixturesCSVFile() {
             const listContainer = document.getElementById('fixture-checklist');
-            fetch('fixtures.html')
+            fetch('fixtures.csv')
                 .then(res => {
-                    if (!res.ok) throw new Error("Could not load fixtures.html");
+                    if (!res.ok) throw new Error(`HTTP ${res.status} - File not found at ./fixtures.csv`);
                     return res.text();
                 })
-                .then(htmlText => {
-                    parseFixturesHTML(htmlText);
+                .then(csvText => {
+                    parseFixturesCSV(csvText);
                 })
                 .catch(err => {
-                    listContainer.innerHTML = `<div style="padding: 10px; color: #f87171; font-size: 0.85rem;">❌ Error loading fixtures.html (${err.message}). Ensure fixtures.html is in the same folder.</div>`;
+                    listContainer.innerHTML = `<div style="padding: 10px; color: #f87171; font-size: 0.85rem;">❌ Error loading fixtures.csv (${err.message}). Make sure fixtures.csv is in the same folder and opened via a web server / GitHub Pages.</div>`;
                     updateCanvasPreview();
                 });
         }
 
-        function parseFixturesHTML(htmlText) {
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(htmlText, 'text/html');
+        function splitCSVRow(rowStr) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < rowStr.length; i++) {
+                const char = rowStr[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function parseFixturesCSV(csvText) {
+            const lines = csvText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+            if (lines.length === 0) return;
+
+            const headers = splitCSVRow(lines[0]).map(h => h.toLowerCase());
+
+            const idxOpponent = headers.findIndex(h => h.includes('opp') || h.includes('against') || h.includes('vs'));
+            const idxDate = headers.findIndex(h => h.includes('dat'));
+            const idxVenue = headers.findIndex(h => h.includes('ven') || h.includes('pitch'));
+            const idxComp = headers.findIndex(h => h.includes('comp') || h.includes('league') || h.includes('cup'));
+            const idxTeam = headers.findIndex(h => h === 'team' || h === 'squad' || h.includes('unit') || h.includes('age'));
+            const idxTime = headers.findIndex(h => h.includes('time') || h.includes('kick') || h.includes('ko'));
+            const idxHomeAway = headers.findIndex(h => h.includes('h/a') || h.includes('home') || h.includes('loc'));
+
+            const hasExplicitHeaders = idxOpponent !== -1 || idxDate !== -1;
+            const startRow = hasExplicitHeaders ? 1 : 0;
+
             allFixtures = [];
 
-            // Strategy 1: Parse HTML Tables
-            const tables = doc.querySelectorAll('table');
-            tables.forEach(table => {
-                const rows = Array.from(table.querySelectorAll('tr'));
-                if (rows.length < 2) return;
+            for (let i = startRow; i < lines.length; i++) {
+                const columns = splitCSVRow(lines[i]);
+                if (columns.length < 2) continue;
 
-                const headerCells = Array.from(rows[0].querySelectorAll('th, td')).map(c => c.textContent.trim().toLowerCase());
-                const idxDate = headerCells.findIndex(h => h.includes('dat'));
-                const idxTeam = headerCells.findIndex(h => h === 'team' || h === 'squad' || h.includes('age') || h.includes('unit'));
-                const idxOpponent = headerCells.findIndex(h => h.includes('opp') || h.includes('against') || h.includes('vs'));
-                const idxHomeAway = headerCells.findIndex(h => h.includes('h/a') || h.includes('home') || h.includes('loc'));
-                const idxVenue = headerCells.findIndex(h => h.includes('ven') || h.includes('pitch'));
-                const idxComp = headerCells.findIndex(h => h.includes('comp') || h.includes('league') || h.includes('cup'));
-                const idxTime = headerCells.findIndex(h => h.includes('time') || h.includes('ko') || h.includes('kick'));
+                let opponent = idxOpponent !== -1 && columns[idxOpponent] ? columns[idxOpponent] : (columns[0] || "");
+                let rawDate = idxDate !== -1 && columns[idxDate] ? columns[idxDate] : (columns[1] || "");
+                let venue = idxVenue !== -1 && columns[idxVenue] ? columns[idxVenue] : (columns[2] || "");
+                let comp = idxComp !== -1 && columns[idxComp] ? columns[idxComp] : (columns[3] || "");
+                let team = idxTeam !== -1 && columns[idxTeam] ? columns[idxTeam] : "First Team";
+                let time = idxTime !== -1 && columns[idxTime] ? columns[idxTime] : "";
+                let homeAway = idxHomeAway !== -1 && columns[idxHomeAway] ? columns[idxHomeAway] : "";
 
-                const hasExplicitHeaders = idxDate !== -1 || idxOpponent !== -1;
-                const startRow = hasExplicitHeaders ? 1 : 0;
+                if (!opponent && !rawDate) continue;
 
-                for (let i = startRow; i < rows.length; i++) {
-                    const cells = Array.from(rows[i].querySelectorAll('td')).map(td => td.textContent.trim());
-                    if (cells.length < 2) continue;
-
-                    let rawDate = idxDate !== -1 ? (cells[idxDate] || "") : (cells[0] || "");
-                    let team = idxTeam !== -1 ? (cells[idxTeam] || "First Team") : (cells[1] || "First Team");
-                    let opponent = idxOpponent !== -1 ? (cells[idxOpponent] || "") : (cells[2] || "");
-                    let venue = idxVenue !== -1 ? (cells[idxVenue] || "") : (cells[3] || "");
-                    let comp = idxComp !== -1 ? (cells[idxComp] || "") : (cells[4] || "");
-                    let time = idxTime !== -1 ? (cells[idxTime] || "") : (cells[5] || "");
-                    let homeAway = idxHomeAway !== -1 ? (cells[idxHomeAway] || "") : "";
-
-                    if (!opponent && !rawDate) continue;
-
-                    // Extract embedded time if venue contains '@'
-                    if (!time && venue.includes('@')) {
-                        const parts = venue.split('@');
-                        venue = parts[0].trim();
-                        time = parts[1].trim();
-                    }
-
-                    // Determine Home/Away tag
-                    let haTag = "";
-                    const checkStr = `${homeAway} ${venue}`.toLowerCase();
-                    if (checkStr.includes('home') || checkStr.includes('waun') || homeAway.toUpperCase() === 'H') {
-                        haTag = "HOME";
-                    } else if (checkStr.includes('away') || homeAway.toUpperCase() === 'A') {
-                        haTag = "AWAY";
-                    }
-
-                    const dateObj = parseFlexibleDate(rawDate);
-                    allFixtures.push({
-                        id: allFixtures.length,
-                        rawDate,
-                        dateObj,
-                        team: team || "First Team",
-                        opponent: opponent || "TBC",
-                        venue: venue || "TBC",
-                        competition: comp || "",
-                        time: formatHHMM(time),
-                        haTag
-                    });
+                // Handle embedded kick-off time in venue (e.g. "Waunarlwydd @ 14:30")
+                if (!time && venue.includes('@')) {
+                    const parts = venue.split('@');
+                    venue = parts[0].trim();
+                    time = parts[1].trim();
                 }
-            });
 
-            // Strategy 2: Fallback to structured cards/items with data attributes or classes if no table rows found
-            if (allFixtures.length === 0) {
-                const cards = doc.querySelectorAll('[data-opponent], .fixture-row, .fixture-card, .match-row');
-                cards.forEach(el => {
-                    const rawDate = el.dataset.date || el.querySelector('.date, .match-date')?.textContent.trim() || "";
-                    const team = el.dataset.team || el.dataset.squad || el.querySelector('.team, .squad')?.textContent.trim() || "First Team";
-                    const opponent = el.dataset.opponent || el.querySelector('.opponent')?.textContent.trim() || "";
-                    const venue = el.dataset.venue || el.querySelector('.venue')?.textContent.trim() || "TBC";
-                    const comp = el.dataset.competition || el.querySelector('.competition, .comp')?.textContent.trim() || "";
-                    const time = el.dataset.time || el.querySelector('.time, .ko')?.textContent.trim() || "";
+                // Determine Home / Away status
+                let haTag = "";
+                const checkStr = `${homeAway} ${venue}`.toLowerCase();
+                if (checkStr.includes('home') || checkStr.includes('waun') || homeAway.toUpperCase() === 'H') {
+                    haTag = "HOME";
+                } else if (checkStr.includes('away') || homeAway.toUpperCase() === 'A') {
+                    haTag = "AWAY";
+                }
 
-                    if (opponent || rawDate) {
-                        allFixtures.push({
-                            id: allFixtures.length,
-                            rawDate,
-                            dateObj: parseFlexibleDate(rawDate),
-                            team,
-                            opponent,
-                            venue,
-                            competition: comp,
-                            time: formatHHMM(time),
-                            haTag: venue.toLowerCase().includes('waun') || venue.toLowerCase().includes('home') ? "HOME" : ""
-                        });
-                    }
+                const dateObj = parseFlexibleDate(rawDate);
+
+                allFixtures.push({
+                    id: allFixtures.length,
+                    rawDate,
+                    dateObj,
+                    team: team || "First Team",
+                    opponent: opponent || "TBC",
+                    venue: venue || "TBC",
+                    competition: comp || "",
+                    time: formatHHMM(time),
+                    haTag
                 });
             }
 
@@ -658,7 +648,7 @@
         function renderFixtureChecklist() {
             const listContainer = document.getElementById('fixture-checklist');
             if (allFixtures.length === 0) {
-                listContainer.innerHTML = `<div style="padding: 10px; color: #94a3b8; font-size: 0.85rem;">No fixtures found inside fixtures.html.</div>`;
+                listContainer.innerHTML = `<div style="padding: 10px; color: #94a3b8; font-size: 0.85rem;">No fixtures found inside fixtures.csv.</div>`;
                 return;
             }
 
@@ -983,7 +973,7 @@
                 ctx.font = "600 22px system-ui, sans-serif";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText("No fixtures selected from fixtures.html", rightAreaX + (contentWidth / 2), listStartY + 60);
+                ctx.fillText("No fixtures selected from fixtures.csv", rightAreaX + (contentWidth / 2), listStartY + 60);
                 return;
             }
 
