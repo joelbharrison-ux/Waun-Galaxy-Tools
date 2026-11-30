@@ -288,6 +288,7 @@
             if (refIndex === -1) refIndex = 0; 
             if (lineUpNameIndex === -1) lineUpNameIndex = 1; 
 
+            playerData = [];
             for (let i = 1; i < lines.length; i++) {
                 const cols = lines[i].split(separator);
                 if (cols.length > Math.max(refIndex, lineUpNameIndex)) {
@@ -298,6 +299,8 @@
                     }
                 }
             }
+
+            playerData.sort((a, b) => a.lineUpName.localeCompare(b.lineUpName, undefined, { sensitivity: 'base' }));
         }
 
         // Connect to the local parent 'Images' directory folder mapping structure
@@ -322,14 +325,19 @@
             const select = document.getElementById('playerSelect');
             select.disabled = false;
             select.innerHTML = '<option value="">-- Choose Target Player --</option>';
+
+            const sortedPlayers = [...playerData].sort((a, b) =>
+                a.lineUpName.localeCompare(b.lineUpName, undefined, { sensitivity: 'base' })
+            );
             
-            playerData.forEach(player => {
+            sortedPlayers.forEach(player => {
                 const option = document.createElement('option');
                 option.value = player.ref;
                 option.textContent = `${player.lineUpName} (${player.ref})`;
                 select.appendChild(option);
             });
             
+            select.removeEventListener('change', calculateNextSequenceFile);
             select.addEventListener('change', calculateNextSequenceFile);
         }
 
@@ -468,4 +476,4 @@
         }
     </script>
 </body>
-</html>
+</html>[cite: 7]

@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waun Galaxy - New Signing Announcement Engine</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --accent: #0d8c22;
+            --text: #f8fafc;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header-bar {
+            width: 100%;
+            max-width: 1240px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+        }
+
+        .badge {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background-color: var(--accent);
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .exit-btn {
+            background-color: var(--bg-secondary);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-weight: 600;
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .exit-btn:hover {
+            background-color: var(--border);
+            border-color: #64748b;
+        }
+
+        .container {
+            max-width: 1240px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 960px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 24px;
+        }
+
+        .panel h2 {
+            margin: 0 0 16px 0;
+            font-size: 1.2rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="color"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 9px 10px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 0.92rem;
+            font-family: inherit;
+        }
+
+        input[type="color"] {
+            height: 40px;
+            padding: 3px;
+            cursor: pointer;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 6px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: #cbd5e1;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: var(--accent);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 62px;
+        }
+
+        .row-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 560px) {
+            .row-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .mini-btn {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            padding: 7px 11px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .mini-btn:hover {
+            background: var(--border);
+        }
+
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .format-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 16px;
+        }
+
+        .format-btn {
+            flex: 1;
+            min-width: 125px;
+            padding: 9px 12px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .format-btn:hover {
+            background-color: var(--border);
+        }
+
+        .format-btn.active {
+            background-color: var(--accent);
+            border-color: #22c55e;
+            color: #ffffff;
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 740px;
+            width: auto;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.45);
+            background-color: #000;
+        }
+
+        .export-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            margin-top: 16px;
+        }
+
+        .primary-btn {
+            flex: 1;
+            background-color: var(--accent);
+            color: #ffffff;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+        }
+
+        .primary-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .secondary-btn {
+            background-color: var(--bg-primary);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .secondary-btn:hover {
+            background-color: var(--border);
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid var(--border);
+            margin: 18px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-bar">
+        <div>
+            <h1>Waun Galaxy Pro Media Engine</h1>
+            <div class="badge">New Signing Announcement Studio</div>
+        </div>
+        <a href="index.html" class="exit-btn">← Back to Dashboard</a>
+    </div>
+
+    <div class="container">
+        <!-- Controls -->
+        <div class="panel">
+            <h2>Signing Details</h2>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="kicker-input">Top Kicker Badge</label>
+                    <input type="text" id="kicker-input" value="OFFICIAL ANNOUNCEMENT" oninput="renderSigningCanvas()">
+                </div>
+                <div class="form-group">
+                    <label for="headline-input">Main Headline</label>
+                    <input type="text" id="headline-input" value="NEW SIGNING" oninput="renderSigningCanvas()">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="player-name-input">Player Name</label>
+                <input type="text" id="player-name-input" value="JORDAN EVANS" oninput="renderSigningCanvas()">
+            </div>
+
+            <div class="form-group">
+                <label for="quote-input">Welcome Note / Quote (Optional)</label>
+                <textarea id="quote-input" placeholder="e.g. Delighted to welcome Jordan to Waun Galaxy ahead of the new campaign." oninput="renderSigningCanvas()">Delighted to welcome Jordan to Waun Galaxy ahead of the new campaign.</textarea>
+            </div>
+
+            <hr>
+            <h2>Player Photo &amp; Framing</h2>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="player-photo-file">Upload Player Photo</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="file" id="player-photo-file" accept="image/*" onchange="onPlayerPhotoUploaded(this)">
+                        <button type="button" class="mini-btn" onclick="clearPlayerPhoto()">✕</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="roster-ref-input">Or Roster Folder Ref (e.g. WG01)</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="text" id="roster-ref-input" placeholder="e.g. WG01">
+                        <select id="roster-variant-select" style="width:110px;">
+                            <option value="HS">HS.jpg</option>
+                            <option value="01">01.jpg</option>
+                            <option value="02">02.jpg</option>
+                        </select>
+                        <button type="button" class="mini-btn" onclick="loadRosterPlayerPhoto()">Load</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="photo-zoom-slider">Photo Zoom (<span id="photo-zoom-val">100%</span>)</label>
+                    <input type="range" id="photo-zoom-slider" min="0.5" max="2.5" step="0.05" value="1.0" oninput="onPhotoSliderChange()">
+                </div>
+                <div class="form-group">
+                    <label for="photo-fade-slider">Gradient Blend (<span id="photo-fade-val">55%</span>)</label>
+                    <input type="range" id="photo-fade-slider" min="0.1" max="0.95" step="0.05" value="0.55" oninput="onPhotoSliderChange()">
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="photo-x-slider">Horizontal Shift (<span id="photo-x-val">0px</span>)</label>
+                    <input type="range" id="photo-x-slider" min="-350" max="350" step="5" value="0" oninput="onPhotoSliderChange()">
+                </div>
+                <div class="form-group">
+                    <label for="photo-y-slider">Vertical Shift (<span id="photo-y-val">0px</span>)</label>
+                    <input type="range" id="photo-y-slider" min="-350" max="350" step="5" value="0" oninput="onPhotoSliderChange()">
+                </div>
+            </div>
+
+            <hr>
+            <h2>Background, Sponsor &amp; Colors</h2>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="bg-photo-file">Custom Background Image (Optional)</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="file" id="bg-photo-file" accept="image/*" onchange="onBgPhotoUploaded(this)">
+                        <button type="button" class="mini-btn" onclick="clearBgPhoto()">✕</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="sponsor-logo-file">Sponsor Company Logo (Right Side)</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="file" id="sponsor-logo-file" accept="image/*" onchange="onSponsorLogoUploaded(this)">
+                        <button type="button" class="mini-btn" onclick="clearSponsorLogo()">✕</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="sponsor-label-input">Sponsor Banner Label</label>
+                    <input type="text" id="sponsor-label-input" value="PLAYER SPONSORSHIP" oninput="renderSigningCanvas()">
+                </div>
+                <div class="form-group">
+                    <label for="sponsor-name-input">Sponsor Name</label>
+                    <input type="text" id="sponsor-name-input" value="AVAILABLE FOR SPONSORSHIP" oninput="renderSigningCanvas()">
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="accent-color-picker">Club Accent Color</label>
+                    <input type="color" id="accent-color-picker" value="#0d8c22" oninput="renderSigningCanvas()">
+                </div>
+                <div class="form-group">
+                    <label for="crest-bg-picker">Club Crest Circle Color</label>
+                    <input type="color" id="crest-bg-picker" value="#ffffff" oninput="renderSigningCanvas()">
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview -->
+        <div class="panel preview-panel">
+            <h2>Live Announcement Canvas (<span id="dims-label">1080×1080</span>)</h2>
+
+            <div class="format-bar" role="group" aria-label="Social Media Format Presets">
+                <button type="button" id="fmt-square" class="format-btn active" onclick="setFormat('SQUARE')">
+                    FB / IG Square (1:1)
+                </button>
+                <button type="button" id="fmt-portrait" class="format-btn" onclick="setFormat('PORTRAIT')">
+                    IG / FB Portrait (4:5)
+                </button>
+                <button type="button" id="fmt-story" class="format-btn" onclick="setFormat('STORY')">
+                    Stories / Reels (9:16)
+                </button>
+            </div>
+
+            <canvas id="signingCanvas" width="1080" height="1080"></canvas>
+
+            <div class="export-row">
+                <button type="button" class="primary-btn" onclick="exportSigningImage('image/png', 'png')">
+                    Download PNG
+                </button>
+                <button type="button" class="secondary-btn" onclick="exportSigningImage('image/jpeg', 'jpg')">
+                    Download JPG
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const FORMATS = {
+            SQUARE:   { width: 1080, height: 1080, btnId: 'fmt-square' },
+            PORTRAIT: { width: 1080, height: 1350, btnId: 'fmt-portrait' },
+            STORY:    { width: 1080, height: 1920, btnId: 'fmt-story' }
+        };
+
+        let currentFormat = 'SQUARE';
+
+        const canvas = document.getElementById('signingCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const clubLogoImg = new Image();
+        const playerPhotoImg = new Image();
+        const bgPhotoImg = new Image();
+        const sponsorLogoImg = new Image();
+
+        clubLogoImg.crossOrigin = "anonymous";
+        playerPhotoImg.crossOrigin = "anonymous";
+        bgPhotoImg.crossOrigin = "anonymous";
+        sponsorLogoImg.crossOrigin = "anonymous";
+
+        clubLogoImg.src = 'WaunG.png';
+
+        clubLogoImg.onload = () => renderSigningCanvas();
+        clubLogoImg.onerror = () => renderSigningCanvas();
+        playerPhotoImg.onload = () => renderSigningCanvas();
+        bgPhotoImg.onload = () => renderSigningCanvas();
+        sponsorLogoImg.onload = () => renderSigningCanvas();
+
+        function setFormat(key) {
+            const preset = FORMATS[key] || FORMATS.SQUARE;
+            currentFormat = key in FORMATS ? key : 'SQUARE';
+            canvas.width = preset.width;
+            canvas.height = preset.height;
+            document.getElementById('dims-label').textContent = `${preset.width}×${preset.height}`;
+
+            Object.values(FORMATS).forEach(p => {
+                const btn = document.getElementById(p.btnId);
+                if (btn) btn.classList.toggle('active', p.btnId === preset.btnId);
+            });
+
+            renderSigningCanvas();
+        }
+
+        function onPhotoSliderChange() {
+            document.getElementById('photo-zoom-val').textContent = `${Math.round(parseFloat(document.getElementById('photo-zoom-slider').value) * 100)}%`;
+            document.getElementById('photo-fade-val').textContent = `${Math.round(parseFloat(document.getElementById('photo-fade-slider').value) * 100)}%`;
+            document.getElementById('photo-x-val').textContent = `${document.getElementById('photo-x-slider').value}px`;
+            document.getElementById('photo-y-val').textContent = `${document.getElementById('photo-y-slider').value}px`;
+            renderSigningCanvas();
+        }
+
+        function onPlayerPhotoUploaded(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    playerPhotoImg.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function clearPlayerPhoto() {
+            document.getElementById('player-photo-file').value = '';
+            playerPhotoImg.removeAttribute('src');
+            renderSigningCanvas();
+        }
+
+        function loadRosterPlayerPhoto() {
+            const ref = document.getElementById('roster-ref-input').value.trim();
+            const variant = document.getElementById('roster-variant-select').value;
+            if (!ref) return;
+            playerPhotoImg.src = `Images/${encodeURIComponent(ref)}/${variant}.jpg`;
+        }
+
+        function onBgPhotoUploaded(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    bgPhotoImg.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function clearBgPhoto() {
+            document.getElementById('bg-photo-file').value = '';
+            bgPhotoImg.removeAttribute('src');
+            renderSigningCanvas();
+        }
+
+        function onSponsorLogoUploaded(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    sponsorLogoImg.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function clearSponsorLogo() {
+            document.getElementById('sponsor-logo-file').value = '';
+            sponsorLogoImg.removeAttribute('src');
+            renderSigningCanvas();
+        }
+
+        function wrapTextLines(text, maxWidth, maxLines = 3) {
+            const words = (text || '').trim().split(/\s+/).filter(Boolean);
+            if (!words.length) return [];
+            const lines = [];
+            let current = words[0];
+
+            for (let i = 1; i < words.length; i++) {
+                const candidate = `${current} ${words[i]}`;
+                if (ctx.measureText(candidate).width <= maxWidth) {
+                    current = candidate;
+                } else {
+                    lines.push(current);
+                    current = words[i];
+                    if (lines.length === maxLines - 1) break;
+                }
+            }
+
+            if (lines.length < maxLines) {
+                let tail = current;
+                const remainingStart = lines.reduce((acc, l) => acc + l.split(/\s+/).length, 0) + current.split(/\s+/).length;
+                if (remainingStart < words.length) {
+                    while (tail.length > 0 && ctx.measureText(`${tail}…`).width > maxWidth) {
+                        tail = tail.slice(0, -1);
+                    }
+                    tail = `${tail}…`;
+                }
+                lines.push(tail);
+            }
+
+            return lines;
+        }
+
+        function renderSigningCanvas() {
+            const W = canvas.width;
+            const H = canvas.height;
+            const isStory = currentFormat === 'STORY';
+
+            const kicker = (document.getElementById('kicker-input').value || 'OFFICIAL ANNOUNCEMENT').toUpperCase();
+            const headline = (document.getElementById('headline-input').value || 'NEW SIGNING').toUpperCase();
+            const playerName = (document.getElementById('player-name-input').value || 'PLAYER NAME').toUpperCase();
+            const quote = (document.getElementById('quote-input').value || '').trim();
+
+            const sponsorLabel = (document.getElementById('sponsor-label-input').value || 'PLAYER SPONSORSHIP').toUpperCase();
+            const sponsorName = (document.getElementById('sponsor-name-input').value || '').toUpperCase();
+            const accent = document.getElementById('accent-color-picker').value || '#0d8c22';
+            const crestBg = document.getElementById('crest-bg-picker').value || '#ffffff';
+
+            const photoZoom = parseFloat(document.getElementById('photo-zoom-slider').value) || 1;
+            const photoFade = parseFloat(document.getElementById('photo-fade-slider').value) || 0.55;
+            const photoX = parseFloat(document.getElementById('photo-x-slider').value) || 0;
+            const photoY = parseFloat(document.getElementById('photo-y-slider').value) || 0;
+
+            const hasSponsorLogo = sponsorLogoImg.src && sponsorLogoImg.complete && sponsorLogoImg.naturalWidth > 0;
+            const hasSponsorContent = Boolean(sponsorName) || hasSponsorLogo;
+            const bannerH = hasSponsorContent ? (isStory ? 185 : 155) : 0;
+            const mainH = H - bannerH;
+
+            ctx.clearRect(0, 0, W, H);
+
+            // Base dark pitch/slate canvas
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, W, mainH);
+
+            if (bgPhotoImg.src && bgPhotoImg.complete && bgPhotoImg.naturalWidth > 0) {
+                const ratio = Math.max(W / bgPhotoImg.naturalWidth, mainH / bgPhotoImg.naturalHeight);
+                const dw = bgPhotoImg.naturalWidth * ratio;
+                const dh = bgPhotoImg.naturalHeight * ratio;
+                ctx.save();
+                ctx.globalAlpha = 0.35;
+                ctx.drawImage(bgPhotoImg, (W - dw) / 2, (mainH - dh) / 2, dw, dh);
+                ctx.restore();
+            }
+
+            // Player portrait / action photo on right side
+            if (playerPhotoImg.src && playerPhotoImg.complete && playerPhotoImg.naturalWidth > 0) {
+                const photoAreaW = W * 0.62;
+                const photoAreaX = W - photoAreaW;
+                const scale = Math.max(photoAreaW / playerPhotoImg.naturalWidth, mainH / playerPhotoImg.naturalHeight) * photoZoom;
+                const dw = playerPhotoImg.naturalWidth * scale;
+                const dh = playerPhotoImg.naturalHeight * scale;
+                const dx = photoAreaX + (photoAreaW - dw) / 2 + photoX;
+                const dy = (mainH - dh) / 2 + photoY;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(photoAreaX, 0, photoAreaW, mainH);
+                ctx.clip();
+                ctx.drawImage(playerPhotoImg, dx, dy, dw, dh);
+                ctx.restore();
+
+                const grad = ctx.createLinearGradient(photoAreaX - 60, 0, photoAreaX + photoAreaW * photoFade, 0);
+                grad.addColorStop(0, '#090d16');
+                grad.addColorStop(0.55, 'rgba(9, 13, 22, 0.72)');
+                grad.addColorStop(1, 'rgba(9, 13, 22, 0.08)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(photoAreaX - 60, 0, photoAreaW + 60, mainH);
+            }
+
+            // Top & bottom atmospheric vignette
+            const vGrad = ctx.createLinearGradient(0, 0, 0, mainH);
+            vGrad.addColorStop(0, 'rgba(9, 13, 22, 0.78)');
+            vGrad.addColorStop(0.45, 'rgba(9, 13, 22, 0.18)');
+            vGrad.addColorStop(1, 'rgba(9, 13, 22, 0.88)');
+            ctx.fillStyle = vGrad;
+            ctx.fillRect(0, 0, W, mainH);
+
+            // Top accent stripe
+            ctx.fillStyle = accent;
+            ctx.fillRect(0, 0, W, 16);
+
+            // Club badge in top-right circle
+            const padX = 64;
+            const crestSize = isStory ? 176 : 152;
+            const circleRadius = crestSize / 2 + 8;
+            const crestCx = W - padX - circleRadius;
+            const crestCy = (isStory ? 92 : 68) + circleRadius;
+
+            ctx.save();
+            ctx.fillStyle = crestBg;
+            ctx.beginPath();
+            ctx.arc(crestCx, crestCy, circleRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = accent;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(crestCx, crestCy, crestSize / 2, 0, Math.PI * 2);
+            ctx.clip();
+
+            if (clubLogoImg.src && clubLogoImg.complete && clubLogoImg.naturalWidth > 0) {
+                const scale = Math.min(crestSize / clubLogoImg.naturalWidth, crestSize / clubLogoImg.naturalHeight);
+                const lw = clubLogoImg.naturalWidth * scale;
+                const lh = clubLogoImg.naturalHeight * scale;
+                ctx.drawImage(clubLogoImg, crestCx - lw / 2, crestCy - lh / 2, lw, lh);
+            } else {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(crestCx - circleRadius, crestCy - circleRadius, circleRadius * 2, circleRadius * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 18px system-ui, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('WAUN', crestCx, crestCy - 10);
+                ctx.fillStyle = accent;
+                ctx.fillText('GALAXY', crestCx, crestCy + 12);
+            }
+            ctx.restore();
+
+            // Header kicker & headline on top-left
+            const topY = isStory ? 96 : 68;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+
+            ctx.fillStyle = accent;
+            ctx.font = `900 ${isStory ? 30 : 26}px system-ui, sans-serif`;
+            ctx.fillText(kicker, padX, topY);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `italic 900 ${isStory ? 72 : 60}px system-ui, sans-serif`;
+            ctx.fillText(headline, padX, topY + (isStory ? 42 : 36));
+
+            // Lower-left announcement block
+            const blockLeft = padX;
+            const blockMaxW = W - padX * 2;
+            let cursorY = isStory ? Math.round(mainH * 0.60) : Math.round(mainH * 0.56);
+
+            // Accent bar above player name
+            ctx.fillStyle = accent;
+            ctx.fillRect(blockLeft, cursorY, 96, 7);
+            cursorY += 20;
+
+            // Player Name
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `italic 900 ${isStory ? 86 : 74}px system-ui, sans-serif`;
+            const nameLines = wrapTextLines(playerName, blockMaxW, 2);
+            nameLines.forEach(line => {
+                ctx.fillText(line, blockLeft, cursorY);
+                cursorY += isStory ? 92 : 80;
+            });
+
+            // Optional quote / welcome note
+            if (quote) {
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = '600 24px system-ui, sans-serif';
+                const quoteLines = wrapTextLines(`“${quote}”`, blockMaxW, 3);
+                quoteLines.forEach((line, idx) => {
+                    ctx.fillText(line, blockLeft, cursorY + 8 + idx * 32);
+                });
+            }
+
+            // Bottom Sponsorship Banner with optional right-hand company logo
+            if (hasSponsorContent) {
+                const bannerY = H - bannerH;
+                ctx.fillStyle = '#05070c';
+                ctx.fillRect(0, bannerY, W, bannerH);
+
+                ctx.fillStyle = accent;
+                ctx.fillRect(0, bannerY, W, 6);
+
+                let rightLogoW = 0;
+                const maxLogoW = 240;
+                const maxLogoH = bannerH - 36;
+
+                if (hasSponsorLogo) {
+                    const scale = Math.min(maxLogoW / sponsorLogoImg.naturalWidth, maxLogoH / sponsorLogoImg.naturalHeight);
+                    rightLogoW = sponsorLogoImg.naturalWidth * scale;
+                    const rightLogoH = sponsorLogoImg.naturalHeight * scale;
+                    const logoX = W - padX - rightLogoW;
+                    const logoY = bannerY + (bannerH - rightLogoH) / 2;
+                    ctx.drawImage(sponsorLogoImg, logoX, logoY, rightLogoW, rightLogoH);
+                }
+
+                const textAreaMaxW = W - padX * 2 - (hasSponsorLogo ? rightLogoW + 32 : 0);
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+
+                if (sponsorName) {
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '800 18px system-ui, sans-serif';
+                    ctx.fillText(sponsorLabel, padX, bannerY + bannerH * 0.34);
+
+                    ctx.fillStyle = accent;
+                    ctx.font = '900 34px system-ui, sans-serif';
+                    const clippedSponsor = wrapTextLines(sponsorName, textAreaMaxW, 1)[0] || sponsorName;
+                    ctx.fillText(clippedSponsor, padX, bannerY + bannerH * 0.66);
+                } else {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 24px system-ui, sans-serif';
+                    ctx.fillText(sponsorLabel, padX, bannerY + bannerH / 2);
+                }
+            }
+        }
+
+        function exportSigningImage(mimeType, ext) {
+            renderSigningCanvas();
+            const rawName = (document.getElementById('player-name-input').value || 'New_Signing')
+                .trim()
+                .replace(/[^a-z0-9]+/gi, '_');
+            const link = document.createElement('a');
+            link.download = `${rawName}_${currentFormat.toLowerCase()}.${ext}`;
+            link.href = canvas.toDataURL(mimeType, 0.95);
+            link.click();
+        }
+
+        window.addEventListener('load', () => {
+            setFormat('SQUARE');
+            onPhotoSliderChange();
+        });
+    </script>
+</body>
+</html>
