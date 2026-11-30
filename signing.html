@@ -120,6 +120,24 @@
             color: #94a3b8;
         }
 
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
         input[type="text"],
         input[type="number"],
         input[type="color"],
@@ -302,6 +320,13 @@
         <div class="panel">
             <h2>Signing Details</h2>
 
+            <div class="form-group">
+                <label for="player-select">Select Player from Player List</label>
+                <select id="player-select" onchange="onRosterPlayerSelected()">
+                    <option value="">-- Custom / Manual Player --</option>
+                </select>
+            </div>
+
             <div class="row-grid">
                 <div class="form-group">
                     <label for="kicker-input">Top Kicker Badge</label>
@@ -335,10 +360,10 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="roster-ref-input">Or Roster Folder Ref (e.g. WG01)</label>
+                    <label for="roster-ref-input">Roster Folder Ref (e.g. WG01)</label>
                     <div style="display:flex; gap:6px; align-items:center;">
                         <input type="text" id="roster-ref-input" placeholder="e.g. WG01">
-                        <select id="roster-variant-select" style="width:110px;">
+                        <select id="roster-variant-select" style="width:110px;" onchange="loadRosterPlayerPhoto()">
                             <option value="HS">HS.jpg</option>
                             <option value="01">01.jpg</option>
                             <option value="02">02.jpg</option>
@@ -373,14 +398,25 @@
             <hr>
             <h2>Background, Sponsor &amp; Colors</h2>
 
-            <div class="row-grid">
-                <div class="form-group">
-                    <label for="bg-photo-file">Custom Background Image (Optional)</label>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                        <input type="file" id="bg-photo-file" accept="image/*" onchange="onBgPhotoUploaded(this)">
-                        <button type="button" class="mini-btn" onclick="clearBgPhoto()">✕</button>
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="show-sponsor-checkbox" checked onchange="onSponsorCheckboxChange()">
+                    Include Sponsorship Details on Poster (uncheck to leave blank)
+                </label>
+            </div>
+
+            <div id="sponsor-controls-group">
+                <div class="row-grid">
+                    <div class="form-group">
+                        <label for="sponsor-label-input">Sponsor Banner Label</label>
+                        <input type="text" id="sponsor-label-input" value="PLAYER SPONSORSHIP" oninput="renderSigningCanvas()">
+                    </div>
+                    <div class="form-group">
+                        <label for="sponsor-name-input">Sponsor Availability / Details</label>
+                        <input type="text" id="sponsor-name-input" value="AVAILABLE FOR SPONSORSHIP" oninput="renderSigningCanvas()">
                     </div>
                 </div>
+
                 <div class="form-group">
                     <label for="sponsor-logo-file">Sponsor Company Logo (Right Side)</label>
                     <div style="display:flex; gap:6px; align-items:center;">
@@ -392,20 +428,19 @@
 
             <div class="row-grid">
                 <div class="form-group">
-                    <label for="sponsor-label-input">Sponsor Banner Label</label>
-                    <input type="text" id="sponsor-label-input" value="PLAYER SPONSORSHIP" oninput="renderSigningCanvas()">
+                    <label for="bg-photo-file">Custom Background Image (Optional)</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="file" id="bg-photo-file" accept="image/*" onchange="onBgPhotoUploaded(this)">
+                        <button type="button" class="mini-btn" onclick="clearBgPhoto()">✕</button>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="sponsor-name-input">Sponsor Name</label>
-                    <input type="text" id="sponsor-name-input" value="AVAILABLE FOR SPONSORSHIP" oninput="renderSigningCanvas()">
-                </div>
-            </div>
-
-            <div class="row-grid">
                 <div class="form-group">
                     <label for="accent-color-picker">Club Accent Color</label>
                     <input type="color" id="accent-color-picker" value="#0d8c22" oninput="renderSigningCanvas()">
                 </div>
+            </div>
+
+            <div class="row-grid">
                 <div class="form-group">
                     <label for="crest-bg-picker">Club Crest Circle Color</label>
                     <input type="color" id="crest-bg-picker" value="#ffffff" oninput="renderSigningCanvas()">
@@ -450,6 +485,7 @@
         };
 
         let currentFormat = 'SQUARE';
+        let rosterPlayers = [];
 
         const canvas = document.getElementById('signingCanvas');
         const ctx = canvas.getContext('2d');
@@ -469,8 +505,95 @@
         clubLogoImg.onload = () => renderSigningCanvas();
         clubLogoImg.onerror = () => renderSigningCanvas();
         playerPhotoImg.onload = () => renderSigningCanvas();
+        playerPhotoImg.onerror = () => renderSigningCanvas();
         bgPhotoImg.onload = () => renderSigningCanvas();
         sponsorLogoImg.onload = () => renderSigningCanvas();
+
+        async function loadPlayerRosterCSV() {
+            try {
+                const response = await fetch('Player List.csv?v=' + new Date().getTime());
+                if (!response.ok) return;
+                const text = await response.text();
+                parsePlayerRosterCSV(text);
+                populatePlayerDropdown();
+            } catch (err) {
+                console.warn("Could not load Player List.csv:", err);
+            }
+        }
+
+        function parsePlayerRosterCSV(text) {
+            const cleanText = text.replace(/^\uFEFF/, "").replace(/\r/g, "");
+            const lines = cleanText.split('\n').filter(line => line.trim() !== '');
+            if (lines.length < 2) return;
+
+            const separator = cleanText.includes(';') ? ';' : ',';
+            const headers = lines[0].split(separator).map(h => h.trim().toLowerCase().replace(/[^a-z0-9 ]/g, ''));
+
+            let refIndex = headers.indexOf('ref');
+            let nameIndex = headers.indexOf('line up name');
+            let sponsorIndex = headers.indexOf('sponsor');
+
+            if (refIndex === -1) refIndex = 0;
+            if (nameIndex === -1) nameIndex = 1;
+
+            rosterPlayers = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = lines[i].split(separator);
+                if (cols.length > Math.max(refIndex, nameIndex)) {
+                    const ref = cols[refIndex] ? cols[refIndex].trim() : '';
+                    const name = cols[nameIndex] ? cols[nameIndex].trim() : '';
+                    const sponsor = (sponsorIndex !== -1 && cols[sponsorIndex]) ? cols[sponsorIndex].trim() : '';
+                    if (ref || name) {
+                        rosterPlayers.push({ ref, name, sponsor });
+                    }
+                }
+            }
+
+            rosterPlayers.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+        }
+
+        function populatePlayerDropdown() {
+            const select = document.getElementById('player-select');
+            select.innerHTML = '<option value="">-- Custom / Manual Player --</option>';
+            rosterPlayers.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.ref;
+                opt.textContent = p.ref ? `${p.name} (${p.ref})` : p.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function onRosterPlayerSelected() {
+            const selectedRef = document.getElementById('player-select').value;
+            if (!selectedRef) {
+                renderSigningCanvas();
+                return;
+            }
+
+            const player = rosterPlayers.find(p => p.ref === selectedRef);
+            if (!player) return;
+
+            document.getElementById('player-name-input').value = player.name;
+            document.getElementById('roster-ref-input').value = player.ref;
+
+            const sponsorInput = document.getElementById('sponsor-name-input');
+            if (player.sponsor && player.sponsor.toLowerCase() !== 'none') {
+                sponsorInput.value = player.sponsor;
+            } else {
+                sponsorInput.value = 'AVAILABLE FOR SPONSORSHIP';
+            }
+
+            // Clear any manually uploaded file so the roster image takes effect
+            document.getElementById('player-photo-file').value = '';
+            loadRosterPlayerPhoto();
+            renderSigningCanvas();
+        }
+
+        function onSponsorCheckboxChange() {
+            const checked = document.getElementById('show-sponsor-checkbox').checked;
+            document.getElementById('sponsor-controls-group').style.display = checked ? 'block' : 'none';
+            renderSigningCanvas();
+        }
 
         function setFormat(key) {
             const preset = FORMATS[key] || FORMATS.SQUARE;
@@ -550,34 +673,26 @@
             renderSigningCanvas();
         }
 
-        function wrapTextLines(text, maxWidth, maxLines = 3) {
-            const words = (text || '').trim().split(/\s+/).filter(Boolean);
-            if (!words.length) return [];
+        function wrapAllLines(text, maxWidth) {
+            const paragraphs = (text || '').replace(/\r/g, '').split('\n');
             const lines = [];
-            let current = words[0];
 
-            for (let i = 1; i < words.length; i++) {
-                const candidate = `${current} ${words[i]}`;
-                if (ctx.measureText(candidate).width <= maxWidth) {
-                    current = candidate;
-                } else {
-                    lines.push(current);
-                    current = words[i];
-                    if (lines.length === maxLines - 1) break;
-                }
-            }
+            paragraphs.forEach(para => {
+                const words = para.trim().split(/\s+/).filter(Boolean);
+                if (!words.length) return;
 
-            if (lines.length < maxLines) {
-                let tail = current;
-                const remainingStart = lines.reduce((acc, l) => acc + l.split(/\s+/).length, 0) + current.split(/\s+/).length;
-                if (remainingStart < words.length) {
-                    while (tail.length > 0 && ctx.measureText(`${tail}…`).width > maxWidth) {
-                        tail = tail.slice(0, -1);
+                let current = words[0];
+                for (let i = 1; i < words.length; i++) {
+                    const candidate = `${current} ${words[i]}`;
+                    if (ctx.measureText(candidate).width <= maxWidth) {
+                        current = candidate;
+                    } else {
+                        lines.push(current);
+                        current = words[i];
                     }
-                    tail = `${tail}…`;
                 }
-                lines.push(tail);
-            }
+                lines.push(current);
+            });
 
             return lines;
         }
@@ -592,6 +707,7 @@
             const playerName = (document.getElementById('player-name-input').value || 'PLAYER NAME').toUpperCase();
             const quote = (document.getElementById('quote-input').value || '').trim();
 
+            const showSponsor = document.getElementById('show-sponsor-checkbox').checked;
             const sponsorLabel = (document.getElementById('sponsor-label-input').value || 'PLAYER SPONSORSHIP').toUpperCase();
             const sponsorName = (document.getElementById('sponsor-name-input').value || '').toUpperCase();
             const accent = document.getElementById('accent-color-picker').value || '#0d8c22';
@@ -602,8 +718,8 @@
             const photoX = parseFloat(document.getElementById('photo-x-slider').value) || 0;
             const photoY = parseFloat(document.getElementById('photo-y-slider').value) || 0;
 
-            const hasSponsorLogo = sponsorLogoImg.src && sponsorLogoImg.complete && sponsorLogoImg.naturalWidth > 0;
-            const hasSponsorContent = Boolean(sponsorName) || hasSponsorLogo;
+            const hasSponsorLogo = showSponsor && sponsorLogoImg.src && sponsorLogoImg.complete && sponsorLogoImg.naturalWidth > 0;
+            const hasSponsorContent = showSponsor && (Boolean(sponsorName) || hasSponsorLogo);
             const bannerH = hasSponsorContent ? (isStory ? 185 : 155) : 0;
             const mainH = H - bannerH;
 
@@ -624,7 +740,8 @@
             }
 
             // Player portrait / action photo on right side
-            if (playerPhotoImg.src && playerPhotoImg.complete && playerPhotoImg.naturalWidth > 0) {
+            const hasPlayerPhoto = playerPhotoImg.src && playerPhotoImg.complete && playerPhotoImg.naturalWidth > 0;
+            if (hasPlayerPhoto) {
                 const photoAreaW = W * 0.62;
                 const photoAreaX = W - photoAreaW;
                 const scale = Math.max(photoAreaW / playerPhotoImg.naturalWidth, mainH / playerPhotoImg.naturalHeight) * photoZoom;
@@ -640,19 +757,19 @@
                 ctx.drawImage(playerPhotoImg, dx, dy, dw, dh);
                 ctx.restore();
 
-                const grad = ctx.createLinearGradient(photoAreaX - 60, 0, photoAreaX + photoAreaW * photoFade, 0);
+                const grad = ctx.createLinearGradient(photoAreaX - 70, 0, photoAreaX + photoAreaW * photoFade, 0);
                 grad.addColorStop(0, '#090d16');
-                grad.addColorStop(0.55, 'rgba(9, 13, 22, 0.72)');
+                grad.addColorStop(0.55, 'rgba(9, 13, 22, 0.78)');
                 grad.addColorStop(1, 'rgba(9, 13, 22, 0.08)');
                 ctx.fillStyle = grad;
-                ctx.fillRect(photoAreaX - 60, 0, photoAreaW + 60, mainH);
+                ctx.fillRect(photoAreaX - 70, 0, photoAreaW + 70, mainH);
             }
 
             // Top & bottom atmospheric vignette
             const vGrad = ctx.createLinearGradient(0, 0, 0, mainH);
             vGrad.addColorStop(0, 'rgba(9, 13, 22, 0.78)');
             vGrad.addColorStop(0.45, 'rgba(9, 13, 22, 0.18)');
-            vGrad.addColorStop(1, 'rgba(9, 13, 22, 0.88)');
+            vGrad.addColorStop(1, 'rgba(9, 13, 22, 0.90)');
             ctx.fillStyle = vGrad;
             ctx.fillRect(0, 0, W, mainH);
 
@@ -711,33 +828,91 @@
             ctx.font = `italic 900 ${isStory ? 72 : 60}px system-ui, sans-serif`;
             ctx.fillText(headline, padX, topY + (isStory ? 42 : 36));
 
-            // Lower-left announcement block
+            // Left-hand announcement block for Player Name & Welcome Note (with multi-line support)
             const blockLeft = padX;
-            const blockMaxW = W - padX * 2;
-            let cursorY = isStory ? Math.round(mainH * 0.60) : Math.round(mainH * 0.56);
+            const leftColumnMaxW = hasPlayerPhoto ? Math.round(W * 0.56) : (W - padX * 2);
+            const bottomPadding = 36;
+            const maxBlockBottomY = mainH - bottomPadding;
+
+            let nameFontPx = isStory ? 78 : 66;
+            let quoteFontPx = isStory ? 24 : 22;
+
+            ctx.font = `italic 900 ${nameFontPx}px system-ui, sans-serif`;
+            let nameLines = wrapAllLines(playerName, leftColumnMaxW);
+
+            ctx.font = `600 ${quoteFontPx}px system-ui, sans-serif`;
+            let quoteLines = quote ? wrapAllLines(quote, leftColumnMaxW) : [];
+
+            function measureBlockHeight(nPx, nLines, qPx, qLines) {
+                const nLineH = Math.round(nPx * 1.08);
+                const qLineH = Math.round(qPx * 1.32);
+                let h = 7 + 25;
+                h += nLines.length * nLineH;
+                if (qLines.length) {
+                    h += 14 + qLines.length * qLineH;
+                }
+                return { total: h, nLineH, qLineH };
+            }
+
+            let metrics = measureBlockHeight(nameFontPx, nameLines, quoteFontPx, quoteLines);
+            const availableHeight = maxBlockBottomY - (topY + (isStory ? 132 : 112));
+
+            while (metrics.total > availableHeight && (nameFontPx > 42 || quoteFontPx > 17)) {
+                if (nameFontPx > 42) {
+                    nameFontPx -= 4;
+                    ctx.font = `italic 900 ${nameFontPx}px system-ui, sans-serif`;
+                    nameLines = wrapAllLines(playerName, leftColumnMaxW);
+                }
+                if (quote.length && quoteFontPx > 17) {
+                    quoteFontPx -= 1;
+                    ctx.font = `600 ${quoteFontPx}px system-ui, sans-serif`;
+                    quoteLines = wrapAllLines(quote, leftColumnMaxW);
+                }
+                metrics = measureBlockHeight(nameFontPx, nameLines, quoteFontPx, quoteLines);
+            }
+
+            const defaultStartY = isStory ? Math.round(mainH * 0.54) : Math.round(mainH * 0.48);
+            const cursorYStart = Math.max(
+                topY + (isStory ? 136 : 116),
+                Math.min(defaultStartY, maxBlockBottomY - metrics.total)
+            );
+
+            // Soft left-side backdrop scrim to guarantee legibility over photos/backgrounds
+            const scrimW = Math.min(W - 20, leftColumnMaxW + padX + 48);
+            const scrimTop = Math.max(0, cursorYStart - 28);
+            const scrimH = mainH - scrimTop;
+            const leftScrim = ctx.createLinearGradient(0, 0, scrimW, 0);
+            leftScrim.addColorStop(0, 'rgba(9, 13, 22, 0.78)');
+            leftScrim.addColorStop(0.75, 'rgba(9, 13, 22, 0.52)');
+            leftScrim.addColorStop(1, 'rgba(9, 13, 22, 0)');
+            ctx.fillStyle = leftScrim;
+            ctx.fillRect(0, scrimTop, scrimW, scrimH);
+
+            let cursorY = cursorYStart;
 
             // Accent bar above player name
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
             ctx.fillStyle = accent;
             ctx.fillRect(blockLeft, cursorY, 96, 7);
-            cursorY += 20;
+            cursorY += 25;
 
-            // Player Name
-            ctx.textBaseline = 'top';
+            // Player Name (left-aligned, wraps onto additional lines if needed)
             ctx.fillStyle = '#ffffff';
-            ctx.font = `italic 900 ${isStory ? 86 : 74}px system-ui, sans-serif`;
-            const nameLines = wrapTextLines(playerName, blockMaxW, 2);
+            ctx.font = `italic 900 ${nameFontPx}px system-ui, sans-serif`;
             nameLines.forEach(line => {
                 ctx.fillText(line, blockLeft, cursorY);
-                cursorY += isStory ? 92 : 80;
+                cursorY += metrics.nLineH;
             });
 
-            // Optional quote / welcome note
-            if (quote) {
+            // Welcome Note / Quote (left-aligned, without quotation marks)
+            if (quoteLines.length) {
+                cursorY += 14;
                 ctx.fillStyle = '#e2e8f0';
-                ctx.font = '600 24px system-ui, sans-serif';
-                const quoteLines = wrapTextLines(`“${quote}”`, blockMaxW, 3);
-                quoteLines.forEach((line, idx) => {
-                    ctx.fillText(line, blockLeft, cursorY + 8 + idx * 32);
+                ctx.font = `600 ${quoteFontPx}px system-ui, sans-serif`;
+                quoteLines.forEach(line => {
+                    ctx.fillText(line, blockLeft, cursorY);
+                    cursorY += metrics.qLineH;
                 });
             }
 
@@ -774,7 +949,7 @@
 
                     ctx.fillStyle = accent;
                     ctx.font = '900 34px system-ui, sans-serif';
-                    const clippedSponsor = wrapTextLines(sponsorName, textAreaMaxW, 1)[0] || sponsorName;
+                    const clippedSponsor = wrapAllLines(sponsorName, textAreaMaxW)[0] || sponsorName;
                     ctx.fillText(clippedSponsor, padX, bannerY + bannerH * 0.66);
                 } else {
                     ctx.fillStyle = '#ffffff';
@@ -798,6 +973,8 @@
         window.addEventListener('load', () => {
             setFormat('SQUARE');
             onPhotoSliderChange();
+            onSponsorCheckboxChange();
+            loadPlayerRosterCSV();
         });
     </script>
 </body>
