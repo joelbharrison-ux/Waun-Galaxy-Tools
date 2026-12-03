@@ -235,7 +235,7 @@
 
         .canvas-header {
             background: linear-gradient(180deg, #0d2b11 0%, transparent 100%);
-            padding: 12px 18px 8px;
+            padding: 12px 16px 8px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -243,7 +243,7 @@
             z-index: 10;
         }
         .canvas-header img.prominent-logo { 
-            height: 52px; 
+            height: 50px; 
             width: auto;
             object-fit: contain; 
             filter: drop-shadow(0px 2px 8px rgba(0,0,0,0.7));
@@ -253,11 +253,11 @@
         .canvas-header h3 { margin: 0; font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.15; }
 
         .canvas-body { 
-            padding: 2px 16px 6px; 
+            padding: 2px 14px 6px; 
             flex: 1; 
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: flex-start;
             position: relative;
             z-index: 10; 
             overflow: hidden;
@@ -268,46 +268,43 @@
             z-index: 15;
         }
         
-        .lineup-full-width {
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            width: 100%;
-            height: 100%;
-            gap: 4px;
-        }
-
-        /* Flows numerically top-to-bottom down left column, then top-to-bottom down right column */
-        .lineup-grid-vertical-split {
+        /* Left half: starters 1-6; Right half: starters 7-11 above Substitutes */
+        .lineup-split-columns {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            grid-auto-flow: column;
-            column-gap: 14px;
-            row-gap: 2px;
-            align-content: space-evenly;
+            column-gap: 12px;
+            width: 100%;
+            height: 100%;
+            align-items: start;
         }
 
-        .starters-vertical-grid {
-            grid-template-rows: repeat(6, minmax(0, 1fr));
-            flex: 1;
+        .lineup-left-col {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
         }
 
-        .subs-vertical-grid {
-            grid-template-rows: repeat(3, minmax(0, 1fr));
+        .lineup-right-col {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .lineup-right-starters {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
         }
 
         .player-row-item {
             font-weight: 700;
             text-transform: uppercase;
-            line-height: 1.08;
+            line-height: 1.04;
             color: var(--player-color-pick);
             text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
         }
-        .starter-item { font-size: 15px; font-weight: 900; }
-        .sub-item { font-size: 12px; font-weight: 700; opacity: 0.96; }
+        .starter-item { font-size: 13.5px; font-weight: 900; }
+        .sub-item { font-size: 10.5px; font-weight: 700; opacity: 0.96; }
 
         .player-role-tag {
             color: var(--accent-green);
@@ -317,24 +314,25 @@
 
         .player-sponsor-inline {
             display: block; 
-            font-size: 9px;
+            font-size: 8px;
             color: var(--sponsor-color-pick);
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.2px;
-            line-height: 1.05;
+            line-height: 1.02;
         }
-        .sub-item .player-sponsor-inline { font-size: 8px; }
+        .sub-item .player-sponsor-inline { font-size: 7.2px; line-height: 1.0; }
         
         .subs-section-block {
-            border-top: 1px solid rgba(255, 255, 255, 0.22);
+            border-top: 1px solid rgba(255, 255, 255, 0.24);
             padding-top: 3px;
             display: flex;
             flex-direction: column;
+            gap: 1.5px;
         }
         .subs-header-text {
             color: var(--accent-green);
-            font-size: 11.5px;
+            font-size: 10.5px;
             letter-spacing: 0.5px;
             font-weight: 900;
             margin-bottom: 1px;
@@ -345,7 +343,7 @@
             background-color: #000;
             padding: 7px 14px;
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-start;
             align-items: center;
             border-top: 3px solid var(--accent-green);
             position: relative;
@@ -357,7 +355,7 @@
             color: #d1d5db;
             text-transform: uppercase;
             text-align: left;
-            max-width: 72%;
+            width: 100%;
             white-space: pre-line;
             line-height: 1.22;
         }
@@ -662,18 +660,20 @@
                             </div>
                             
                             <div class="canvas-body">
-                                <div class="lineup-full-width" id="lineupColumnContainer">
-                                    <div id="startingXiColumn" class="lineup-grid-vertical-split starters-vertical-grid"></div>
-                                    <div class="subs-section-block" id="subsSectionBlock">
-                                        <div class="subs-header-text">SUBSTITUTES</div>
-                                        <div id="subsColumn" class="lineup-grid-vertical-split subs-vertical-grid"></div>
+                                <div class="lineup-split-columns" id="lineupColumnContainer">
+                                    <div id="startingXiLeftCol" class="lineup-left-col"></div>
+                                    <div class="lineup-right-col">
+                                        <div id="startingXiRightCol" class="lineup-right-starters"></div>
+                                        <div class="subs-section-block" id="subsSectionBlock">
+                                            <div class="subs-header-text">SUBSTITUTES</div>
+                                            <div id="subsColumn" style="display:flex; flex-direction:column; gap:1.5px;"></div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="canvas-footer">
                                 <div class="canvas-footer-meta" id="lineupMetaContainer"></div>
-                                <div style="color: var(--text-muted); font-size: 7.5px; letter-spacing:0.5px; font-weight:900; text-align:right;">GALAXY MEDIA</div>
                             </div>
                         </div>
                     </div>
@@ -831,6 +831,11 @@
         let lockedSquad = [];
         let pendingAmbiguousItems = [];
 
+        const MONTHS_LONG = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+
         window.onload = async function() {
             populateSubCountSelector();
             setupResponsiveRescalerEngine();
@@ -850,6 +855,45 @@
 
             await loadFixturesCSV();
         };
+
+        function formatDateToDDMonthYYYY(rawDate) {
+            if (!rawDate) return '';
+            const trimmed = rawDate.trim();
+
+            // Match DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY
+            let m = trimmed.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+            if (m) {
+                const day = parseInt(m[1], 10);
+                const monthIdx = parseInt(m[2], 10) - 1;
+                let year = parseInt(m[3], 10);
+                if (year < 100) year += year >= 70 ? 1900 : 2000;
+                if (monthIdx >= 0 && monthIdx < 12 && day >= 1 && day <= 31) {
+                    return `${String(day).padStart(2, '0')} ${MONTHS_LONG[monthIdx]} ${year}`;
+                }
+            }
+
+            // Match YYYY-MM-DD or YYYY/MM/DD
+            m = trimmed.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+            if (m) {
+                const year = parseInt(m[1], 10);
+                const monthIdx = parseInt(m[2], 10) - 1;
+                const day = parseInt(m[3], 10);
+                if (monthIdx >= 0 && monthIdx < 12 && day >= 1 && day <= 31) {
+                    return `${String(day).padStart(2, '0')} ${MONTHS_LONG[monthIdx]} ${year}`;
+                }
+            }
+
+            // Match "3 Dec 2026" or "3rd December 2026" or "Dec 3, 2026"
+            const parsed = new Date(trimmed);
+            if (!Number.isNaN(parsed.getTime())) {
+                const day = parsed.getDate();
+                const monthName = MONTHS_LONG[parsed.getMonth()];
+                const year = parsed.getFullYear();
+                return `${String(day).padStart(2, '0')} ${monthName} ${year}`;
+            }
+
+            return trimmed;
+        }
 
         function splitCsvLine(line, separator) {
             const result = [];
@@ -917,7 +961,8 @@
                 const opponent = oppIdx !== -1 ? (cols[oppIdx] || '') : (cols[0] || '');
                 const tierRaw = tierIdx !== -1 ? (cols[tierIdx] || '') : '';
                 const venue = venueIdx !== -1 ? (cols[venueIdx] || '') : '';
-                const dateVal = dateIdx !== -1 ? (cols[dateIdx] || '') : '';
+                const rawDate = dateIdx !== -1 ? (cols[dateIdx] || '') : '';
+                const formattedDate = formatDateToDDMonthYYYY(rawDate);
                 const koVal = koIdx !== -1 ? (cols[koIdx] || '') : '';
                 const compVal = compIdx !== -1 ? (cols[compIdx] || '') : '';
                 const metaRaw = metaIdx !== -1 ? (cols[metaIdx] || '') : '';
@@ -925,7 +970,10 @@
                 const metaParts = [];
                 if (metaRaw) metaParts.push(metaRaw.replace(/\\n|\|/g, '\n'));
                 if (venue) metaParts.push(venue);
-                const dateKo = [dateVal, koVal ? (koVal.toLowerCase().includes('ko') || koVal.toLowerCase().includes('kick') ? koVal : `KO: ${koVal}`) : ''].filter(Boolean).join(' • ');
+                const koFormatted = koVal
+                    ? (koVal.toLowerCase().includes('ko') || koVal.toLowerCase().includes('kick') ? koVal : `KO: ${koVal}`)
+                    : '';
+                const dateKo = [formattedDate, koFormatted].filter(Boolean).join(' • ');
                 if (dateKo) metaParts.push(dateKo);
                 if (compVal) metaParts.push(compVal);
 
@@ -938,7 +986,7 @@
                 const labelParts = [];
                 if (tierRaw) labelParts.push(`[${tierRaw}]`);
                 labelParts.push(opponent || `Fixture ${i}`);
-                if (dateVal || koVal) labelParts.push(`(${[dateVal, koVal].filter(Boolean).join(' ')})`);
+                if (formattedDate || koVal) labelParts.push(`(${[formattedDate, koVal].filter(Boolean).join(' ')})`);
 
                 allFixtures.push({
                     label: labelParts.join(' '),
@@ -1758,6 +1806,27 @@
             document.documentElement.style.setProperty('--sponsor-color-pick', sColor);
         }
 
+        function buildPosterPlayerElement(slotIndex, prefix, defaultNum, fontClass) {
+            const numInput = document.getElementById(`${prefix}_num_${slotIndex}`);
+            const sel = document.getElementById(`${prefix}_sel_${slotIndex}`);
+            const num = (numInput && numInput.value) ? numInput.value : defaultNum;
+            const val = sel ? sel.value : '';
+            const player = allPlayers.find(p => p.ref === val);
+
+            const row = document.createElement('div');
+            row.className = `player-row-item ${fontClass}`;
+
+            if (player) {
+                const roleStr = getPlayerRoleTag(player.ref);
+                const roleTag = roleStr ? ` <span class="player-role-tag">[${roleStr}]</span>` : '';
+                const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : 'Sponsorship Available';
+                row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
+            } else {
+                row.innerHTML = `${num}. Empty Slot`;
+            }
+            return row;
+        }
+
         function updateLineupPoster() {
             const tier = document.getElementById('teamTierSelector').value;
             document.getElementById('lineupTitleHeader').textContent = `${tier.toUpperCase()} LINE UP`;
@@ -1768,73 +1837,39 @@
             const metaText = document.getElementById('metaInfoInput').value;
             document.getElementById('lineupMetaContainer').textContent = metaText;
 
-            const startCol = document.getElementById('startingXiColumn');
+            const leftCol = document.getElementById('startingXiLeftCol');
+            const rightStartersCol = document.getElementById('startingXiRightCol');
             const subCol = document.getElementById('subsColumn');
             const subsBlock = document.getElementById('subsSectionBlock');
             const subCount = parseInt(document.getElementById('subCountSelector').value);
             
-            startCol.innerHTML = '';
+            leftCol.innerHTML = '';
+            rightStartersCol.innerHTML = '';
             subCol.innerHTML = '';
 
-            if(subCount === 0) {
+            if (subCount === 0) {
                 subsBlock.style.display = 'none';
             } else {
                 subsBlock.style.display = 'flex';
             }
 
-            let starterFontClass = 'starter-item';
-            let subFontClass = 'sub-item';
-            
-            if (subCount > 3) {
-                starterFontClass += ' scaled-compact';
-                subFontClass += ' scaled-mini';
-            }
+            const starterFontClass = subCount >= 4 ? 'starter-item starter-compact' : 'starter-item';
+            const subFontClass = subCount >= 4 ? 'sub-item sub-compact' : 'sub-item';
 
-            for (let i = 1; i <= 11; i++) {
-                const num = document.getElementById(`start_num_${i}`).value || i;
-                const selId = `start_sel_${i}`;
-                const val = document.getElementById(selId).value;
-                const player = allPlayers.find(p => p.ref === val);
-                
-                const row = document.createElement('div');
-                row.className = `player-row-item ${starterFontClass}`;
-                
-                if (player) {
-                    const roleStr = getPlayerRoleTag(player.ref);
-                    const roleTag = roleStr ? ` <span class="player-role-tag">[${roleStr}]</span>` : '';
-                    const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : 'Sponsorship Available';
-                    row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
-                } else {
-                    row.innerHTML = `${num}. Empty Slot`;
-                }
-                startCol.appendChild(row);
+            // Left column: first 6 starters; Right column: remaining 5 starters above Substitutes
+            for (let i = 1; i <= 6; i++) {
+                leftCol.appendChild(buildPosterPlayerElement(i, 'start', i, starterFontClass));
             }
-
+            for (let i = 7; i <= 11; i++) {
+                rightStartersCol.appendChild(buildPosterPlayerElement(i, 'start', i, starterFontClass));
+            }
             for (let i = 1; i <= subCount; i++) {
-                const numInput = document.getElementById(`sub_num_${i}`);
-                const num = (numInput && numInput.value) ? numInput.value : 'Sub';
-                const selId = `sub_sel_${i}`;
-                const sel = document.getElementById(selId);
-                const val = sel ? sel.value : '';
-                const player = allPlayers.find(p => p.ref === val);
-                
-                const row = document.createElement('div');
-                row.className = `player-row-item ${subFontClass}`;
-                
-                if (player) {
-                    const roleStr = getPlayerRoleTag(player.ref);
-                    const roleTag = roleStr ? ` <span class="player-role-tag">[${roleStr}]</span>` : '';
-                    const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : 'Sponsorship Available';
-                    row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
-                } else {
-                    row.innerHTML = `${num}. Empty Slot`;
-                }
-                subCol.appendChild(row);
+                subCol.appendChild(buildPosterPlayerElement(i, 'sub', 'Sub', subFontClass));
             }
 
             const stylePatchId = 'dynamic-squad-fonts-patch';
             let stylePatch = document.getElementById(stylePatchId);
-            if(!stylePatch) {
+            if (!stylePatch) {
                 stylePatch = document.createElement('style');
                 stylePatch.id = stylePatchId;
                 document.head.appendChild(stylePatch);
@@ -1842,14 +1877,17 @@
             
             if (subCount >= 4) {
                 stylePatch.innerHTML = `
-                    .starter-item.scaled-compact { font-size: 13.5px !important; }
-                    .sub-item.scaled-mini { font-size: 10.5px !important; line-height: 1.05; }
-                    .sub-item.scaled-mini .player-sponsor-inline { font-size: 7.5px !important; }
+                    .starter-item.starter-compact { font-size: 13px !important; line-height: 1.02; }
+                    .starter-item.starter-compact .player-sponsor-inline { font-size: 7.5px !important; line-height: 1.0; }
+                    .sub-item.sub-compact { font-size: 9.8px !important; line-height: 1.0; }
+                    .sub-item.sub-compact .player-sponsor-inline { font-size: 6.8px !important; line-height: 0.98; }
                 `;
             } else {
                 stylePatch.innerHTML = `
-                    .starter-item { font-size: 15px; }
-                    .sub-item { font-size: 12px; }
+                    .starter-item { font-size: 14px; line-height: 1.05; }
+                    .starter-item .player-sponsor-inline { font-size: 8px; line-height: 1.02; }
+                    .sub-item { font-size: 10.5px; line-height: 1.03; }
+                    .sub-item .player-sponsor-inline { font-size: 7.2px; line-height: 1.0; }
                 `;
             }
 
