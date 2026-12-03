@@ -296,7 +296,7 @@
     <div class="header-bar">
         <div>
             <h1>🌌 Waun Galaxy Pro Media Engine</h1>
-            <div class="badge">Weekly Fixtures Studio • v2.1</div>
+            <div class="badge">Weekly Fixtures Studio • v2.2</div>
         </div>
         <a href="index.html" class="exit-btn">← Exit to Dashboard</a>
     </div>
@@ -1102,6 +1102,10 @@
             ctx.closePath();
         }
 
+        function clamp(val, min, max) {
+            return Math.max(min, Math.min(max, val));
+        }
+
         function updateCanvasPreview() {
             const headerKicker = document.getElementById('header-kicker-input').value.toUpperCase();
             const headerTitle = document.getElementById('header-title-input').value.toUpperCase();
@@ -1250,7 +1254,7 @@
             ctx.letterSpacing = "0px";
             ctx.fillText(headerTitle || "UPCOMING FIXTURES", headerLeftX, topMargin + 4 + kickerFontSize + 8);
 
-            // 5. Fixture Cards
+            // 5. Fixture Cards (Maximized Typography & Prominent Opponent)
             const maxGames = parseInt(document.getElementById('game-count-select').value, 10);
             const selectedFixtures = selectedFixtureIds
                 .slice(0, maxGames)
@@ -1258,11 +1262,11 @@
                 .filter(Boolean);
 
             const headerBottomY = Math.max(
-                crestCenterY + (crestDimension / 2) + 28,
-                topMargin + 4 + kickerFontSize + 8 + headlineFontSize + 28
+                crestCenterY + (crestDimension / 2) + 26,
+                topMargin + 4 + kickerFontSize + 8 + headlineFontSize + 26
             );
             const listStartY = headerBottomY;
-            const listEndY = activeViewHeight - (isStory ? 54 : 32);
+            const listEndY = activeViewHeight - (isStory ? 48 : 28);
             const availableHeight = listEndY - listStartY;
 
             if (selectedFixtures.length === 0) {
@@ -1279,20 +1283,21 @@
             }
 
             const count = selectedFixtures.length;
-            const gap = isStory ? 18 : (count >= 6 ? 11 : 14);
-            const maxCardCap = isStory ? 240 : (isPortrait ? 210 : 184);
+            const gap = isStory ? 18 : (count >= 6 ? 10 : 14);
+            // Increased height caps so fewer games utilize vertical canvas space generously
+            const maxCardCap = isStory ? 285 : (isPortrait ? 245 : 215);
             const rawCardH = (availableHeight - (gap * (count - 1))) / count;
             const cardH = Math.min(rawCardH, maxCardCap);
 
             const totalStackH = (cardH * count) + (gap * (count - 1));
             let currentY = listStartY + Math.max(0, (availableHeight - totalStackH) / 2);
 
-            const isCompact = cardH < 110;
-            const teamFontSize = isCompact ? 19 : (cardH < 145 ? 22 : 24);
-            // Enlarged opponent name
-            const oppFontSize = isCompact ? 28 : (cardH < 145 ? 34 : 40);
-            const dateTimeFontSize = isCompact ? 18 : (cardH < 145 ? 21 : 23);
-            const metaFontSize = isCompact ? 14 : (cardH < 145 ? 16 : 17);
+            // Proportional font sizing that fills card height without overlapping
+            const padV = clamp(Math.round(cardH * 0.085), 7, 16);
+            const teamFontSize = clamp(Math.round(cardH * 0.165), 22, 32);
+            const baseOppFontSize = clamp(Math.round(cardH * 0.315), 34, 58);
+            const dateTimeFontSize = clamp(Math.round(cardH * 0.16), 21, 30);
+            const metaFontSize = clamp(Math.round(cardH * 0.125), 16, 23);
 
             selectedFixtures.forEach(fix => {
                 ctx.fillStyle = `rgba(15, 23, 42, ${cardAlpha})`;
@@ -1300,57 +1305,82 @@
                 ctx.fill();
 
                 ctx.fillStyle = brandingColor;
-                ctx.fillRect(contentX, currentY + 8, 7, cardH - 16);
+                ctx.fillRect(contentX, currentY + 8, 8, cardH - 16);
 
                 const customImg = perCardCompImgs[fix.id];
                 const hasCustomLogo = customImg && customImg.getAttribute('src') && customImg.complete && customImg.naturalWidth !== 0;
                 const hasDefaultLogo = defaultCompLogoImg.getAttribute('src') && defaultCompLogoImg.complete && defaultCompLogoImg.naturalWidth !== 0;
                 const activeCompImg = hasCustomLogo ? customImg : (hasDefaultLogo ? defaultCompLogoImg : null);
 
-                const logoSize = Math.min(cardH - 24, 98);
-                const rightLogoSlotWidth = activeCompImg ? (logoSize + 20) : 0;
+                const logoSize = Math.min(cardH - 20, 112);
+                const rightLogoSlotWidth = activeCompImg ? (logoSize + 18) : 0;
 
                 const padLeft = contentX + 26;
-                const padRight = contentX + contentWidth - 24 - rightLogoSlotWidth;
+                const padRight = contentX + contentWidth - 22 - rightLogoSlotWidth;
                 const dateStr = fix.dateObj ? formatCompactDate(fix.dateObj, fix.rawDate) : fix.rawDate.toUpperCase();
                 const dateTimeLabel = fix.time ? `${dateStr} • ${fix.time}` : dateStr;
 
                 ctx.font = `800 ${dateTimeFontSize}px system-ui, sans-serif`;
                 const dateTimeWidth = ctx.measureText(dateTimeLabel).width;
-                const leftTextMaxWidth = Math.max(140, (padRight - padLeft) - dateTimeWidth - 28);
+                const leftTextMaxWidth = Math.max(160, (padRight - padLeft) - dateTimeWidth - 22);
 
-                const topPad = isCompact ? 10 : 14;
-                const bottomPad = isCompact ? 10 : 14;
-                const cardCenterY = currentY + (cardH / 2);
+                // Vertical zone centers so top, middle, and bottom lines fill the card evenly
+                const topCenterY = currentY + padV + (teamFontSize * 0.52);
+                const bottomCenterY = currentY + cardH - padV - (metaFontSize * 0.52);
+                const midCenterY = (topCenterY + bottomCenterY) / 2 + 1;
 
-                // Top: Team playing
+                // 1. Top Left: Waun Galaxy Team Name
                 ctx.textAlign = "left";
-                ctx.textBaseline = "top";
+                ctx.textBaseline = "middle";
                 ctx.fillStyle = textColor;
                 ctx.font = `900 ${teamFontSize}px system-ui, sans-serif`;
-                ctx.fillText(truncateText(ctx, fix.team.toUpperCase(), leftTextMaxWidth), padLeft, currentY + topPad);
+                ctx.fillText(truncateText(ctx, fix.team.toUpperCase(), leftTextMaxWidth), padLeft, topCenterY);
 
-                // Vertically centred: Large Opponent Name (Left) & Date + Kick-Off Time (Right)
-                ctx.textBaseline = "middle";
+                // 2. Center Left: Prominent Opponent Name (with styled "VS" prefix + auto-fit)
+                const oppNameText = (fix.opponent || "TBC").toUpperCase();
+                let oppSize = baseOppFontSize;
+                let vsSize = Math.round(oppSize * 0.62);
+
+                const measureMatchupWidth = (oSize, vSize) => {
+                    ctx.font = `800 ${vSize}px system-ui, sans-serif`;
+                    const vsW = ctx.measureText("VS ").width;
+                    ctx.font = `italic 900 ${oSize}px system-ui, sans-serif`;
+                    const oppW = ctx.measureText(oppNameText).width;
+                    return vsW + oppW;
+                };
+
+                while (oppSize > 26 && measureMatchupWidth(oppSize, vsSize) > leftTextMaxWidth) {
+                    oppSize -= 1;
+                    vsSize = Math.round(oppSize * 0.62);
+                }
+
                 ctx.textAlign = "left";
-                ctx.fillStyle = textColor;
-                ctx.font = `black italic 900 ${oppFontSize}px system-ui, sans-serif`;
-                ctx.fillText(truncateText(ctx, `VS ${fix.opponent.toUpperCase()}`, leftTextMaxWidth), padLeft, cardCenterY + 2);
+                ctx.textBaseline = "middle";
+                ctx.font = `800 ${vsSize}px system-ui, sans-serif`;
+                ctx.fillStyle = "#94a3b8";
+                const vsLabel = "VS ";
+                const vsWidth = ctx.measureText(vsLabel).width;
+                ctx.fillText(vsLabel, padLeft, midCenterY + 1);
 
+                ctx.font = `italic 900 ${oppSize}px system-ui, sans-serif`;
+                ctx.fillStyle = textColor;
+                const fittedOpp = truncateText(ctx, oppNameText, Math.max(80, leftTextMaxWidth - vsWidth));
+                ctx.fillText(fittedOpp, padLeft + vsWidth, midCenterY);
+
+                // 3. Center Right: Date & Kick-Off Time
                 ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
                 ctx.fillStyle = brandingColor;
                 ctx.font = `800 ${dateTimeFontSize}px system-ui, sans-serif`;
-                ctx.fillText(dateTimeLabel, padRight, cardCenterY + 2);
+                ctx.fillText(dateTimeLabel, padRight, midCenterY);
 
-                // Bottom: Venue & Competition (Left) + HOME / AWAY (Right)
-                const bottomTextY = currentY + cardH - bottomPad;
+                // 4. Bottom Left & Right: Venue, Competition & HOME/AWAY
                 const badgeLabel = fix.haTag || "AWAY";
-
                 ctx.font = `800 ${metaFontSize}px system-ui, sans-serif`;
                 const badgeWidth = ctx.measureText(badgeLabel).width;
 
                 ctx.textAlign = "left";
-                ctx.textBaseline = "alphabetic";
+                ctx.textBaseline = "middle";
                 ctx.fillStyle = "#cbd5e1";
                 ctx.font = `600 ${metaFontSize}px system-ui, sans-serif`;
 
@@ -1359,15 +1389,19 @@
                     fix.competition ? fix.competition.toUpperCase() : ""
                 ].filter(Boolean).join("   |   ");
 
-                ctx.fillText(truncateText(ctx, subDetails, Math.max(140, (padRight - padLeft) - badgeWidth - 24)), padLeft, bottomTextY);
+                ctx.fillText(
+                    truncateText(ctx, subDetails, Math.max(140, (padRight - padLeft) - badgeWidth - 20)),
+                    padLeft,
+                    bottomCenterY
+                );
 
                 ctx.textAlign = "right";
                 ctx.fillStyle = badgeLabel === "HOME" ? "#4ade80" : "#94a3b8";
                 ctx.font = `800 ${metaFontSize}px system-ui, sans-serif`;
-                ctx.fillText(badgeLabel, padRight, bottomTextY);
+                ctx.fillText(badgeLabel, padRight, bottomCenterY);
 
                 if (activeCompImg) {
-                    const logoX = contentX + contentWidth - 18 - logoSize;
+                    const logoX = contentX + contentWidth - 16 - logoSize;
                     const logoY = currentY + ((cardH - logoSize) / 2);
 
                     let renderW = activeCompImg.naturalWidth;
