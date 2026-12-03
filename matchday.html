@@ -279,16 +279,16 @@
 
         .canvas-header {
             background: linear-gradient(180deg, rgba(13, 43, 17, 0.95) 0%, transparent 100%);
-            padding: 28px 34px 20px;
+            padding: 28px 36px 18px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 20px;
+            gap: 24px;
             position: relative;
             z-index: 10;
         }
         .canvas-header img.prominent-logo {
-            height: 148px;
+            height: 156px;
             width: auto;
             object-fit: contain;
             filter: drop-shadow(0px 4px 12px rgba(0,0,0,0.8));
@@ -298,14 +298,14 @@
         }
         .canvas-header h3 {
             margin: 0;
-            font-size: 52px;
+            font-size: 56px;
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 0.6px;
-            line-height: 1.06;
+            line-height: 1.05;
         }
         .canvas-header-sub {
-            font-size: 30px;
+            font-size: 32px;
             font-weight: 800;
             margin-top: 4px;
             text-transform: uppercase;
@@ -313,11 +313,11 @@
         }
 
         .canvas-body {
-            padding: 6px 24px 10px;
+            padding: 4px 36px 8px;
             flex: 1;
             display: flex;
             flex-direction: column;
-            justify-content: flex-start;
+            justify-content: space-between;
             position: relative;
             z-index: 10;
             overflow: hidden;
@@ -328,96 +328,92 @@
             z-index: 15;
         }
 
-        /* Left half: starters 1-6; Right half: starters 7-11 above Substitutes */
-        .lineup-split-columns {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            column-gap: 24px;
+        /* Single vertical lineup list: left side = player name, right side = sponsor */
+        .lineup-single-list {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
             width: 100%;
             height: 100%;
-            align-items: start;
+            gap: 2px;
         }
 
-        .lineup-left-col {
+        .lineup-starters-group {
             display: flex;
             flex-direction: column;
-            gap: 3px;
-        }
-
-        .lineup-right-col {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .lineup-right-starters {
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
+            justify-content: space-between;
+            flex: 1;
+            gap: 2px;
         }
 
         .player-row-item {
             display: flex;
             align-items: baseline;
             justify-content: space-between;
-            gap: 8px;
+            gap: 18px;
+            width: 100%;
             font-weight: 700;
             text-transform: uppercase;
             line-height: 1.05;
             color: var(--player-color-pick);
             text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
         }
+
         .player-name-cell {
             flex: 1;
             min-width: 0;
+            text-align: left;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        .starter-item { font-size: 31px; font-weight: 900; }
-        .sub-item { font-size: 24px; font-weight: 700; opacity: 0.96; }
+
+        .starter-item { font-size: 38px; font-weight: 900; }
+        .sub-item { font-size: 31px; font-weight: 800; opacity: 0.97; }
 
         .player-role-tag {
             color: var(--accent-green);
             font-weight: 900;
-            margin-left: 5px;
+            margin-left: 6px;
         }
 
         .player-sponsor-inline {
             flex-shrink: 0;
-            max-width: 44%;
+            max-width: 46%;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            font-size: 19px;
+            font-size: 30px;
             color: var(--sponsor-color-pick);
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.2px;
+            letter-spacing: 0.25px;
             line-height: 1.05;
             text-align: right;
         }
-        .sub-item .player-sponsor-inline { font-size: 16px; line-height: 1.02; }
+        .sub-item .player-sponsor-inline { font-size: 25px; line-height: 1.04; }
 
         .subs-section-block {
-            border-top: 2px solid rgba(255, 255, 255, 0.24);
-            padding-top: 5px;
+            border-top: 2px solid rgba(255, 255, 255, 0.26);
+            margin-top: 6px;
+            padding-top: 6px;
             display: flex;
             flex-direction: column;
-            gap: 2.5px;
+            gap: 2px;
         }
         .subs-header-text {
             color: var(--accent-green);
-            font-size: 25px;
-            letter-spacing: 0.8px;
+            font-size: 28px;
+            letter-spacing: 1px;
             font-weight: 900;
             margin-bottom: 2px;
+            text-align: left;
             text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
         }
 
         .canvas-footer {
             background-color: #000;
-            padding: 12px 26px;
+            padding: 12px 32px;
             display: flex;
             justify-content: flex-start;
             align-items: center;
@@ -426,7 +422,7 @@
             z-index: 10;
         }
         .canvas-footer-meta {
-            font-size: 19px;
+            font-size: 20px;
             font-weight: 700;
             color: #d1d5db;
             text-transform: uppercase;
@@ -835,14 +831,11 @@
                             </div>
 
                             <div class="canvas-body">
-                                <div class="lineup-split-columns" id="lineupColumnContainer">
-                                    <div id="startingXiLeftCol" class="lineup-left-col"></div>
-                                    <div class="lineup-right-col">
-                                        <div id="startingXiRightCol" class="lineup-right-starters"></div>
-                                        <div class="subs-section-block" id="subsSectionBlock">
-                                            <div class="subs-header-text">SUBSTITUTES</div>
-                                            <div id="subsColumn" style="display:flex; flex-direction:column; gap:2.5px;"></div>
-                                        </div>
+                                <div class="lineup-single-list" id="lineupColumnContainer">
+                                    <div id="startingXiList" class="lineup-starters-group"></div>
+                                    <div class="subs-section-block" id="subsSectionBlock">
+                                        <div class="subs-header-text">SUBSTITUTES</div>
+                                        <div id="subsList" style="display:flex; flex-direction:column; gap:2px;"></div>
                                     </div>
                                 </div>
                             </div>
@@ -2128,15 +2121,13 @@
             const metaText = document.getElementById('metaInfoInput').value;
             document.getElementById('lineupMetaContainer').textContent = metaText;
 
-            const leftCol = document.getElementById('startingXiLeftCol');
-            const rightStartersCol = document.getElementById('startingXiRightCol');
-            const subCol = document.getElementById('subsColumn');
+            const startersList = document.getElementById('startingXiList');
+            const subList = document.getElementById('subsList');
             const subsBlock = document.getElementById('subsSectionBlock');
             const subCount = parseInt(document.getElementById('subCountSelector').value);
 
-            leftCol.innerHTML = '';
-            rightStartersCol.innerHTML = '';
-            subCol.innerHTML = '';
+            startersList.innerHTML = '';
+            subList.innerHTML = '';
 
             if (subCount === 0) {
                 subsBlock.style.display = 'none';
@@ -2146,17 +2137,12 @@
 
             const isStory = posterFormats.lineup === 'STORY';
             const isPortrait = posterFormats.lineup === 'PORTRAIT';
-            const starterFontClass = subCount >= 4 ? 'starter-item starter-compact' : 'starter-item';
-            const subFontClass = subCount >= 4 ? 'sub-item sub-compact' : 'sub-item';
 
-            for (let i = 1; i <= 6; i++) {
-                leftCol.appendChild(buildPosterPlayerElement(i, 'start', i, starterFontClass));
-            }
-            for (let i = 7; i <= 11; i++) {
-                rightStartersCol.appendChild(buildPosterPlayerElement(i, 'start', i, starterFontClass));
+            for (let i = 1; i <= 11; i++) {
+                startersList.appendChild(buildPosterPlayerElement(i, 'start', i, 'starter-item'));
             }
             for (let i = 1; i <= subCount; i++) {
-                subCol.appendChild(buildPosterPlayerElement(i, 'sub', 'Sub', subFontClass));
+                subList.appendChild(buildPosterPlayerElement(i, 'sub', 'Sub', 'sub-item'));
             }
 
             const stylePatchId = 'dynamic-squad-fonts-patch';
@@ -2167,16 +2153,16 @@
                 document.head.appendChild(stylePatch);
             }
 
-            const baseStarterSize = isStory ? 38 : (isPortrait ? 34 : (subCount >= 4 ? 29 : 31));
-            const baseSubSize = isStory ? 30 : (isPortrait ? 27 : (subCount >= 4 ? 22 : 24));
-            const baseStarterSpSize = isStory ? 24 : (isPortrait ? 21 : (subCount >= 4 ? 18 : 19));
-            const baseSubSpSize = isStory ? 20 : (isPortrait ? 18 : (subCount >= 4 ? 15 : 16));
+            const baseStarterSize = isStory ? 46 : (isPortrait ? 42 : (subCount >= 4 ? 36 : 38));
+            const baseSubSize = isStory ? 38 : (isPortrait ? 34 : (subCount >= 4 ? 29 : 31));
+            const baseStarterSpSize = isStory ? 36 : (isPortrait ? 33 : (subCount >= 4 ? 28 : 30));
+            const baseSubSpSize = isStory ? 30 : (isPortrait ? 27 : (subCount >= 4 ? 23 : 25));
 
             stylePatch.innerHTML = `
-                .starter-item { font-size: ${baseStarterSize}px !important; line-height: 1.06; }
+                .starter-item { font-size: ${baseStarterSize}px !important; line-height: 1.05; }
                 .starter-item .player-sponsor-inline { font-size: ${baseStarterSpSize}px !important; line-height: 1.04; }
                 .sub-item { font-size: ${baseSubSize}px !important; line-height: 1.04; }
-                .sub-item .player-sponsor-inline { font-size: ${baseSubSpSize}px !important; line-height: 1.02; }
+                .sub-item .player-sponsor-inline { font-size: ${baseSubSpSize}px !important; line-height: 1.03; }
             `;
 
             const imgElement = document.getElementById('lineupPosterFeatureImage');
