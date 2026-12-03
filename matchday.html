@@ -107,10 +107,41 @@
             display: flex;
             align-items: center;
             gap: 6px;
+            flex-wrap: wrap;
         }
         .selector-row:last-child { margin-bottom: 0; }
 
         .number-input { width: 42px; text-align: center; font-weight: 700; }
+
+        .role-badge-pill {
+            font-size: 9px;
+            font-weight: 900;
+            padding: 2px 5px;
+            border-radius: 3px;
+            background: #2d3238;
+            color: var(--accent-green);
+            text-transform: uppercase;
+        }
+
+        .ambiguous-panel {
+            margin-top: 8px;
+            padding: 8px;
+            background: #1c2023;
+            border: 1px solid #47505a;
+            border-radius: 6px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .ambiguous-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #2d3238;
+            font-size: 11px;
+        }
+        .ambiguous-row:last-of-type { border-bottom: none; padding-bottom: 0; }
 
         select, input[type="text"], input[type="number"], input[type="file"], textarea {
             padding: 8px;
@@ -246,6 +277,12 @@
         }
         .starter-item { font-size: 10px; font-weight: 900; }
         .sub-item { font-size: 8px; font-weight: 700; opacity: 0.85; }
+
+        .player-role-tag {
+            color: var(--accent-green);
+            font-weight: 900;
+            margin-left: 3px;
+        }
 
         .player-sponsor-inline {
             display: block; 
@@ -474,7 +511,8 @@
             <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
                 <input type="file" id="lineupScreenshotInput" accept="image/*">
                 <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Screenshot & Fill Squad</button>
-                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Upload a team sheet image to match COMET names to Line Up names.</div>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Supports initials, Surname First, partial names, and GK/G or CP/C markers.</div>
+                <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
                 <textarea id="ocrReviewBox" placeholder="Detected lines & matches will appear here..." style="min-height:70px; font-size:11px;"></textarea>
             </div>
             
@@ -721,7 +759,10 @@
 
     <script>
         let allPlayers = [];
-        let lockedSquad = []; 
+        let lockedSquad = [];
+        // Maps player.ref -> 'GK' | 'C' | 'GK/C'
+        let playerRoleMarkers = {};
+        let pendingAmbiguousItems = [];
 
         window.onload = async function() {
             populateSubCountSelector();
@@ -821,44 +862,257 @@
             }
         }
 
-        function normalizePlayerText(str) {
-            return (str || '')
-                .toLowerCase()
-                .replace(/[^a-z0-9\s-]/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
+        function extractRoleMarkersAndCleanLine(rawLine) {
+            let isGK = false;
+            let isC = false;
+            let working = rawLine || '';
+
+            // Match standalone/parenthesized/bracketed GK or G
+            if (/(?:^|[\s(\[/-])(gk|g)(?:[\s)\]/,-]|$)/i.test(working)) {
+                isGK = true;
+                working = working.replace(/(?:^|[\s(\[/-])(gk|g)(?:[\s)\]/,-]|$)/gi, ' ');
+            }
+
+            // Match standalone/parenthesized/bracketed CP or C
+            if (/(?:^|[\s(\[/-])(cp|c)(?:[\s)\]/,-]|$)/i.test(working)) {
+                isC = true;
+                working = working.replace(/(?:^|[\s(\[/-])(cp|c)(?:[\s)\]/,-]|$)/gi, ' ');
+            }
+
+            let roleTag = '';
+            if (isGK && isC) roleTag = 'GK/C';
+            else if (isGK) roleTag = 'GK';
+            else if (isC) roleTag = 'C';
+
+            return { roleTag, cleanedLine: working.trim() };
         }
 
-        function findPlayerFromOcrLine(rawLine) {
-            const clean = normalizePlayerText(rawLine);
-            if (!clean) return null;
+        function normalizeNameTokens(str) {
+            return (str || '')
+                .toLowerCase()
+                .replace(/[^a-z\s-]/g, ' ')
+                .replace(/-/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .split(' ')
+                .filter(Boolean);
+        }
 
-            // 1. Direct match on COMET Name or Line Up Name
-            for (const p of allPlayers) {
-                const cometNorm = normalizePlayerText(p.cometName);
-                const lineupNorm = normalizePlayerText(p.name);
-                if ((cometNorm && clean.includes(cometNorm)) || (lineupNorm && clean.includes(lineupNorm))) {
-                    return p;
-                }
-            }
+        function scorePlayerAgainstQuery(player, queryTokens) {
+            if (!queryTokens.length) return 0;
 
-            // 2. Token match fallback for minor OCR character slips
-            const tokens = clean.split(' ').filter(t => t.length > 1);
-            let bestPlayer = null;
+            const candidateNames = [player.cometName, player.name].filter(Boolean);
             let bestScore = 0;
 
-            for (const p of allPlayers) {
-                const targetTokens = normalizePlayerText(p.cometName || p.name).split(' ').filter(t => t.length > 1);
-                if (targetTokens.length < 2) continue;
-                const matchedCount = targetTokens.filter(tt => tokens.includes(tt)).length;
-                const score = matchedCount / targetTokens.length;
-                if (matchedCount >= 2 && score > bestScore) {
-                    bestScore = score;
-                    bestPlayer = p;
+            for (const cand of candidateNames) {
+                const cTokens = normalizeNameTokens(cand);
+                if (!cTokens.length) continue;
+
+                const joinedQuery = queryTokens.join(' ');
+                const joinedCand = cTokens.join(' ');
+
+                // Exact or substring match on full string
+                if (joinedCand.includes(joinedQuery) && joinedQuery.length >= 4) {
+                    bestScore = Math.max(bestScore, 100);
+                    continue;
+                }
+
+                // Handle "Surname, Firstname" or "Surname Firstname"
+                const reversedQuery = [...queryTokens].reverse().join(' ');
+                if (joinedCand === reversedQuery || joinedCand.includes(reversedQuery)) {
+                    bestScore = Math.max(bestScore, 95);
+                    continue;
+                }
+
+                // First initial + surname (e.g. ["j", "harrison"] or ["j", "jenkins"])
+                if (queryTokens.length === 2 && queryTokens[0].length === 1 && queryTokens[1].length >= 2) {
+                    const init = queryTokens[0];
+                    const targetPart = queryTokens[1];
+                    const firstInitMatches = cTokens[0].startsWith(init);
+                    const surnameMatches = cTokens.slice(1).some(t => t.startsWith(targetPart) || targetPart.startsWith(t));
+                    if (firstInitMatches && surnameMatches) {
+                        bestScore = Math.max(bestScore, 88);
+                        continue;
+                    }
+                }
+
+                // Partial / truncated token matching (e.g. "Morris-Carly", "Boorman-Jenk")
+                let matchedTokens = 0;
+                for (const qt of queryTokens) {
+                    if (qt.length === 1) {
+                        if (cTokens.some(ct => ct.startsWith(qt))) matchedTokens += 0.6;
+                    } else if (cTokens.some(ct => ct === qt || ct.startsWith(qt) || (qt.length >= 4 && ct.includes(qt)))) {
+                        matchedTokens += 1;
+                    }
+                }
+
+                const ratio = matchedTokens / queryTokens.length;
+                if (matchedTokens >= 1 && ratio >= 0.75) {
+                    bestScore = Math.max(bestScore, Math.round(ratio * 80));
                 }
             }
 
-            return bestScore >= 0.66 ? bestPlayer : null;
+            return bestScore;
+        }
+
+        function resolvePlayersFromOcrLine(cleanedLine) {
+            const rawParts = cleanedLine.split(',');
+            let queryTokens = normalizeNameTokens(cleanedLine.replace(/^\d+[\s.)-]*/, ''));
+
+            // Filter out common noise words
+            const noise = new Set(['sub', 'subs', 'substitute', 'gk', 'cp', 'captain', 'goalkeeper']);
+            queryTokens = queryTokens.filter(t => !noise.has(t));
+
+            if (queryTokens.length === 0) return { status: 'none', candidates: [] };
+
+            // If comma-separated "Surname, First", boost exact reversed match
+            let candidates = [];
+            for (const p of allPlayers) {
+                let s = scorePlayerAgainstQuery(p, queryTokens);
+                if (rawParts.length >= 2 && s > 0) s += 8;
+                if (s >= 60) {
+                    candidates.push({ player: p, score: s });
+                }
+            }
+
+            candidates.sort((a, b) => b.score - a.score);
+
+            if (candidates.length === 0) {
+                return { status: 'none', candidates: [] };
+            }
+
+            const topScore = candidates[0].score;
+            const closeMatches = candidates.filter(c => c.score >= topScore - 10);
+
+            if (closeMatches.length === 1 && topScore >= 80) {
+                return { status: 'single', candidates: [closeMatches[0].player] };
+            }
+
+            return {
+                status: 'ambiguous',
+                candidates: closeMatches.map(c => c.player)
+            };
+        }
+
+        function setPlayerRole(ref, roleTag) {
+            if (!ref || !roleTag) return;
+            const existing = playerRoleMarkers[ref] || '';
+            const parts = new Set(existing.split('/').filter(Boolean));
+            roleTag.split('/').filter(Boolean).forEach(r => parts.add(r));
+            playerRoleMarkers[ref] = Array.from(parts).join('/');
+        }
+
+        function renderRoleBadgeOnSelector(picker, roleTag) {
+            const row = picker.closest('.selector-row');
+            if (!row) return;
+            let badge = row.querySelector('.role-badge-pill');
+            if (roleTag) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'role-badge-pill';
+                    row.appendChild(badge);
+                }
+                badge.textContent = roleTag;
+            } else if (badge) {
+                badge.remove();
+            }
+        }
+
+        function assignPlayerToNextAvailableSlot(playerRef, shirtNum, roleTag) {
+            if (!playerRef) return false;
+            const pickers = Array.from(document.querySelectorAll('.squad-picker'));
+
+            // Already assigned? Just attach role tag if present
+            const existingPicker = pickers.find(p => p.value === playerRef);
+            if (existingPicker) {
+                if (roleTag) {
+                    setPlayerRole(playerRef, roleTag);
+                    renderRoleBadgeOnSelector(existingPicker, playerRoleMarkers[playerRef]);
+                }
+                return true;
+            }
+
+            const emptyPicker = pickers.find(p => p.value === '');
+            if (!emptyPicker) return false;
+
+            emptyPicker.value = playerRef;
+            if (shirtNum) {
+                const parts = emptyPicker.id.split('_');
+                const numInp = document.getElementById(`${parts[0]}_num_${parts[2]}`);
+                if (numInp) numInp.value = shirtNum;
+            }
+            if (roleTag) {
+                setPlayerRole(playerRef, roleTag);
+                renderRoleBadgeOnSelector(emptyPicker, playerRoleMarkers[playerRef]);
+            }
+            return true;
+        }
+
+        function renderAmbiguousConfirmationPanel() {
+            const panel = document.getElementById('ambiguousMatchesPanel');
+            panel.innerHTML = '';
+
+            if (!pendingAmbiguousItems.length) {
+                panel.style.display = 'none';
+                return;
+            }
+
+            panel.style.display = 'flex';
+            const title = document.createElement('div');
+            title.style.cssText = 'font-size:10px; font-weight:900; color:#facc15; text-transform:uppercase;';
+            title.textContent = `Confirm Multiple Matches (${pendingAmbiguousItems.length}):`;
+            panel.appendChild(title);
+
+            pendingAmbiguousItems.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'ambiguous-row';
+
+                const label = document.createElement('div');
+                label.innerHTML = `Line: <strong>"${item.rawLine}"</strong> ${item.roleTag ? `<span class="role-badge-pill">${item.roleTag}</span>` : ''}`;
+
+                const sel = document.createElement('select');
+                sel.id = `ambig_sel_${idx}`;
+                const blankOpt = document.createElement('option');
+                blankOpt.value = '';
+                blankOpt.textContent = '-- Select Player --';
+                sel.appendChild(blankOpt);
+
+                item.candidates.forEach(cand => {
+                    const opt = document.createElement('option');
+                    opt.value = cand.ref;
+                    opt.textContent = `[${cand.ref}] ${cand.name} (${cand.cometName})`;
+                    sel.appendChild(opt);
+                });
+
+                row.appendChild(label);
+                row.appendChild(sel);
+                panel.appendChild(row);
+            });
+
+            const applyBtn = document.createElement('button');
+            applyBtn.type = 'button';
+            applyBtn.className = 'btn';
+            applyBtn.textContent = 'Apply Confirmed Picks';
+            applyBtn.onclick = applyConfirmedAmbiguousMatches;
+            panel.appendChild(applyBtn);
+        }
+
+        function applyConfirmedAmbiguousMatches() {
+            const remaining = [];
+            pendingAmbiguousItems.forEach((item, idx) => {
+                const sel = document.getElementById(`ambig_sel_${idx}`);
+                const chosenRef = sel ? sel.value : '';
+                if (chosenRef) {
+                    assignPlayerToNextAvailableSlot(chosenRef, item.shirtNum, item.roleTag);
+                } else {
+                    remaining.push(item);
+                }
+            });
+
+            pendingAmbiguousItems = remaining;
+            populateAllDropdownOptions();
+            renderAmbiguousConfirmationPanel();
+            updateLineupPoster();
         }
 
         async function scanLineupScreenshot() {
@@ -879,6 +1133,13 @@
 
             btn.disabled = true;
             statusEl.textContent = 'Scanning screenshot text...';
+            playerRoleMarkers = {};
+            pendingAmbiguousItems = [];
+
+            document.querySelectorAll('.squad-picker').forEach(sel => {
+                sel.value = '';
+                renderRoleBadgeOnSelector(sel, '');
+            });
 
             try {
                 const { data } = await Tesseract.recognize(fileInput.files[0], 'eng');
@@ -887,52 +1148,41 @@
                     .map(l => l.trim())
                     .filter(Boolean);
 
-                const matchedPlayers = [];
-                const seenRefs = new Set();
                 const logLines = [];
+                let autoMatchedCount = 0;
 
                 for (const line of lines) {
-                    const player = findPlayerFromOcrLine(line);
-                    if (player && !seenRefs.has(player.ref)) {
-                        seenRefs.add(player.ref);
-                        const numMatch = line.match(/\b([1-9][0-9]?)\b/);
-                        matchedPlayers.push({
-                            player,
-                            shirtNum: numMatch ? numMatch[1] : null
+                    const { roleTag, cleanedLine } = extractRoleMarkersAndCleanLine(line);
+                    const numMatch = cleanedLine.match(/^\s*([1-9][0-9]?)\b/);
+                    const shirtNum = numMatch ? numMatch[1] : null;
+
+                    const resolution = resolvePlayersFromOcrLine(cleanedLine);
+
+                    if (resolution.status === 'single') {
+                        const player = resolution.candidates[0];
+                        assignPlayerToNextAvailableSlot(player.ref, shirtNum, roleTag);
+                        autoMatchedCount++;
+                        logLines.push(`✓ "${line}" → [${player.ref}] ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
+                    } else if (resolution.status === 'ambiguous') {
+                        pendingAmbiguousItems.push({
+                            rawLine: line,
+                            cleanedLine,
+                            shirtNum,
+                            roleTag,
+                            candidates: resolution.candidates
                         });
-                        logLines.push(`✓ "${line}" → [${player.ref}] ${player.name}`);
+                        logLines.push(`? "${line}" → ${resolution.candidates.length} possibilities (confirm below)${roleTag ? ` [${roleTag}]` : ''}`);
                     } else {
                         logLines.push(`• "${line}" (no match)`);
                     }
                 }
 
-                const subCount = parseInt(document.getElementById('subCountSelector').value, 10) || 0;
-                const starters = matchedPlayers.slice(0, 11);
-                const subs = matchedPlayers.slice(11, 11 + subCount);
-
-                document.querySelectorAll('.squad-picker').forEach(sel => { sel.value = ''; });
-
-                starters.forEach((item, idx) => {
-                    const slot = idx + 1;
-                    const sel = document.getElementById(`start_sel_${slot}`);
-                    const numInp = document.getElementById(`start_num_${slot}`);
-                    if (sel) sel.value = item.player.ref;
-                    if (numInp && item.shirtNum) numInp.value = item.shirtNum;
-                });
-
-                subs.forEach((item, idx) => {
-                    const slot = idx + 1;
-                    const sel = document.getElementById(`sub_sel_${slot}`);
-                    const numInp = document.getElementById(`sub_num_${slot}`);
-                    if (sel) sel.value = item.player.ref;
-                    if (numInp && item.shirtNum) numInp.value = item.shirtNum;
-                });
-
                 populateAllDropdownOptions();
+                renderAmbiguousConfirmationPanel();
                 updateLineupPoster();
 
                 reviewEl.value = logLines.join('\n');
-                statusEl.textContent = `Matched ${matchedPlayers.length} player(s) (${starters.length} starters, ${subs.length} subs). Review below and click "Lock Squad & Sync Engine".`;
+                statusEl.textContent = `Auto-filled ${autoMatchedCount} player(s), ${pendingAmbiguousItems.length} need confirmation.`;
             } catch (err) {
                 console.error(err);
                 statusEl.textContent = 'OCR scan failed. Try cropping closely to the player names.';
@@ -1005,11 +1255,13 @@
                     if (!isSelectedElsewhere) {
                         const opt = document.createElement('option');
                         opt.value = p.ref;
-                        opt.textContent = `[${p.ref}] ${p.name}`;
+                        const rTag = playerRoleMarkers[p.ref] ? ` [${playerRoleMarkers[p.ref]}]` : '';
+                        opt.textContent = `[${p.ref}] ${p.name}${rTag}`;
                         picker.appendChild(opt);
                     }
                 });
-                picker.value = currentSelectedValue; 
+                picker.value = currentSelectedValue;
+                renderRoleBadgeOnSelector(picker, playerRoleMarkers[picker.value] || '');
             });
 
             updateSidebarFeaturedPlayerList();
@@ -1098,8 +1350,9 @@
                 row.className = `player-row-item ${starterFontClass}`;
                 
                 if (player) {
+                    const roleTag = playerRoleMarkers[player.ref] ? ` <span class="player-role-tag">[${playerRoleMarkers[player.ref]}]</span>` : '';
                     const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Player Sponsor: ${player.sponsor}` : 'Sponsorship Available';
-                    row.innerHTML = `${num}. ${player.name} <span class="player-sponsor-inline">${spText}</span>`;
+                    row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
                 } else {
                     row.innerHTML = `${num}. Empty Slot`;
                 }
@@ -1118,8 +1371,9 @@
                 row.className = `player-row-item ${subFontClass}`;
                 
                 if (player) {
+                    const roleTag = playerRoleMarkers[player.ref] ? ` <span class="player-role-tag">[${playerRoleMarkers[player.ref]}]</span>` : '';
                     const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : 'Sponsorship Available';
-                    row.innerHTML = `${num}. ${player.name} <span class="player-sponsor-inline">${spText}</span>`;
+                    row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
                 } else {
                     row.innerHTML = `${num}. Empty Slot`;
                 }
@@ -1219,7 +1473,8 @@
                         
                         lockedSquad.push({
                             ...player,
-                            shirtNumber: shirtNum
+                            shirtNumber: shirtNum,
+                            role: playerRoleMarkers[player.ref] || ''
                         });
                     }
                 }
@@ -1244,10 +1499,17 @@
                 lockedSquad.forEach(p => {
                     const opt = document.createElement('option');
                     opt.value = p.ref;
-                    opt.textContent = `(#${p.shirtNumber}) ${p.name}`;
+                    const rSuffix = p.role ? ` [${p.role}]` : '';
+                    opt.textContent = `(#${p.shirtNumber}) ${p.name}${rSuffix}`;
                     select.appendChild(opt);
                 });
             });
+
+            const gkSelect = document.getElementById('gkSelect');
+            const gkPlayer = lockedSquad.find(p => (p.role || '').includes('GK'));
+            if (gkSelect && gkPlayer) {
+                gkSelect.value = gkPlayer.ref;
+            }
 
             handleAlertTemplateSwitch();
             alert(`Engine Confirmed! ${lockedSquad.length} team members synchronized to live event alerts.`);
