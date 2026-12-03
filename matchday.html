@@ -921,7 +921,7 @@
             const geo = getSideGeometry(natCtx, side);
             const spanW = Math.max(1, geo.badgeX1 - geo.badgeX0);
             const centers = [];
-            const minGap = Math.max(45, Math.round(natCtx.h * 0.035));
+            const minGap = Math.max(48, Math.round(natCtx.h * 0.032));
             let activePeakY = null;
             let activePeakScore = 0;
 
@@ -930,12 +930,13 @@
                 let badgeLike = 0;
                 for (let i = 0; i < row.length; i += 4) {
                     const r = row[i], g = row[i + 1], b = row[i + 2];
-                    if (b > 80 && g > 72 && r > 60 && (b - r) >= 8 && (b - r) <= 60) {
+                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                    if (lum > 78 && b > 65 && (b - r) >= 4) {
                         badgeLike++;
                     }
                 }
 
-                if (badgeLike >= Math.round(spanW * 0.25)) {
+                if (badgeLike >= Math.round(spanW * 0.18)) {
                     if (activePeakY === null || (y - activePeakY) <= minGap) {
                         if (badgeLike > activePeakScore) {
                             activePeakScore = badgeLike;
@@ -958,8 +959,8 @@
 
         async function ocrCardBandAtY(natCtx, badgeY, side) {
             const geo = getSideGeometry(natCtx, side);
-            const bandH = Math.max(72, Math.round(natCtx.h * 0.048));
-            const y0 = Math.max(0, badgeY - Math.round(bandH * 0.55));
+            const bandH = Math.max(82, Math.round(natCtx.h * 0.056));
+            const y0 = Math.max(0, badgeY - Math.round(bandH * 0.52));
             const y1 = Math.min(natCtx.h, y0 + bandH);
             const x0 = geo.cardX0;
             const w = Math.max(1, geo.cardX1 - geo.cardX0);
