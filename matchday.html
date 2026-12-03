@@ -521,11 +521,19 @@
 
             <h2>Auto-Fill From Screenshot (OCR)</h2>
             <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
+                <div class="flex-field">
+                    <label>Card Side Orientation:</label>
+                    <select id="cardSideMode">
+                        <option value="auto">Auto (Left for Home / Right for Away)</option>
+                        <option value="left">Number on Left (Home)</option>
+                        <option value="right">Number on Right (Away)</option>
+                    </select>
+                </div>
                 <input type="file" id="lineupScreenshotInput" accept="image/*">
                 <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Screenshot & Fill Squad</button>
-                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Requires a player number; checks left/right & adjacent lines for names and GK/G or CP/C markers.</div>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Reads 2-line cards: top line for player name, bottom line (nationality) for GK/G or CP/C markers.</div>
                 <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
-                <textarea id="ocrReviewBox" placeholder="Detected numbered entries & matches will appear here..." style="min-height:70px; font-size:11px;"></textarea>
+                <textarea id="ocrReviewBox" placeholder="Detected cards & matches will appear here..." style="min-height:70px; font-size:11px;"></textarea>
             </div>
             
             <h2>Starting XI</h2>
@@ -873,29 +881,23 @@
             }
         }
 
-        function extractRoleMarkersAndCleanLine(rawLine) {
+        // Searches ONLY for Goalkeeper (GK or G) and Captain (CP or C) markers
+        function extractRoleMarkersOnly(rawLine) {
             let isGK = false;
             let isC = false;
-            let working = rawLine || '';
+            const working = rawLine || '';
 
-            // Match standalone/parenthesized/bracketed GK or G
             if (/(?:^|[\s(\[/-])(gk|g)(?:[\s)\]/,-]|$)/i.test(working)) {
                 isGK = true;
-                working = working.replace(/(?:^|[\s(\[/-])(gk|g)(?:[\s)\]/,-]|$)/gi, ' ');
             }
-
-            // Match standalone/parenthesized/bracketed CP or C
             if (/(?:^|[\s(\[/-])(cp|c)(?:[\s)\]/,-]|$)/i.test(working)) {
                 isC = true;
-                working = working.replace(/(?:^|[\s(\[/-])(cp|c)(?:[\s)\]/,-]|$)/gi, ' ');
             }
 
-            let roleTag = '';
-            if (isGK && isC) roleTag = 'GK/C';
-            else if (isGK) roleTag = 'GK';
-            else if (isC) roleTag = 'C';
-
-            return { roleTag, cleanedLine: working.trim() };
+            if (isGK && isC) return 'GK/C';
+            if (isGK) return 'GK';
+            if (isC) return 'C';
+            return '';
         }
 
         function normalizeNameTokens(str) {
@@ -966,9 +968,10 @@
             return bestScore;
         }
 
-        function resolvePlayersFromText(rawText) {
-            const rawParts = (rawText || '').split(',');
-            let queryTokens = normalizeNameTokens((rawText || '').replace(/\b[1-9][0-9]?\b/g, ' '));
+        // Searches ONLY the top line for player names using mismatch/partial/initial/reversed rules
+        function resolvePlayersFromTopLine(topLineText) {
+            const rawParts = (topLineText || '').split(',');
+            let queryTokens = normalizeNameTokens((topLineText || '').replace(/\b[1-9][0-9]?\b/g, ' '));
 
             const noise = new Set(['sub', 'subs', 'substitute', 'gk', 'cp', 'captain', 'goalkeeper']);
             queryTokens = queryTokens.filter(t => !noise.has(t));
@@ -1003,35 +1006,21 @@
             };
         }
 
-        function extractNumberedEntriesFromOcrData(data) {
+        function extractTwoLineCardsFromOcrData(data) {
             const words = Array.isArray(data.words) ? data.words : [];
             const lines = Array.isArray(data.lines) ? data.lines : [];
+            const sideMode = document.getElementById('cardSideMode') ? document.getElementById('cardSideMode').value : 'auto';
 
-            // Fallback if word boxes aren't present: only keep lines that explicitly have a shirt/squad number
-            if (!words.length) {
-                const fallbackEntries = [];
-                (data.text || '').split(/\r?\n/).forEach(line => {
-                    const trimmed = line.trim();
-                    const numMatch = trimmed.match(/^\s*([1-9][0-9]?)\b/);
-                    if (!numMatch) return;
-                    const { roleTag, cleanedLine } = extractRoleMarkersAndCleanLine(trimmed.replace(/^\s*[1-9][0-9]?\b/, ''));
-                    fallbackEntries.push({
-                        shirtNum: numMatch[1],
-                        rowText: cleanedLine,
-                        adjacentTexts: [],
-                        roleTag
-                    });
-                });
-                return fallbackEntries;
+            if (!words.length || !lines.length) {
+                return [];
             }
 
-            // Identify word boxes representing player numbers (1-99)
             const numberWords = words.filter(w => {
                 const t = (w.text || '').trim().replace(/[.)\]}]+$/, '');
                 return /^[1-9][0-9]?$/.test(t) && w.bbox;
             });
 
-            // Sort top-to-bottom, then left-to-right
+            // Order numbers top-to-bottom, then left-to-right
             numberWords.sort((a, b) => {
                 const ay = (a.bbox.y0 + a.bbox.y1) / 2;
                 const by = (b.bbox.y0 + b.bbox.y1) / 2;
@@ -1042,50 +1031,65 @@
                 return ay - by;
             });
 
-            const entries = [];
-            const usedNumberKeys = new Set();
+            const cards = [];
+            const seenCardKeys = new Set();
 
-            numberWords.forEach((nw, idx) => {
+            for (const nw of numberWords) {
                 const shirtNum = nw.text.trim().replace(/[.)\]}]+$/, '');
-                const cy = (nw.bbox.y0 + nw.bbox.y1) / 2;
-                const h = Math.max(12, nw.bbox.y1 - nw.bbox.y0);
-                const key = `${shirtNum}_${Math.round(cy / 8)}_${Math.round(nw.bbox.x0 / 8)}`;
-                if (usedNumberKeys.has(key)) return;
-                usedNumberKeys.add(key);
+                const ny0 = nw.bbox.y0;
+                const ny1 = nw.bbox.y1;
+                const nh = Math.max(14, ny1 - ny0);
+                const nx0 = nw.bbox.x0;
+                const nx1 = nw.bbox.x1;
+                const ncx = (nx0 + nx1) / 2;
 
-                const nextNumY = (idx + 1 < numberWords.length)
-                    ? (numberWords[idx + 1].bbox.y0 + numberWords[idx + 1].bbox.y1) / 2
-                    : Infinity;
+                // Determine whether this card's text sits to the right (home) or left (away) of the number
+                let expectTextRight = true;
+                if (sideMode === 'left') expectTextRight = true;
+                else if (sideMode === 'right') expectTextRight = false;
+                else {
+                    const hasRightText = lines.some(l => {
+                        if (!l.bbox || !(l.text || '').trim()) return false;
+                        const lcy = (l.bbox.y0 + l.bbox.y1) / 2;
+                        return lcy >= ny0 - nh * 0.6 && lcy <= ny1 + nh * 0.6 && l.bbox.x0 >= nx1 - 6;
+                    });
+                    const hasLeftText = lines.some(l => {
+                        if (!l.bbox || !(l.text || '').trim()) return false;
+                        const lcy = (l.bbox.y0 + l.bbox.y1) / 2;
+                        return lcy >= ny0 - nh * 0.6 && lcy <= ny1 + nh * 0.6 && l.bbox.x1 <= nx0 + 6;
+                    });
+                    if (!hasRightText && hasLeftText) expectTextRight = false;
+                }
 
-                // Words on the same horizontal row (left or right of the number)
-                const sameRowWords = words.filter(w => {
-                    if (!w.bbox || w === nw || !(w.text || '').trim()) return false;
-                    const wcy = (w.bbox.y0 + w.bbox.y1) / 2;
-                    return Math.abs(wcy - cy) <= h * 0.75;
-                }).sort((a, b) => a.bbox.x0 - b.bbox.x0);
-
-                const rowText = sameRowWords.map(w => w.text.trim()).join(' ').trim();
-
-                // Adjacent lines vertically close to this number (before next player's number)
-                const adjacentLines = lines
+                // Find the 2 lines spanning the number's vertical height on the matching side
+                const candidateLines = lines
                     .filter(l => {
                         if (!l.bbox || !(l.text || '').trim()) return false;
                         const lcy = (l.bbox.y0 + l.bbox.y1) / 2;
-                        const distY = Math.abs(lcy - cy);
-                        const isSameRow = distY <= h * 0.75;
-                        const isBeforeNextNumber = lcy < nextNumY - h * 0.4;
-                        return !isSameRow && distY <= h * 2.4 && isBeforeNextNumber;
+                        const overlapsTwoLineSpan = lcy >= ny0 - nh * 0.65 && lcy <= ny1 + nh * 0.65;
+                        if (!overlapsTwoLineSpan) return false;
+                        if (expectTextRight) return l.bbox.x0 >= nx1 - 12 || l.bbox.x0 > ncx;
+                        return l.bbox.x1 <= nx0 + 12 || l.bbox.x1 < ncx;
                     })
-                    .map(l => l.text.trim());
+                    .sort((a, b) => ((a.bbox.y0 + a.bbox.y1) / 2) - ((b.bbox.y0 + b.bbox.y1) / 2));
 
-                entries.push({
+                if (!candidateLines.length) continue;
+
+                const topLineText = candidateLines[0].text.trim();
+                const bottomLineText = candidateLines.length > 1 ? candidateLines[1].text.trim() : '';
+
+                const cardKey = `${shirtNum}_${Math.round(ny0 / 10)}_${Math.round(nx0 / 10)}`;
+                if (seenCardKeys.has(cardKey)) continue;
+                seenCardKeys.add(cardKey);
+
+                cards.push({
                     shirtNum,
-                    rowText,
-                    adjacentTexts: adjacentLines
+                    topLineText,
+                    bottomLineText
                 });
-            });
+            }
 
-            return entries;
+            return cards;
         }
 
         function setPlayerRole(ref, roleTag) {
@@ -1163,7 +1167,7 @@
                 row.className = 'ambiguous-row';
 
                 const label = document.createElement('div');
-                label.innerHTML = `#${item.shirtNum} — <strong>"${item.sourceText}"</strong> ${item.roleTag ? `<span class="role-badge-pill">${item.roleTag}</span>` : ''}`;
+                label.innerHTML = `#${item.shirtNum} — <strong>"${item.topLineText}"</strong> ${item.roleTag ? `<span class="role-badge-pill">${item.roleTag}</span>` : ''}`;
 
                 const sel = document.createElement('select');
                 sel.id = `ambig_sel_${idx}`;
@@ -1227,7 +1231,7 @@
             }
 
             btn.disabled = true;
-            statusEl.textContent = 'Scanning screenshot text & positions...';
+            statusEl.textContent = 'Scanning 2-line player cards...';
             playerRoleMarkers = {};
             pendingAmbiguousItems = [];
 
@@ -1238,68 +1242,39 @@
 
             try {
                 const { data } = await Tesseract.recognize(fileInput.files[0], 'eng');
-                const entries = extractNumberedEntriesFromOcrData(data);
+                const cards = extractTwoLineCardsFromOcrData(data);
 
                 const logLines = [];
                 let autoMatchedCount = 0;
 
-                for (const entry of entries) {
-                    if (!entry.shirtNum) continue;
+                for (const card of cards) {
+                    if (!card.shirtNum) continue;
 
-                    let combinedRole = '';
-                    const addRole = (r) => {
-                        if (!r) return;
-                        const set = new Set(combinedRole.split('/').filter(Boolean));
-                        r.split('/').filter(Boolean).forEach(x => set.add(x));
-                        combinedRole = Array.from(set).join('/');
-                    };
+                    // Top line only for player name matching
+                    const resolution = resolvePlayersFromTopLine(card.topLineText);
 
-                    // Test same-row text first, then adjacent lines around the number
-                    const candidatesToTest = [
-                        { text: entry.rowText, isAdjacent: false },
-                        ...entry.adjacentTexts.map(t => ({ text: t, isAdjacent: true }))
-                    ];
+                    // Bottom line only for GK/G or CP/C markers (nationality is ignored)
+                    const roleTag = extractRoleMarkersOnly(card.bottomLineText);
 
-                    let winningMatch = null;
-
-                    for (const item of candidatesToTest) {
-                        const { roleTag, cleanedLine } = extractRoleMarkersAndCleanLine(item.text);
-                        const resolution = resolvePlayersFromText(cleanedLine);
-
-                        if (resolution.status === 'single' || resolution.status === 'ambiguous') {
-                            // First name match wins; non-matching lines are disregarded unless they carry GK/C
-                            if (!winningMatch) {
-                                winningMatch = {
-                                    status: resolution.status,
-                                    candidates: resolution.candidates,
-                                    sourceText: item.text
-                                };
-                            }
-                            addRole(roleTag);
-                        } else if (roleTag) {
-                            // Adjacent line is not a player name, but carries GK/G or CP/C marker
-                            addRole(roleTag);
-                        }
-                    }
-
-                    if (!winningMatch) {
-                        logLines.push(`• #${entry.shirtNum}: no player name match (disregarded)`);
+                    if (resolution.status === 'none') {
+                        logLines.push(`• #${card.shirtNum} top: "${card.topLineText}" | bottom: "${card.bottomLineText}" (no match)`);
                         continue;
                     }
 
-                    if (winningMatch.status === 'single') {
-                        const player = winningMatch.candidates[0];
-                        assignPlayerToNextAvailableSlot(player.ref, entry.shirtNum, combinedRole);
+                    if (resolution.status === 'single') {
+                        const player = resolution.candidates[0];
+                        assignPlayerToNextAvailableSlot(player.ref, card.shirtNum, roleTag);
                         autoMatchedCount++;
-                        logLines.push(`✓ #${entry.shirtNum} "${winningMatch.sourceText}" → [${player.ref}] ${player.name}${combinedRole ? ` [${combinedRole}]` : ''}`);
+                        logLines.push(`✓ #${card.shirtNum} "${card.topLineText}" → [${player.ref}] ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
                     } else {
                         pendingAmbiguousItems.push({
-                            shirtNum: entry.shirtNum,
-                            sourceText: winningMatch.sourceText,
-                            roleTag: combinedRole,
-                            candidates: winningMatch.candidates
+                            shirtNum: card.shirtNum,
+                            topLineText: card.topLineText,
+                            bottomLineText: card.bottomLineText,
+                            roleTag,
+                            candidates: resolution.candidates
                         });
-                        logLines.push(`? #${entry.shirtNum} "${winningMatch.sourceText}" → ${winningMatch.candidates.length} possibilities${combinedRole ? ` [${combinedRole}]` : ''}`);
+                        logLines.push(`? #${card.shirtNum} "${card.topLineText}" → ${resolution.candidates.length} possibilities${roleTag ? ` [${roleTag}]` : ''}`);
                     }
                 }
 
@@ -1308,10 +1283,10 @@
                 updateLineupPoster();
 
                 reviewEl.value = logLines.join('\n');
-                statusEl.textContent = `Matched ${autoMatchedCount} numbered player(s), ${pendingAmbiguousItems.length} need confirmation.`;
+                statusEl.textContent = `Matched ${autoMatchedCount} card(s), ${pendingAmbiguousItems.length} need confirmation.`;
             } catch (err) {
                 console.error(err);
-                statusEl.textContent = 'OCR scan failed. Try cropping closely to the squad list.';
+                statusEl.textContent = 'OCR scan failed. Try cropping closely to the player cards.';
             } finally {
                 btn.disabled = false;
             }
