@@ -60,8 +60,15 @@
             text-align: center;
         }
         .btn-secondary { background-color: #3a4149; color: white; }
+        .btn-small { padding: 7px 10px; font-size: 10px; flex: 1; }
         .btn:hover { opacity: 0.9; }
         .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-row-2 {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
 
         .workspace {
             display: grid;
@@ -94,7 +101,7 @@
         .lineup-selectors {
             max-height: 250px;
             overflow-y: auto;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
             padding-right: 5px;
             border: 1px solid #16191c;
             background: #1c2023;
@@ -155,7 +162,7 @@
             box-sizing: border-box;
         }
         select { flex: 1; min-width: 0; }
-        textarea { resize: vertical; min-height: 50px; }
+        textarea { resize: vertical; min-height: 54px; }
 
         .slider-group {
             background: #16191c;
@@ -228,7 +235,7 @@
 
         .canvas-header {
             background: linear-gradient(180deg, #0d2b11 0%, transparent 100%);
-            padding: 16px 20px;
+            padding: 12px 18px 8px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -236,21 +243,21 @@
             z-index: 10;
         }
         .canvas-header img.prominent-logo { 
-            height: 58px; 
+            height: 52px; 
             width: auto;
             object-fit: contain; 
             filter: drop-shadow(0px 2px 8px rgba(0,0,0,0.7));
             position: relative;
             z-index: 11;
         }
-        .canvas-header h3 { margin: 0; font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.2; }
+        .canvas-header h3 { margin: 0; font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.15; }
 
         .canvas-body { 
-            padding: 4px 18px; 
+            padding: 2px 16px 6px; 
             flex: 1; 
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: space-between;
             position: relative;
             z-index: 10; 
             overflow: hidden;
@@ -264,29 +271,43 @@
         .lineup-full-width {
             display: flex;
             flex-direction: column;
+            justify-content: space-between;
             width: 100%;
             height: 100%;
-            justify-content: space-between;
+            gap: 4px;
         }
 
-        .lineup-grid-two-col {
+        /* Flows numerically top-to-bottom down left column, then top-to-bottom down right column */
+        .lineup-grid-vertical-split {
             display: grid;
             grid-template-columns: 1fr 1fr;
+            grid-auto-flow: column;
             column-gap: 14px;
             row-gap: 2px;
-            align-content: space-between;
+            align-content: space-evenly;
+        }
+
+        .starters-vertical-grid {
+            grid-template-rows: repeat(6, minmax(0, 1fr));
             flex: 1;
+        }
+
+        .subs-vertical-grid {
+            grid-template-rows: repeat(3, minmax(0, 1fr));
         }
 
         .player-row-item {
             font-weight: 700;
             text-transform: uppercase;
-            line-height: 1.12;
+            line-height: 1.08;
             color: var(--player-color-pick);
-            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
-        .starter-item { font-size: 13px; font-weight: 900; }
-        .sub-item { font-size: 10.5px; font-weight: 700; opacity: 0.95; }
+        .starter-item { font-size: 15px; font-weight: 900; }
+        .sub-item { font-size: 12px; font-weight: 700; opacity: 0.96; }
 
         .player-role-tag {
             color: var(--accent-green);
@@ -296,32 +317,33 @@
 
         .player-sponsor-inline {
             display: block; 
-            font-size: 8.5px;
+            font-size: 9px;
             color: var(--sponsor-color-pick);
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.2px;
             line-height: 1.05;
         }
-        .sub-item .player-sponsor-inline { font-size: 7.5px; }
+        .sub-item .player-sponsor-inline { font-size: 8px; }
         
         .subs-section-block {
-            margin-top: 6px;
-            border-top: 1px dashed rgba(255, 255, 255, 0.25);
-            padding-top: 4px;
+            border-top: 1px solid rgba(255, 255, 255, 0.22);
+            padding-top: 3px;
+            display: flex;
+            flex-direction: column;
         }
         .subs-header-text {
             color: var(--accent-green);
-            font-size: 10.5px;
+            font-size: 11.5px;
             letter-spacing: 0.5px;
             font-weight: 900;
-            margin-bottom: 2px;
+            margin-bottom: 1px;
             text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
         }
 
         .canvas-footer {
             background-color: #000;
-            padding: 8px 12px;
+            padding: 7px 14px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -330,14 +352,14 @@
             z-index: 10;
         }
         .canvas-footer-meta {
-            font-size: 8px;
+            font-size: 8.5px;
             font-weight: 700;
             color: #d1d5db;
             text-transform: uppercase;
             text-align: left;
-            max-width: 65%;
+            max-width: 72%;
             white-space: pre-line;
-            line-height: 1.25;
+            line-height: 1.22;
         }
 
         .canvas-footer.sponsor-banner-large {
@@ -502,6 +524,12 @@
             <h2>Match Info & Venue Data</h2>
             <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;">
                 <div class="flex-field">
+                    <label>Load From fixtures.csv:</label>
+                    <select id="fixtureSelector" onchange="applySelectedFixture()">
+                        <option value="">-- Manual Entry / Select Fixture --</option>
+                    </select>
+                </div>
+                <div class="flex-field">
                     <label>Squad Team Tier:</label>
                     <select id="teamTierSelector" onchange="updateLineupPoster()">
                         <option value="First Team">First Team</option>
@@ -537,13 +565,20 @@
             
             <h2>Starting XI</h2>
             <div class="lineup-selectors" id="startingSelectorsContainer"></div>
+            <div class="btn-row-2">
+                <button type="button" class="btn btn-secondary btn-small" onclick="sortStartingNumerically()">Sort Starting XI (#)</button>
+                <button type="button" class="btn btn-secondary btn-small" onclick="sortBothSquadsNumerically()">Sort All (#)</button>
+            </div>
 
             <h2>Substitutes Configuration</h2>
-            <div style="margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px;">
+            <div style="margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px;">
                 <label style="font-size: 9px; text-transform: uppercase; font-weight: 700;">Count:</label>
                 <select id="subCountSelector" onchange="adjustSubDropdownCount()"></select>
             </div>
             <div class="lineup-selectors" id="subSelectorsContainer"></div>
+            <div class="btn-row-2">
+                <button type="button" class="btn btn-secondary btn-small" onclick="sortSubsNumerically()">Sort Substitutes (#)</button>
+            </div>
 
             <h2>Goalkeeper & Captain</h2>
             <div class="role-select-box">
@@ -621,24 +656,24 @@
                             <div class="canvas-header">
                                 <div>
                                     <h3 style="color: var(--accent-green);" id="lineupTitleHeader">FIRST TEAM LINE UP</h3>
-                                    <div style="font-size: 10px; font-weight: 700;" id="vsOpponent">VS OPPONENT FC</div>
+                                    <div style="font-size: 11px; font-weight: 700;" id="vsOpponent">VS OPPONENT FC</div>
                                 </div>
                                 <img src="WaunG.png" alt="Club Logo" class="prominent-logo">
                             </div>
                             
                             <div class="canvas-body">
                                 <div class="lineup-full-width" id="lineupColumnContainer">
-                                    <div id="startingXiColumn" class="lineup-grid-two-col"></div>
+                                    <div id="startingXiColumn" class="lineup-grid-vertical-split starters-vertical-grid"></div>
                                     <div class="subs-section-block" id="subsSectionBlock">
                                         <div class="subs-header-text">SUBSTITUTES</div>
-                                        <div id="subsColumn" class="lineup-grid-two-col" style="flex:0;"></div>
+                                        <div id="subsColumn" class="lineup-grid-vertical-split subs-vertical-grid"></div>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="canvas-footer">
                                 <div class="canvas-footer-meta" id="lineupMetaContainer"></div>
-                                <div style="color: var(--text-muted); font-size: 7px; letter-spacing:0.5px; font-weight:900; text-align:right;">GALAXY MEDIA</div>
+                                <div style="color: var(--text-muted); font-size: 7.5px; letter-spacing:0.5px; font-weight:900; text-align:right;">GALAXY MEDIA</div>
                             </div>
                         </div>
                     </div>
@@ -792,6 +827,7 @@
 
     <script>
         let allPlayers = [];
+        let allFixtures = [];
         let lockedSquad = [];
         let pendingAmbiguousItems = [];
 
@@ -811,7 +847,136 @@
                 alert("Error loading player roster file list.");
                 console.error(err);
             }
+
+            await loadFixturesCSV();
         };
+
+        function splitCsvLine(line, separator) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    inQuotes = !inQuotes;
+                } else if (ch === separator && !inQuotes) {
+                    result.push(current.trim().replace(/^"|"$/g, ''));
+                    current = '';
+                } else {
+                    current += ch;
+                }
+            }
+            result.push(current.trim().replace(/^"|"$/g, ''));
+            return result;
+        }
+
+        async function loadFixturesCSV() {
+            try {
+                const resp = await fetch('fixtures.csv?v=' + new Date().getTime());
+                if (!resp.ok) return;
+                const text = await resp.text();
+                parseFixturesCSV(text);
+                populateFixtureSelector();
+            } catch (err) {
+                console.warn('fixtures.csv not loaded:', err);
+            }
+        }
+
+        function parseFixturesCSV(text) {
+            const cleanText = text.replace(/^\uFEFF/, '').replace(/\r/g, '');
+            const lines = cleanText.split('\n').filter(l => l.trim() !== '');
+            if (lines.length < 2) {
+                allFixtures = [];
+                return;
+            }
+
+            const separator = cleanText.includes(';') ? ';' : ',';
+            const headers = splitCsvLine(lines[0], separator).map(h => h.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim());
+
+            const findCol = (...names) => {
+                for (const n of names) {
+                    const idx = headers.indexOf(n);
+                    if (idx !== -1) return idx;
+                }
+                return -1;
+            };
+
+            const tierIdx = findCol('tier', 'team tier', 'team', 'squad');
+            const oppIdx = findCol('opponent', 'opponent name', 'away', 'away team', 'opposition', 'fixture');
+            const venueIdx = findCol('venue', 'ground', 'location', 'pitch');
+            const dateIdx = findCol('date', 'match date');
+            const koIdx = findCol('kick off', 'kickoff', 'ko', 'time');
+            const compIdx = findCol('competition', 'comp', 'league', 'cup');
+            const metaIdx = findCol('meta', 'match meta', 'info', 'details', 'notes');
+
+            allFixtures = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = splitCsvLine(lines[i], separator);
+                if (!cols.some(c => c !== '')) continue;
+
+                const opponent = oppIdx !== -1 ? (cols[oppIdx] || '') : (cols[0] || '');
+                const tierRaw = tierIdx !== -1 ? (cols[tierIdx] || '') : '';
+                const venue = venueIdx !== -1 ? (cols[venueIdx] || '') : '';
+                const dateVal = dateIdx !== -1 ? (cols[dateIdx] || '') : '';
+                const koVal = koIdx !== -1 ? (cols[koIdx] || '') : '';
+                const compVal = compIdx !== -1 ? (cols[compIdx] || '') : '';
+                const metaRaw = metaIdx !== -1 ? (cols[metaIdx] || '') : '';
+
+                const metaParts = [];
+                if (metaRaw) metaParts.push(metaRaw.replace(/\\n|\|/g, '\n'));
+                if (venue) metaParts.push(venue);
+                const dateKo = [dateVal, koVal ? (koVal.toLowerCase().includes('ko') || koVal.toLowerCase().includes('kick') ? koVal : `KO: ${koVal}`) : ''].filter(Boolean).join(' • ');
+                if (dateKo) metaParts.push(dateKo);
+                if (compVal) metaParts.push(compVal);
+
+                let matchedTier = 'First Team';
+                const tLower = tierRaw.toLowerCase();
+                if (tLower.includes('dev') || tLower.includes('res')) matchedTier = 'Development';
+                else if (tLower.includes('third') || tLower.includes('3rd')) matchedTier = 'Third Team';
+                else if (tLower.includes('first') || tLower.includes('1st')) matchedTier = 'First Team';
+
+                const labelParts = [];
+                if (tierRaw) labelParts.push(`[${tierRaw}]`);
+                labelParts.push(opponent || `Fixture ${i}`);
+                if (dateVal || koVal) labelParts.push(`(${[dateVal, koVal].filter(Boolean).join(' ')})`);
+
+                allFixtures.push({
+                    label: labelParts.join(' '),
+                    tier: matchedTier,
+                    opponent: opponent || 'Opponent FC',
+                    meta: metaParts.join('\n')
+                });
+            }
+        }
+
+        function populateFixtureSelector() {
+            const sel = document.getElementById('fixtureSelector');
+            if (!sel) return;
+            sel.innerHTML = '<option value="">-- Manual Entry / Select Fixture --</option>';
+            allFixtures.forEach((f, idx) => {
+                const opt = document.createElement('option');
+                opt.value = String(idx);
+                opt.textContent = f.label;
+                sel.appendChild(opt);
+            });
+        }
+
+        function applySelectedFixture() {
+            const sel = document.getElementById('fixtureSelector');
+            if (!sel || sel.value === '') return;
+            const fixture = allFixtures[parseInt(sel.value, 10)];
+            if (!fixture) return;
+
+            const tierSel = document.getElementById('teamTierSelector');
+            const oppInp = document.getElementById('opponentInput');
+            const metaInp = document.getElementById('metaInfoInput');
+
+            if (tierSel && fixture.tier) tierSel.value = fixture.tier;
+            if (oppInp && fixture.opponent) oppInp.value = fixture.opponent;
+            if (metaInp && fixture.meta) metaInp.value = fixture.meta;
+
+            updateLineupPoster();
+        }
 
         function onBannerCompanyLogoChange(input) {
             const wrap = document.getElementById('bannerCompanyLogoWrap');
@@ -893,6 +1058,57 @@
             }
         }
 
+        function sortGroupNumerically(prefix, count) {
+            const items = [];
+            for (let i = 1; i <= count; i++) {
+                const numInp = document.getElementById(`${prefix}_num_${i}`);
+                const sel = document.getElementById(`${prefix}_sel_${i}`);
+                const rawNum = numInp ? numInp.value.trim() : '';
+                const parsedNum = parseInt(rawNum, 10);
+                const ref = sel ? sel.value : '';
+                items.push({
+                    rawNum,
+                    sortKey: Number.isFinite(parsedNum) ? parsedNum : 99999,
+                    ref,
+                    origIdx: i
+                });
+            }
+
+            items.sort((a, b) => {
+                if (a.sortKey !== b.sortKey) return a.sortKey - b.sortKey;
+                return a.origIdx - b.origIdx;
+            });
+
+            for (let i = 1; i <= count; i++) {
+                const item = items[i - 1];
+                const numInp = document.getElementById(`${prefix}_num_${i}`);
+                const sel = document.getElementById(`${prefix}_sel_${i}`);
+                if (numInp) numInp.value = item.rawNum;
+                if (sel) sel.value = item.ref;
+            }
+        }
+
+        function sortStartingNumerically() {
+            sortGroupNumerically('start', 11);
+            populateAllDropdownOptions();
+            updateLineupPoster();
+        }
+
+        function sortSubsNumerically() {
+            const subCount = parseInt(document.getElementById('subCountSelector').value, 10) || 0;
+            sortGroupNumerically('sub', subCount);
+            populateAllDropdownOptions();
+            updateLineupPoster();
+        }
+
+        function sortBothSquadsNumerically() {
+            const subCount = parseInt(document.getElementById('subCountSelector').value, 10) || 0;
+            sortGroupNumerically('start', 11);
+            sortGroupNumerically('sub', subCount);
+            populateAllDropdownOptions();
+            updateLineupPoster();
+        }
+
         function getNaturalImageContext(img) {
             const w = img.naturalWidth || img.width;
             const h = img.naturalHeight || img.height;
@@ -916,13 +1132,11 @@
             };
         }
 
-        // Detects every circular squad badge on the selected side without merging adjacent rows
         function findBadgeCircleCentersY(natCtx, side) {
             if (!natCtx) return [];
             const geo = getSideGeometry(natCtx, side);
             const spanW = Math.max(1, geo.badgeX1 - geo.badgeX0);
             const centers = [];
-            // Tighter minimum vertical separation so close cards (#3, #4, #5, #10, #11) never merge
             const minGap = Math.max(36, Math.round(natCtx.h * 0.020));
             let activePeakY = null;
             let activePeakScore = 0;
@@ -959,7 +1173,6 @@
             return centers;
         }
 
-        // Extracts crisp black-on-white image of ONLY the bright white player name on the top half of the card
         async function ocrWhiteNameBandAtY(natCtx, badgeY, side) {
             const geo = getSideGeometry(natCtx, side);
             const fullBandH = Math.max(76, Math.round(natCtx.h * 0.052));
@@ -994,7 +1207,6 @@
             ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(natCtx.ctx.canvas, x0, y0, w, h, 0, 0, c.width, c.height);
 
-            // Binarize bright white text -> pure black ink on pure white background
             const imgData = ctx.getImageData(0, 0, c.width, c.height);
             const d = imgData.data;
             for (let i = 0; i < d.length; i += 4) {
@@ -1051,7 +1263,6 @@
         function normalizeNameTokens(str) {
             return (str || '')
                 .toLowerCase()
-                // Fix common OCR misreads where trailing initial "A." becomes "4."
                 .replace(/\b([a-z]{3,})\s+4\b/g, '$1 a')
                 .replace(/\.{2,}/g, ' ')
                 .replace(/[^a-z\s-]/g, ' ')
@@ -1284,6 +1495,9 @@
             });
 
             pendingAmbiguousItems = remaining;
+            const subCount = parseInt(document.getElementById('subCountSelector').value, 10) || 0;
+            sortGroupNumerically('start', 11);
+            sortGroupNumerically('sub', subCount);
             populateAllDropdownOptions();
             renderAmbiguousConfirmationPanel();
             updateLineupPoster();
@@ -1373,6 +1587,12 @@
                         });
                         logLines.push(`? Badge #${shirtNum || '?'} "${resolution.matchedLine}" → ${resolution.candidates.length} matches`);
                     }
+                }
+
+                if (pendingAmbiguousItems.length === 0) {
+                    const subCount = parseInt(document.getElementById('subCountSelector').value, 10) || 0;
+                    sortGroupNumerically('start', 11);
+                    sortGroupNumerically('sub', subCount);
                 }
 
                 reviewEl.value = logLines.length ? logLines.join('\n') : `No badge rows detected on ${sideLabel} side.`;
@@ -1559,7 +1779,7 @@
             if(subCount === 0) {
                 subsBlock.style.display = 'none';
             } else {
-                subsBlock.style.display = 'block';
+                subsBlock.style.display = 'flex';
             }
 
             let starterFontClass = 'starter-item';
@@ -1622,14 +1842,14 @@
             
             if (subCount >= 4) {
                 stylePatch.innerHTML = `
-                    .starter-item.scaled-compact { font-size: 11.5px !important; }
-                    .sub-item.scaled-mini { font-size: 9.2px !important; line-height: 1.05; }
-                    .sub-item.scaled-mini .player-sponsor-inline { font-size: 7px !important; }
+                    .starter-item.scaled-compact { font-size: 13.5px !important; }
+                    .sub-item.scaled-mini { font-size: 10.5px !important; line-height: 1.05; }
+                    .sub-item.scaled-mini .player-sponsor-inline { font-size: 7.5px !important; }
                 `;
             } else {
                 stylePatch.innerHTML = `
-                    .starter-item { font-size: 13px; }
-                    .sub-item { font-size: 10.5px; }
+                    .starter-item { font-size: 15px; }
+                    .sub-item { font-size: 12px; }
                 `;
             }
 
