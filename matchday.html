@@ -520,9 +520,16 @@
 
             <h2>Auto-Fill From Screenshot (OCR)</h2>
             <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
+                <div class="flex-field">
+                    <label>Screenshot Side to Scrape:</label>
+                    <select id="ocrSideSelector">
+                        <option value="right" selected>Right Side (Away Team)</option>
+                        <option value="left">Left Side (Home Team)</option>
+                    </select>
+                </div>
                 <input type="file" id="lineupScreenshotInput" accept="image/*">
-                <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Screenshot & Fill Squad</button>
-                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Finds each circular badge row, reads white player names, checks blue G/C tags, and flags multiple GKs or Captains.</div>
+                <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Selected Side & Fill Squad</button>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Scrapes only the chosen side (Right for Away, Left for Home), reads white names and badge numbers, and checks the 2nd info row for blue C or G markers.</div>
                 <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
                 <textarea id="ocrReviewBox" placeholder="Detected rows & matches will appear here..." style="min-height:125px; font-size:11px;"></textarea>
             </div>
@@ -882,31 +889,38 @@
             return { ctx, w, h };
         }
 
-        // Detects the vertical center Y of each circular squad badge in the right column
-        function findBadgeCircleCentersY(natCtx) {
-            if (!natCtx) return [];
-            const x0 = Math.round(natCtx.w * 0.76);
-            const x1 = Math.round(natCtx.w * 0.90);
-            const spanW = Math.max(1, x1 - x0);
-            const centers = [];
+        function getSideGeometry(natCtx, side) {
+            const isLeft = side === 'left';
+            return {
+                isLeft,
+                badgeX0: Math.round(natCtx.w * (isLeft ? 0.015 : 0.895)),
+                badgeX1: Math.round(natCtx.w * (isLeft ? 0.105 : 0.985)),
+                cardX0: Math.round(natCtx.w * (isLeft ? 0.115 : 0.510)),
+                cardX1: Math.round(natCtx.w * (isLeft ? 0.490 : 0.885))
+            };
+        }
 
-            // Sample vertical profile of brighter slate-blue badge fill in the right column
+        // Detects circular squad badges strictly on the chosen side ("left" or "right")
+        function findBadgeCircleCentersY(natCtx, side) {
+            if (!natCtx) return [];
+            const geo = getSideGeometry(natCtx, side);
+            const spanW = Math.max(1, geo.badgeX1 - geo.badgeX0);
+            const centers = [];
             const minGap = Math.max(45, Math.round(natCtx.h * 0.035));
             let activePeakY = null;
             let activePeakScore = 0;
 
             for (let y = 0; y < natCtx.h; y += 2) {
-                const row = natCtx.ctx.getImageData(x0, y, spanW, 2).data;
+                const row = natCtx.ctx.getImageData(geo.badgeX0, y, spanW, 2).data;
                 let badgeLike = 0;
                 for (let i = 0; i < row.length; i += 4) {
                     const r = row[i], g = row[i + 1], b = row[i + 2];
-                    // Slate circle badge has higher blue/gray brightness than dark card background
-                    if (b > 85 && g > 75 && r > 65 && (b - r) >= 8 && (b - r) <= 55) {
+                    if (b > 80 && g > 72 && r > 60 && (b - r) >= 8 && (b - r) <= 60) {
                         badgeLike++;
                     }
                 }
 
-                if (badgeLike >= Math.round(spanW * 0.35)) {
+                if (badgeLike >= Math.round(spanW * 0.25)) {
                     if (activePeakY === null || (y - activePeakY) <= minGap) {
                         if (badgeLike > activePeakScore) {
                             activePeakScore = badgeLike;
@@ -927,14 +941,14 @@
             return centers;
         }
 
-        // Crops a horizontal band around badgeY (name + sub-tag) and runs OCR on it
-        async function ocrRowBandAtY(natCtx, badgeY) {
-            const x0 = Math.round(natCtx.w * 0.22);
-            const x1 = Math.round(natCtx.w * 0.73);
-            const bandH = Math.max(68, Math.round(natCtx.h * 0.045));
+        // Crops the card name & info band strictly on the chosen side ("left" or "right")
+        async function ocrCardBandAtY(natCtx, badgeY, side) {
+            const geo = getSideGeometry(natCtx, side);
+            const bandH = Math.max(72, Math.round(natCtx.h * 0.048));
             const y0 = Math.max(0, badgeY - Math.round(bandH * 0.55));
             const y1 = Math.min(natCtx.h, y0 + bandH);
-            const w = Math.max(1, x1 - x0);
+            const x0 = geo.cardX0;
+            const w = Math.max(1, geo.cardX1 - geo.cardX0);
             const h = Math.max(1, y1 - y0);
 
             const scale = 2.5;
@@ -966,15 +980,15 @@
             return whitePixels >= 14;
         }
 
-        // Checks below the name inside the lower half of the band for blue G / C markers
-        async function detectBlueRoleTagInBand(natCtx, band) {
+        // Scans the 2nd ("information") row for a blue C or G marker even alongside minutes, flags, goals, or assists
+        async function detectBlueRoleTagInInfoRow(natCtx, band) {
             if (!natCtx || !band) return '';
-            const subY0 = band.y0 + Math.round(band.h * 0.45);
-            const subH = Math.max(12, band.h - Math.round(band.h * 0.45));
-            const subX0 = band.x0 + Math.round(band.w * 0.15);
-            const subW = Math.max(12, Math.round(band.w * 0.70));
+            const infoY0 = band.y0 + Math.round(band.h * 0.44);
+            const infoH = Math.max(14, band.h - Math.round(band.h * 0.44));
+            const infoX0 = band.x0;
+            const infoW = band.w;
 
-            const { data } = natCtx.ctx.getImageData(subX0, subY0, subW, subH);
+            const { data } = natCtx.ctx.getImageData(infoX0, infoY0, infoW, infoH);
             let bluePixels = 0;
             for (let i = 0; i < data.length; i += 4) {
                 const r = data[i], g = data[i + 1], b = data[i + 2];
@@ -982,22 +996,35 @@
                     bluePixels++;
                 }
             }
-            if (bluePixels < 20) return '';
+            if (bluePixels < 14) return '';
 
+            // Build a high-contrast image isolating blue-tinted ink so flags, grey minutes/A, and green arrows don't confuse OCR
             const scale = 4;
             const tCanvas = document.createElement('canvas');
-            tCanvas.width = subW * scale;
-            tCanvas.height = subH * scale;
+            tCanvas.width = infoW * scale;
+            tCanvas.height = infoH * scale;
             const tCtx = tCanvas.getContext('2d');
             tCtx.imageSmoothingEnabled = true;
             tCtx.imageSmoothingQuality = 'high';
-            tCtx.drawImage(natCtx.ctx.canvas, subX0, subY0, subW, subH, 0, 0, tCanvas.width, tCanvas.height);
+            tCtx.drawImage(natCtx.ctx.canvas, infoX0, infoY0, infoW, infoH, 0, 0, tCanvas.width, tCanvas.height);
 
-            const { data: ocrData } = await Tesseract.recognize(tCanvas, 'eng');
-            const txt = (ocrData.text || '').trim().toUpperCase();
-            if (/\bGK\b/.test(txt)) return 'GK';
-            if (/\b(CP|C)\b/.test(txt)) return 'C';
-            if (/\bG\b/.test(txt)) return 'GK';
+            const imgData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const r = d[i], g = d[i + 1], b = d[i + 2];
+                const isBlueMarker = (b > 105 && (b - r) > 38 && b >= g - 20);
+                const val = isBlueMarker ? 0 : 255;
+                d[i] = d[i + 1] = d[i + 2] = val;
+            }
+            tCtx.putImageData(imgData, 0, 0);
+
+            const { data: ocrData } = await Tesseract.recognize(tCanvas, 'eng', {
+                tessedit_char_whitelist: 'CGcg'
+            });
+            const letters = (ocrData.text || '').replace(/[^a-zA-Z]/g, '').toUpperCase();
+            if (letters.includes('G') && letters.includes('C')) return 'GK/C';
+            if (letters.includes('G')) return 'GK';
+            if (letters.includes('C')) return 'C';
             return '';
         }
 
@@ -1006,8 +1033,8 @@
                 .replace(/\b\d+\s*'(?:\s*\(\s*\d+\s*\))?/g, ' ')
                 .replace(/\.{2,}/g, ' ');
 
-            const isGK = /\bgk\b/i.test(cleaned) || /(?:^|[\s(\[/-])g(?![a-z.])/i.test(cleaned) || blueRoleHint === 'GK';
-            const isC = /\bcp\b/i.test(cleaned) || /(?:^|[\s(\[/-])c(?![a-z.])/i.test(cleaned) || blueRoleHint === 'C';
+            const isGK = /\bgk\b/i.test(cleaned) || /(?:^|[\s(\[/-])g(?![a-z.])/i.test(cleaned) || blueRoleHint === 'GK' || blueRoleHint === 'GK/C';
+            const isC = /\bcp\b/i.test(cleaned) || /(?:^|[\s(\[/-])c(?![a-z.])/i.test(cleaned) || blueRoleHint === 'C' || blueRoleHint === 'GK/C';
 
             if (isGK && isC) return 'GK/C';
             if (isGK) return 'GK';
@@ -1015,10 +1042,11 @@
             return '';
         }
 
-        async function ocrBadgeNumberAtNatY(natCtx, natY) {
+        async function ocrBadgeNumberAtNatY(natCtx, natY, side) {
             if (!natCtx || natY == null || typeof Tesseract === 'undefined') return '';
-            const cropX = Math.round(natCtx.w * 0.75);
-            const cropW = Math.max(24, Math.round(natCtx.w * 0.17));
+            const geo = getSideGeometry(natCtx, side);
+            const cropX = geo.badgeX0;
+            const cropW = Math.max(24, geo.badgeX1 - geo.badgeX0);
             const cropH = Math.max(44, Math.round(natCtx.h * 0.042));
             const cropY = Math.max(0, Math.min(natCtx.h - cropH, natY - Math.round(cropH / 2)));
 
@@ -1342,9 +1370,12 @@
 
         async function scanLineupScreenshot() {
             const fileInput = document.getElementById('lineupScreenshotInput');
+            const sideSelect = document.getElementById('ocrSideSelector');
             const statusEl = document.getElementById('ocrStatusText');
             const reviewEl = document.getElementById('ocrReviewBox');
             const btn = document.getElementById('scanLineupBtn');
+            const side = sideSelect ? sideSelect.value : 'right';
+            const sideLabel = side === 'left' ? 'Left (Home)' : 'Right (Away)';
 
             if (!fileInput.files || !fileInput.files[0]) {
                 statusEl.textContent = 'Please choose a screenshot image first.';
@@ -1362,7 +1393,7 @@
             }
 
             btn.disabled = true;
-            statusEl.textContent = 'Locating badge rows and scanning cards top-to-bottom...';
+            statusEl.textContent = `Scanning ${sideLabel} side only...`;
             slotRoleMarkers = {};
             pendingAmbiguousItems = [];
 
@@ -1374,7 +1405,7 @@
             try {
                 const img = await loadImageFromFile(fileInput.files[0]);
                 const natCtx = getNaturalImageContext(img);
-                const badgeCentersY = findBadgeCircleCentersY(natCtx);
+                const badgeCentersY = findBadgeCircleCentersY(natCtx, side);
 
                 const logLines = [];
                 const seenRefs = new Set();
@@ -1382,8 +1413,8 @@
 
                 for (let r = 0; r < badgeCentersY.length; r++) {
                     const badgeY = badgeCentersY[r];
-                    const shirtNum = await ocrBadgeNumberAtNatY(natCtx, badgeY);
-                    const band = await ocrRowBandAtY(natCtx, badgeY);
+                    const shirtNum = await ocrBadgeNumberAtNatY(natCtx, badgeY, side);
+                    const band = await ocrCardBandAtY(natCtx, badgeY, side);
                     const bandLines = band.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
                     if (!bandLines.length) {
@@ -1407,7 +1438,7 @@
                         continue;
                     }
 
-                    const blueRoleHint = await detectBlueRoleTagInBand(natCtx, band);
+                    const blueRoleHint = await detectBlueRoleTagInInfoRow(natCtx, band);
                     const roleTag = extractRoleMarkersOnly(bandLines.join(' '), blueRoleHint);
 
                     if (resolution.status === 'single') {
@@ -1439,9 +1470,9 @@
                     roleWarnings.forEach(w => logLines.unshift(`⚠ ${w}`));
                 }
 
-                reviewEl.value = logLines.length ? logLines.join('\n') : 'No badge rows detected.';
+                reviewEl.value = logLines.length ? logLines.join('\n') : `No badge rows detected on ${sideLabel} side.`;
                 const warnSuffix = roleWarnings.length ? ` ⚠ ${roleWarnings.join(' | ')}` : '';
-                statusEl.textContent = `Done: ${autoMatchedCount} matched, ${pendingAmbiguousItems.length} need choice.${warnSuffix}`;
+                statusEl.textContent = `${sideLabel}: ${autoMatchedCount} matched, ${pendingAmbiguousItems.length} need choice.${warnSuffix}`;
 
                 populateAllDropdownOptions();
                 renderAmbiguousConfirmationPanel();
