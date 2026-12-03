@@ -523,7 +523,7 @@
             <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
                 <input type="file" id="lineupScreenshotInput" accept="image/*">
                 <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Screenshot & Fill Squad</button>
-                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Scans screenshot top-to-bottom: disambiguates shared names (like Evans D.), reads right-side badges, and flags multiple GKs or Captains.</div>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Checks white player names, blue G/C tags, badge crops, and flags multiple GKs or Captains.</div>
                 <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
                 <textarea id="ocrReviewBox" placeholder="Detected lines & matches will appear here..." style="min-height:115px; font-size:11px;"></textarea>
             </div>
@@ -771,8 +771,6 @@
     <script>
         let allPlayers = [];
         let lockedSquad = [];
-        // Role markers stored per slot id (e.g. 'start_sel_1' -> 'GK' | 'C' | 'GK/C')
-        // so separate cards for shared names or repeat appearances keep their own markers.
         let slotRoleMarkers = {};
         let pendingAmbiguousItems = [];
 
@@ -874,9 +872,103 @@
             }
         }
 
-        // Only matches standalone G/GK or C/CP tokens (with optional minute/sub symbols),
-        // never letters inside words or minute numbers like 8' or 8'(1).
-        function extractRoleMarkersOnly(rawText) {
+        function getNaturalImageContext(img) {
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+            if (!w || !h) return null;
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            return { ctx, w, h };
+        }
+
+        function findLineMidY(words, matchedLineText) {
+            if (!Array.isArray(words) || !words.length) return null;
+            const cleanedTarget = (matchedLineText || '').toLowerCase().replace(/[^a-z-]/g, '');
+            const wordMatch = words.find(w => {
+                const wt = (w.text || '').trim().toLowerCase().replace(/[^a-z-]/g, '');
+                return wt && wt.length >= 3 && cleanedTarget.includes(wt);
+            });
+            return (wordMatch && wordMatch.bbox) ? (wordMatch.bbox.y0 + wordMatch.bbox.y1) / 2 : null;
+        }
+
+        // Checks that the name region on the card contains bright white pixels
+        function hasWhiteNamePixelsAtY(natCtx, lineY, scaledHeight) {
+            if (!natCtx || lineY == null) return true;
+            const centerY = Math.round(lineY * (natCtx.h / Math.max(1, scaledHeight)));
+            const x0 = Math.round(natCtx.w * 0.25);
+            const x1 = Math.round(natCtx.w * 0.72);
+            const y0 = Math.max(0, centerY - 22);
+            const y1 = Math.min(natCtx.h, centerY + 22);
+            const w = Math.max(1, x1 - x0);
+            const h = Math.max(1, y1 - y0);
+
+            const { data } = natCtx.ctx.getImageData(x0, y0, w, h);
+            let whitePixels = 0;
+
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                const maxC = Math.max(r, g, b);
+                const minC = Math.min(r, g, b);
+                if (r > 185 && g > 185 && b > 185 && (maxC - minC) < 45) {
+                    whitePixels++;
+                }
+            }
+
+            return whitePixels >= 12;
+        }
+
+        // Checks below the name line for blue pixels (captain/GK tags) and crops/OCRs that blue badge if found
+        async function detectBlueTagAtY(natCtx, lineY, scaledHeight) {
+            if (!natCtx || lineY == null) return '';
+            const centerY = Math.round(lineY * (natCtx.h / Math.max(1, scaledHeight)));
+            const x0 = Math.round(natCtx.w * 0.30);
+            const x1 = Math.round(natCtx.w * 0.70);
+            const y0 = Math.max(0, centerY + 6);
+            const y1 = Math.min(natCtx.h, centerY + 58);
+            const w = Math.max(1, x1 - x0);
+            const h = Math.max(1, y1 - y0);
+            if (h <= 0) return '';
+
+            const { data } = natCtx.ctx.getImageData(x0, y0, w, h);
+            let bluePixels = 0;
+
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                if (b > 115 && (b - r) > 45 && b >= g - 15) {
+                    bluePixels++;
+                }
+            }
+
+            if (bluePixels < 25) return '';
+
+            // Crop the blue badge region and upscale 4x to read C / CP / G / GK
+            const tagCanvas = document.createElement('canvas');
+            const scale = 4;
+            tagCanvas.width = w * scale;
+            tagCanvas.height = h * scale;
+            const tCtx = tagCanvas.getContext('2d');
+            tCtx.imageSmoothingEnabled = true;
+            tCtx.imageSmoothingQuality = 'high';
+            tCtx.drawImage(natCtx.ctx.canvas, x0, y0, w, h, 0, 0, tagCanvas.width, tagCanvas.height);
+
+            const { data: ocrData } = await Tesseract.recognize(tagCanvas, 'eng');
+            const txt = (ocrData.text || '').trim().toUpperCase();
+            if (/\bGK\b/.test(txt)) return 'GK';
+            if (/\bCP\b/.test(txt)) return 'C';
+            if (/\bC\b/.test(txt)) return 'C';
+            if (/\bG\b/.test(txt)) return 'GK';
+            return 'TAG';
+        }
+
+        // Matches explicit GK/CP or standalone G/C not followed by a period (avoids initials like HODGES G.)
+        function extractRoleMarkersOnly(rawText, blueTagHint = '') {
             const cleaned = (rawText || '')
                 .replace(/\b\d+\s*'(?:\s*\(\s*\d+\s*\))?/g, ' ')
                 .replace(/\.{2,}/g, ' ');
@@ -884,11 +976,16 @@
             let isGK = false;
             let isC = false;
 
-            if (/(?:^|[\s(\[/-])(gk|g)(?=[\s)\]/,-]|$)/i.test(cleaned)) {
+            if (/\bgk\b/i.test(cleaned) || /(?:^|[\s(\[/-])g(?![a-z.])/i.test(cleaned)) {
                 isGK = true;
             }
-            if (/(?:^|[\s(\[/-])(cp|c)(?=[\s)\]/,-]|$)/i.test(cleaned)) {
+            if (/\bcp\b/i.test(cleaned) || /(?:^|[\s(\[/-])c(?![a-z.])/i.test(cleaned)) {
                 isC = true;
+            }
+
+            if (!isGK && !isC && blueTagHint) {
+                if (blueTagHint === 'GK') isGK = true;
+                else if (blueTagHint === 'C') isC = true;
             }
 
             if (isGK && isC) return 'GK/C';
@@ -991,9 +1088,6 @@
             return bestScore;
         }
 
-        // Searches card lines top-to-bottom. When multiple players have tied/close scores
-        // (such as different players who both appear as "EVANS D."), returns 'ambiguous'
-        // so you can confirm which player belongs in that slot.
         function findPlayerInCardTopToBottom(lines) {
             const orderedLines = Array.isArray(lines) ? lines : [String(lines || '')];
             let bestMatches = [];
@@ -1059,39 +1153,63 @@
             return canvas;
         }
 
-        function findBadgeNumberForRow(words, matchedLineText, scaledWidth) {
-            if (!Array.isArray(words) || !words.length) return '';
+        async function ocrBadgeCropAtY(img, lineY, scaledHeight) {
+            if (!img || typeof Tesseract === 'undefined' || lineY == null) return '';
+            const natW = img.naturalWidth || img.width;
+            const natH = img.naturalHeight || img.height;
+            if (!natW || !natH) return '';
 
-            const targetLine = words.find(w => {
-                const wt = (w.text || '').trim().toLowerCase().replace(/[^a-z-]/g, '');
-                const lt = (matchedLineText || '').toLowerCase().replace(/[^a-z-]/g, '');
-                return wt && wt.length >= 3 && lt.includes(wt);
+            const centerY = Math.round(lineY * (natH / Math.max(1, scaledHeight)));
+            const cropX = Math.round(natW * 0.73);
+            const cropW = Math.max(20, Math.round(natW * 0.20));
+            const cropH = Math.max(36, Math.round(natH * 0.052));
+            const cropY = Math.max(0, Math.min(natH - cropH, centerY - Math.round(cropH / 2)));
+
+            const bCanvas = document.createElement('canvas');
+            const upscale = 4;
+            bCanvas.width = cropW * upscale;
+            bCanvas.height = cropH * upscale;
+            const bCtx = bCanvas.getContext('2d');
+            bCtx.imageSmoothingEnabled = true;
+            bCtx.imageSmoothingQuality = 'high';
+            bCtx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, bCanvas.width, bCanvas.height);
+
+            const { data } = await Tesseract.recognize(bCanvas, 'eng', {
+                tessedit_char_whitelist: '0123456789'
             });
 
-            const rightEdgeThreshold = scaledWidth * 0.72;
-            const badgeCandidates = words.filter(w => {
-                const raw = (w.text || '').trim();
-                const cleaned = raw.replace(/^[#(\[{]+|[.,)\]}':]+$/g, '');
-                if (!/^[1-9][0-9]?$/.test(cleaned)) return false;
-                if (/'/.test(raw)) return false;
-                const x0 = w.bbox ? w.bbox.x0 : 0;
-                return x0 >= rightEdgeThreshold;
-            });
+            const match = (data.text || '').trim().match(/\b([1-9][0-9]?)\b/);
+            return match ? match[1] : '';
+        }
 
-            if (!badgeCandidates.length) return '';
-
-            if (targetLine && targetLine.bbox) {
-                const targetMidY = (targetLine.bbox.y0 + targetLine.bbox.y1) / 2;
-                badgeCandidates.sort((a, b) => {
-                    const ay = (a.bbox.y0 + a.bbox.y1) / 2;
-                    const by = (b.bbox.y0 + b.bbox.y1) / 2;
-                    return Math.abs(ay - targetMidY) - Math.abs(by - targetMidY);
+        async function findBadgeNumberForRow(words, matchedLineText, scaledWidth, scaledHeight, img, targetMidY = null) {
+            if (Array.isArray(words) && words.length && targetMidY !== null) {
+                const rightEdgeThreshold = scaledWidth * 0.70;
+                const badgeCandidates = words.filter(w => {
+                    const raw = (w.text || '').trim();
+                    const cleaned = raw.replace(/^[#(\[{]+|[.,)\]}':]+$/g, '');
+                    if (!/^[1-9][0-9]?$/.test(cleaned)) return false;
+                    if (/'/.test(raw)) return false;
+                    const x0 = w.bbox ? w.bbox.x0 : 0;
+                    return x0 >= rightEdgeThreshold;
                 });
-                const best = badgeCandidates[0];
-                const bestMidY = (best.bbox.y0 + best.bbox.y1) / 2;
-                if (Math.abs(bestMidY - targetMidY) <= 180) {
-                    return best.text.trim().replace(/^[#(\[{]+|[.,)\]}':]+$/g, '');
+
+                if (badgeCandidates.length) {
+                    badgeCandidates.sort((a, b) => {
+                        const ay = (a.bbox.y0 + a.bbox.y1) / 2;
+                        const by = (b.bbox.y0 + b.bbox.y1) / 2;
+                        return Math.abs(ay - targetMidY) - Math.abs(by - targetMidY);
+                    });
+                    const best = badgeCandidates[0];
+                    const bestMidY = (best.bbox.y0 + best.bbox.y1) / 2;
+                    if (Math.abs(bestMidY - targetMidY) <= 130) {
+                        return best.text.trim().replace(/^[#(\[{]+|[.,)\]}':]+$/g, '');
+                    }
                 }
+            }
+
+            if (targetMidY !== null && img) {
+                return await ocrBadgeCropAtY(img, targetMidY, scaledHeight);
             }
 
             return '';
@@ -1276,6 +1394,7 @@
 
             try {
                 const img = await loadImageFromFile(fileInput.files[0]);
+                const natCtx = getNaturalImageContext(img);
                 const scaledCanvas = buildUpscaledCanvas(img, 1.75);
                 const { data } = await Tesseract.recognize(scaledCanvas, 'eng');
 
@@ -1289,12 +1408,13 @@
 
                 for (let i = 0; i < lines.length; i++) {
                     const line = lines[i];
-                    if (/^\s*coach\b/i.test(line)) {
+                    const nextLine = lines[i + 1] || '';
+
+                    if (/^\s*coach\b/i.test(line) || /^\s*coach\b/i.test(nextLine)) {
                         logLines.push(`• Line ${i + 1}: "${line}" (Coach skipped)`);
                         continue;
                     }
 
-                    const nextLine = lines[i + 1] || '';
                     const combinedContext = `${line} ${nextLine}`;
                     const resolution = findPlayerInCardTopToBottom([line, nextLine]);
 
@@ -1303,8 +1423,22 @@
                         continue;
                     }
 
-                    const shirtNum = findBadgeNumberForRow(data.words, resolution.matchedLine || line, scaledCanvas.width);
-                    const roleTag = extractRoleMarkersOnly(combinedContext);
+                    const lineMidY = findLineMidY(data.words, resolution.matchedLine || line);
+                    if (!hasWhiteNamePixelsAtY(natCtx, lineMidY, scaledCanvas.height)) {
+                        logLines.push(`• Line ${i + 1}: "${line}" (no white name pixels, skipped)`);
+                        continue;
+                    }
+
+                    const blueTagHint = await detectBlueTagAtY(natCtx, lineMidY, scaledCanvas.height);
+                    const roleTag = extractRoleMarkersOnly(combinedContext, blueTagHint);
+                    const shirtNum = await findBadgeNumberForRow(
+                        data.words,
+                        resolution.matchedLine || line,
+                        scaledCanvas.width,
+                        scaledCanvas.height,
+                        img,
+                        lineMidY
+                    );
 
                     if (resolution.status === 'single') {
                         const player = resolution.candidates[0];
