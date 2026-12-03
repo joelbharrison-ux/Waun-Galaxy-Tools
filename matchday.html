@@ -909,7 +909,6 @@
         }
 
         function scorePlayerAgainstLine(player, lineText) {
-            // Strip minute stamps like 8' or 8'(1) and role markers before matching names
             const cleaned = (lineText || '')
                 .replace(/\b\d+\s*'(?:\s*\(\s*\d+\s*\))?/g, ' ')
                 .replace(/\b(gk|cp|coach)\b/gi, ' ');
@@ -942,7 +941,7 @@
                             continue;
                         }
                         if (surnameMatch) {
-                            bestScore = Math.max(bestScore, 80);
+                            bestScore = Math.max(bestScore, 78);
                             continue;
                         }
                     }
@@ -1005,7 +1004,7 @@
             const topScore = bestMatches[0].score;
             const close = bestMatches.filter(m => m.score >= topScore - 8);
 
-            if (close.length === 1 && topScore >= 88) {
+            if (close.length === 1 && topScore >= 75) {
                 return { status: 'single', candidates: [close[0].player], matchedLine: close[0].matchedLine };
             }
 
@@ -1044,7 +1043,6 @@
 
             const { data } = ctx.getImageData(0, 0, w, h);
 
-            // Sample across the card column area (skipping far-left/far-right margins)
             const xStart = Math.floor(w * 0.08);
             const xEnd = Math.floor(w * 0.94);
             const spanW = Math.max(1, xEnd - xStart);
@@ -1062,7 +1060,6 @@
                 darkRowRatio[y] = darkCount / spanW;
             }
 
-            // Find horizontal divider bands where >= 60% of the card width is dark
             const dividers = [];
             let inDiv = false;
             let divStart = 0;
@@ -1086,25 +1083,12 @@
                 const y0 = cuts[i];
                 const y1 = cuts[i + 1];
                 const rh = y1 - y0;
-                // Typical card row height is ~65-200px on mobile screenshots
                 if (rh < 45 || rh > 260) continue;
 
                 const cropX = Math.floor(w * 0.07);
                 const cropW = Math.max(10, Math.floor(w * 0.88) - cropX);
 
-                // Check if this slice actually has bright/light text or badges (skips blank sub slots)
-                let maxBright = 0;
-                for (let y = y0; y < y1; y += 2) {
-                    const rowOffset = y * w * 4;
-                    for (let x = cropX; x < cropX + cropW; x += 2) {
-                        const idx = rowOffset + x * 4;
-                        const lum = Math.max(data[idx], data[idx + 1], data[idx + 2]);
-                        if (lum > maxBright) maxBright = lum;
-                    }
-                }
-                if (maxBright < 105) continue;
-
-                // Create a high-contrast 2x canvas for crisp OCR
+                // Upscale 2x cleanly without clipping contrast
                 const scale = 2;
                 const outCanvas = document.createElement('canvas');
                 outCanvas.width = cropW * scale;
@@ -1112,18 +1096,6 @@
                 const octx = outCanvas.getContext('2d');
                 octx.imageSmoothingEnabled = true;
                 octx.drawImage(canvas, cropX, y0, cropW, rh, 0, 0, outCanvas.width, outCanvas.height);
-
-                // Boost contrast slightly so white & blue text stand out cleanly
-                const oImg = octx.getImageData(0, 0, outCanvas.width, outCanvas.height);
-                const od = oImg.data;
-                for (let p = 0; p < od.length; p += 4) {
-                    const v = 0.299 * od[p] + 0.587 * od[p + 1] + 0.114 * od[p + 2];
-                    const stretched = Math.max(0, Math.min(255, (v - 75) * 2.1));
-                    od[p] = stretched;
-                    od[p + 1] = stretched;
-                    od[p + 2] = stretched;
-                }
-                octx.putImageData(oImg, 0, 0);
 
                 rowCanvases.push(outCanvas);
             }
@@ -1315,7 +1287,7 @@
                         if (!lines.length) continue;
 
                         const fullCardText = lines.join(' | ');
-                        if (/^\s*coach\b/i.test(fullCardText)) {
+                        if (/\bcoach\b/i.test(fullCardText)) {
                             logLines.push(`• Card ${i + 1}: Coach row skipped`);
                             continue;
                         }
@@ -1348,7 +1320,7 @@
                     const lines = (data.text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
                     for (let i = 0; i < lines.length; i++) {
-                        if (/^\s*coach\b/i.test(lines[i])) continue;
+                        if (/\bcoach\b/i.test(lines[i])) continue;
                         const windowLines = [lines[i], lines[i + 1] || ''];
                         const resolution = findPlayerInCardTopToBottom(windowLines);
                         if (resolution.status === 'none') continue;
