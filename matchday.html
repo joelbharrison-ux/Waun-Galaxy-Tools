@@ -278,33 +278,42 @@
         }
 
         .canvas-header {
-            background: linear-gradient(180deg, rgba(13, 43, 17, 0.92) 0%, transparent 100%);
-            padding: 24px 34px 16px;
+            background: linear-gradient(180deg, rgba(13, 43, 17, 0.95) 0%, transparent 100%);
+            padding: 28px 34px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 20px;
             position: relative;
             z-index: 10;
         }
         .canvas-header img.prominent-logo {
-            height: 104px;
+            height: 148px;
             width: auto;
             object-fit: contain;
-            filter: drop-shadow(0px 3px 10px rgba(0,0,0,0.75));
+            filter: drop-shadow(0px 4px 12px rgba(0,0,0,0.8));
             position: relative;
             z-index: 11;
+            flex-shrink: 0;
         }
         .canvas-header h3 {
             margin: 0;
-            font-size: 38px;
+            font-size: 52px;
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 0.6px;
-            line-height: 1.12;
+            line-height: 1.06;
+        }
+        .canvas-header-sub {
+            font-size: 30px;
+            font-weight: 800;
+            margin-top: 4px;
+            text-transform: uppercase;
+            line-height: 1.1;
         }
 
         .canvas-body {
-            padding: 8px 30px 14px;
+            padding: 6px 24px 10px;
             flex: 1;
             display: flex;
             flex-direction: column;
@@ -323,7 +332,7 @@
         .lineup-split-columns {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            column-gap: 26px;
+            column-gap: 24px;
             width: 100%;
             height: 100%;
             align-items: start;
@@ -332,58 +341,74 @@
         .lineup-left-col {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
         }
 
         .lineup-right-col {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
 
         .lineup-right-starters {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
         }
 
         .player-row-item {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
             font-weight: 700;
             text-transform: uppercase;
             line-height: 1.05;
             color: var(--player-color-pick);
             text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
         }
-        .starter-item { font-size: 28px; font-weight: 900; }
-        .sub-item { font-size: 22px; font-weight: 700; opacity: 0.96; }
+        .player-name-cell {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .starter-item { font-size: 31px; font-weight: 900; }
+        .sub-item { font-size: 24px; font-weight: 700; opacity: 0.96; }
 
         .player-role-tag {
             color: var(--accent-green);
             font-weight: 900;
-            margin-left: 6px;
+            margin-left: 5px;
         }
 
         .player-sponsor-inline {
-            display: block;
-            font-size: 16px;
+            flex-shrink: 0;
+            max-width: 44%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 19px;
             color: var(--sponsor-color-pick);
-            font-weight: 700;
+            font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.25px;
+            letter-spacing: 0.2px;
             line-height: 1.05;
+            text-align: right;
         }
-        .sub-item .player-sponsor-inline { font-size: 14px; line-height: 1.02; }
+        .sub-item .player-sponsor-inline { font-size: 16px; line-height: 1.02; }
 
         .subs-section-block {
             border-top: 2px solid rgba(255, 255, 255, 0.24);
-            padding-top: 6px;
+            padding-top: 5px;
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            gap: 2.5px;
         }
         .subs-header-text {
             color: var(--accent-green);
-            font-size: 22px;
+            font-size: 25px;
             letter-spacing: 0.8px;
             font-weight: 900;
             margin-bottom: 2px;
@@ -392,7 +417,7 @@
 
         .canvas-footer {
             background-color: #000;
-            padding: 14px 30px;
+            padding: 12px 26px;
             display: flex;
             justify-content: flex-start;
             align-items: center;
@@ -401,14 +426,14 @@
             z-index: 10;
         }
         .canvas-footer-meta {
-            font-size: 18px;
+            font-size: 19px;
             font-weight: 700;
             color: #d1d5db;
             text-transform: uppercase;
             text-align: left;
             width: 100%;
             white-space: pre-line;
-            line-height: 1.25;
+            line-height: 1.24;
         }
 
         .multi-sponsor-strip {
@@ -447,7 +472,7 @@
         }
         .sponsor-banner-label {
             color: var(--text-muted);
-            font-size: 22px;
+            font-size: 24px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.8px;
@@ -456,8 +481,8 @@
         .sponsor-banner-title {
             color: var(--sponsor-color-pick);
             font-weight: 900;
-            font-size: 42px;
-            line-height: 1.1;
+            font-size: 46px;
+            line-height: 1.08;
             text-transform: uppercase;
             word-break: break-word;
         }
@@ -483,16 +508,16 @@
         .event-meta-badges {
             display: flex;
             flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 14px;
+            gap: 14px;
+            margin-bottom: 16px;
         }
         .event-meta-pill {
-            background: rgba(15, 23, 42, 0.9);
+            background: rgba(15, 23, 42, 0.92);
             border: 2px solid var(--accent-green);
             color: #ffffff;
-            padding: 8px 18px;
+            padding: 10px 22px;
             border-radius: 6px;
-            font-size: 26px;
+            font-size: 32px;
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 0.6px;
@@ -501,26 +526,26 @@
         }
 
         .event-title-hero {
-            font-size: 84px;
+            font-size: 98px;
             font-weight: 900;
             text-transform: uppercase;
-            line-height: 0.96;
+            line-height: 0.95;
             color: white;
             text-shadow: 0 6px 16px rgba(0,0,0,0.92);
-            margin-bottom: 14px;
+            margin-bottom: 16px;
         }
         .event-player-name {
-            font-size: 46px;
+            font-size: 56px;
             font-weight: 900;
             text-transform: uppercase;
             color: var(--accent-green);
             text-shadow: 0 4px 12px rgba(0,0,0,0.92);
         }
         .event-sub-details {
-            margin-top: 10px;
+            margin-top: 12px;
             font-weight: 800;
             color: #e5e7eb;
-            font-size: 24px;
+            font-size: 30px;
             text-transform: uppercase;
             text-shadow: 0 2px 8px rgba(0,0,0,0.9);
         }
@@ -804,7 +829,7 @@
                             <div class="canvas-header">
                                 <div>
                                     <h3 style="color: var(--accent-green);" id="lineupTitleHeader">FIRST TEAM LINE UP</h3>
-                                    <div style="font-size: 24px; font-weight: 700;" id="vsOpponent">VS OPPONENT FC</div>
+                                    <div class="canvas-header-sub" id="vsOpponent">VS OPPONENT FC</div>
                                 </div>
                                 <img src="WaunG.png" alt="Club Logo" class="prominent-logo">
                             </div>
@@ -816,7 +841,7 @@
                                         <div id="startingXiRightCol" class="lineup-right-starters"></div>
                                         <div class="subs-section-block" id="subsSectionBlock">
                                             <div class="subs-header-text">SUBSTITUTES</div>
-                                            <div id="subsColumn" style="display:flex; flex-direction:column; gap:3px;"></div>
+                                            <div id="subsColumn" style="display:flex; flex-direction:column; gap:2.5px;"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -2084,11 +2109,11 @@
             if (player) {
                 const roleStr = getPlayerRoleTag(player.ref);
                 const roleTag = roleStr ? ` <span class="player-role-tag">[${roleStr}]</span>` : '';
-                const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : '';
-                const spHtml = spText ? ` <span class="player-sponsor-inline">${spText}</span>` : '';
-                row.innerHTML = `${num}. ${player.name}${roleTag}${spHtml}`;
+                const hasSponsor = player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '';
+                const spHtml = hasSponsor ? `<span class="player-sponsor-inline">${player.sponsor}</span>` : '';
+                row.innerHTML = `<span class="player-name-cell">${num}. ${player.name}${roleTag}</span>${spHtml}`;
             } else {
-                row.innerHTML = `${num}. Empty Slot`;
+                row.innerHTML = `<span class="player-name-cell">${num}. Empty Slot</span>`;
             }
             return row;
         }
@@ -2120,6 +2145,7 @@
             }
 
             const isStory = posterFormats.lineup === 'STORY';
+            const isPortrait = posterFormats.lineup === 'PORTRAIT';
             const starterFontClass = subCount >= 4 ? 'starter-item starter-compact' : 'starter-item';
             const subFontClass = subCount >= 4 ? 'sub-item sub-compact' : 'sub-item';
 
@@ -2141,10 +2167,10 @@
                 document.head.appendChild(stylePatch);
             }
 
-            const baseStarterSize = isStory ? 34 : (subCount >= 4 ? 26 : 28);
-            const baseSubSize = isStory ? 26 : (subCount >= 4 ? 20 : 22);
-            const baseStarterSpSize = isStory ? 19 : (subCount >= 4 ? 15 : 16);
-            const baseSubSpSize = isStory ? 16 : (subCount >= 4 ? 13 : 14);
+            const baseStarterSize = isStory ? 38 : (isPortrait ? 34 : (subCount >= 4 ? 29 : 31));
+            const baseSubSize = isStory ? 30 : (isPortrait ? 27 : (subCount >= 4 ? 22 : 24));
+            const baseStarterSpSize = isStory ? 24 : (isPortrait ? 21 : (subCount >= 4 ? 18 : 19));
+            const baseSubSpSize = isStory ? 20 : (isPortrait ? 18 : (subCount >= 4 ? 15 : 16));
 
             stylePatch.innerHTML = `
                 .starter-item { font-size: ${baseStarterSize}px !important; line-height: 1.06; }
