@@ -523,7 +523,7 @@
             <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
                 <input type="file" id="lineupScreenshotInput" accept="image/*">
                 <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Screenshot & Fill Squad</button>
-                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Scans screenshot top-to-bottom: matches player names to Line Up Name and detects G/GK or C/CP markers.</div>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Scans screenshot top-to-bottom: disambiguates shared names (like Evans D.), reads right-side badges, and flags multiple GKs or Captains.</div>
                 <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
                 <textarea id="ocrReviewBox" placeholder="Detected lines & matches will appear here..." style="min-height:115px; font-size:11px;"></textarea>
             </div>
@@ -771,8 +771,9 @@
     <script>
         let allPlayers = [];
         let lockedSquad = [];
-        // Maps player.ref -> 'GK' | 'C' | 'GK/C'
-        let playerRoleMarkers = {};
+        // Role markers stored per slot id (e.g. 'start_sel_1' -> 'GK' | 'C' | 'GK/C')
+        // so separate cards for shared names or repeat appearances keep their own markers.
+        let slotRoleMarkers = {};
         let pendingAmbiguousItems = [];
 
         window.onload = async function() {
@@ -873,6 +874,8 @@
             }
         }
 
+        // Only matches standalone G/GK or C/CP tokens (with optional minute/sub symbols),
+        // never letters inside words or minute numbers like 8' or 8'(1).
         function extractRoleMarkersOnly(rawText) {
             const cleaned = (rawText || '')
                 .replace(/\b\d+\s*'(?:\s*\(\s*\d+\s*\))?/g, ' ')
@@ -881,10 +884,10 @@
             let isGK = false;
             let isC = false;
 
-            if (/(?:^|[\s(\[/-])(gk|g)(?:[\s)\]/,-]|$)/i.test(cleaned)) {
+            if (/(?:^|[\s(\[/-])(gk|g)(?=[\s)\]/,-]|$)/i.test(cleaned)) {
                 isGK = true;
             }
-            if (/(?:^|[\s(\[/-])(cp|c)(?:[\s)\]/,-]|$)/i.test(cleaned)) {
+            if (/(?:^|[\s(\[/-])(cp|c)(?=[\s)\]/,-]|$)/i.test(cleaned)) {
                 isC = true;
             }
 
@@ -988,6 +991,9 @@
             return bestScore;
         }
 
+        // Searches card lines top-to-bottom. When multiple players have tied/close scores
+        // (such as different players who both appear as "EVANS D."), returns 'ambiguous'
+        // so you can confirm which player belongs in that slot.
         function findPlayerInCardTopToBottom(lines) {
             const orderedLines = Array.isArray(lines) ? lines : [String(lines || '')];
             let bestMatches = [];
@@ -1013,9 +1019,9 @@
             }
 
             const topScore = bestMatches[0].score;
-            const close = bestMatches.filter(m => m.score >= topScore - 8);
+            const close = bestMatches.filter(m => m.score >= topScore - 3);
 
-            if (close.length === 1 && topScore >= 75) {
+            if (close.length === 1 && topScore >= 80) {
                 return { status: 'single', candidates: [close[0].player], matchedLine: close[0].matchedLine };
             }
 
@@ -1053,12 +1059,61 @@
             return canvas;
         }
 
-        function setPlayerRole(ref, roleTag) {
-            if (!ref || !roleTag) return;
-            const existing = playerRoleMarkers[ref] || '';
+        function findBadgeNumberForRow(words, matchedLineText, scaledWidth) {
+            if (!Array.isArray(words) || !words.length) return '';
+
+            const targetLine = words.find(w => {
+                const wt = (w.text || '').trim().toLowerCase().replace(/[^a-z-]/g, '');
+                const lt = (matchedLineText || '').toLowerCase().replace(/[^a-z-]/g, '');
+                return wt && wt.length >= 3 && lt.includes(wt);
+            });
+
+            const rightEdgeThreshold = scaledWidth * 0.72;
+            const badgeCandidates = words.filter(w => {
+                const raw = (w.text || '').trim();
+                const cleaned = raw.replace(/^[#(\[{]+|[.,)\]}':]+$/g, '');
+                if (!/^[1-9][0-9]?$/.test(cleaned)) return false;
+                if (/'/.test(raw)) return false;
+                const x0 = w.bbox ? w.bbox.x0 : 0;
+                return x0 >= rightEdgeThreshold;
+            });
+
+            if (!badgeCandidates.length) return '';
+
+            if (targetLine && targetLine.bbox) {
+                const targetMidY = (targetLine.bbox.y0 + targetLine.bbox.y1) / 2;
+                badgeCandidates.sort((a, b) => {
+                    const ay = (a.bbox.y0 + a.bbox.y1) / 2;
+                    const by = (b.bbox.y0 + b.bbox.y1) / 2;
+                    return Math.abs(ay - targetMidY) - Math.abs(by - targetMidY);
+                });
+                const best = badgeCandidates[0];
+                const bestMidY = (best.bbox.y0 + best.bbox.y1) / 2;
+                if (Math.abs(bestMidY - targetMidY) <= 180) {
+                    return best.text.trim().replace(/^[#(\[{]+|[.,)\]}':]+$/g, '');
+                }
+            }
+
+            return '';
+        }
+
+        function setSlotRole(pickerId, roleTag) {
+            if (!pickerId || !roleTag) return;
+            const existing = slotRoleMarkers[pickerId] || '';
             const parts = new Set(existing.split('/').filter(Boolean));
             roleTag.split('/').filter(Boolean).forEach(r => parts.add(r));
-            playerRoleMarkers[ref] = Array.from(parts).join('/');
+            slotRoleMarkers[pickerId] = Array.from(parts).join('/');
+        }
+
+        function getCombinedRoleForPlayerRef(ref) {
+            const parts = new Set();
+            Object.entries(slotRoleMarkers).forEach(([pickerId, rTag]) => {
+                const picker = document.getElementById(pickerId);
+                if (picker && picker.value === ref && rTag) {
+                    rTag.split('/').filter(Boolean).forEach(p => parts.add(p));
+                }
+            });
+            return Array.from(parts).join('/');
         }
 
         function renderRoleBadgeOnSelector(picker, roleTag) {
@@ -1081,31 +1136,44 @@
             if (!playerRef) return false;
             const pickers = Array.from(document.querySelectorAll('.squad-picker'));
 
-            const existingPicker = pickers.find(p => p.value === playerRef);
-            if (existingPicker) {
-                const parts = existingPicker.id.split('_');
-                const numInp = document.getElementById(`${parts[0]}_num_${parts[2]}`);
-                if (numInp && shirtNum) numInp.value = shirtNum;
-                if (roleTag) {
-                    setPlayerRole(playerRef, roleTag);
-                    renderRoleBadgeOnSelector(existingPicker, playerRoleMarkers[playerRef]);
-                }
-                return true;
-            }
-
             const emptyPicker = pickers.find(p => p.value === '');
             if (!emptyPicker) return false;
 
             emptyPicker.value = playerRef;
             const parts = emptyPicker.id.split('_');
             const numInp = document.getElementById(`${parts[0]}_num_${parts[2]}`);
-            if (numInp && shirtNum) numInp.value = shirtNum;
+            if (numInp && shirtNum) {
+                numInp.value = shirtNum;
+            }
 
             if (roleTag) {
-                setPlayerRole(playerRef, roleTag);
-                renderRoleBadgeOnSelector(emptyPicker, playerRoleMarkers[playerRef]);
+                setSlotRole(emptyPicker.id, roleTag);
+                renderRoleBadgeOnSelector(emptyPicker, slotRoleMarkers[emptyPicker.id]);
             }
             return true;
+        }
+
+        function getRoleSummaryWarnings() {
+            const gkSlots = [];
+            const capSlots = [];
+
+            document.querySelectorAll('.squad-picker').forEach(picker => {
+                if (!picker.value) return;
+                const role = slotRoleMarkers[picker.id] || '';
+                const player = allPlayers.find(p => p.ref === picker.value);
+                const label = player ? player.name : picker.value;
+                if (role.includes('GK')) gkSlots.push(label);
+                if (role.split('/').includes('C')) capSlots.push(label);
+            });
+
+            const warnings = [];
+            if (gkSlots.length > 1) {
+                warnings.push(`Multiple GKs flagged: ${gkSlots.join(', ')}`);
+            }
+            if (capSlots.length > 1) {
+                warnings.push(`Multiple Captains flagged: ${capSlots.join(', ')}`);
+            }
+            return warnings;
         }
 
         function renderAmbiguousConfirmationPanel() {
@@ -1120,7 +1188,7 @@
             panel.style.display = 'flex';
             const title = document.createElement('div');
             title.style.cssText = 'font-size:10px; font-weight:900; color:#facc15; text-transform:uppercase;';
-            title.textContent = `Confirm Multiple Matches (${pendingAmbiguousItems.length}):`;
+            title.textContent = `Confirm Player Matches (${pendingAmbiguousItems.length}):`;
             panel.appendChild(title);
 
             pendingAmbiguousItems.forEach((item, idx) => {
@@ -1198,7 +1266,7 @@
 
             btn.disabled = true;
             statusEl.textContent = 'Preparing image and running OCR top-to-bottom...';
-            playerRoleMarkers = {};
+            slotRoleMarkers = {};
             pendingAmbiguousItems = [];
 
             document.querySelectorAll('.squad-picker').forEach(sel => {
@@ -1218,7 +1286,6 @@
 
                 const logLines = [];
                 let autoMatchedCount = 0;
-                const seenRefs = new Set();
 
                 for (let i = 0; i < lines.length; i++) {
                     const line = lines[i];
@@ -1236,15 +1303,12 @@
                         continue;
                     }
 
-                    const numMatch = combinedContext.match(/\b([1-9][0-9]?)\b/);
-                    const shirtNum = numMatch ? numMatch[1] : '';
+                    const shirtNum = findBadgeNumberForRow(data.words, resolution.matchedLine || line, scaledCanvas.width);
                     const roleTag = extractRoleMarkersOnly(combinedContext);
 
                     if (resolution.status === 'single') {
                         const player = resolution.candidates[0];
-                        if (!seenRefs.has(player.ref)) {
-                            seenRefs.add(player.ref);
-                            assignPlayerToNextAvailableSlot(player.ref, shirtNum, roleTag);
+                        if (assignPlayerToNextAvailableSlot(player.ref, shirtNum, roleTag)) {
                             autoMatchedCount++;
                             logLines.push(`✓ Line ${i + 1} (#${shirtNum || '?'}) "${line}" → ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
                         }
@@ -1256,12 +1320,18 @@
                             roleTag,
                             candidates: resolution.candidates
                         });
-                        logLines.push(`? Line ${i + 1} (#${shirtNum || '?'}) "${resolution.matchedLine}" → ${resolution.candidates.length} possibilities${roleTag ? ` [${roleTag}]` : ''}`);
+                        logLines.push(`? Line ${i + 1} (#${shirtNum || '?'}) "${resolution.matchedLine}" → ${resolution.candidates.length} matches${roleTag ? ` [${roleTag}]` : ''}`);
                     }
                 }
 
+                const roleWarnings = getRoleSummaryWarnings();
+                if (roleWarnings.length) {
+                    roleWarnings.forEach(w => logLines.unshift(`⚠ ${w}`));
+                }
+
                 reviewEl.value = logLines.length ? logLines.join('\n') : (data.text || 'No text detected.');
-                statusEl.textContent = `Done: ${autoMatchedCount} matched, ${pendingAmbiguousItems.length} need choice.`;
+                const warnSuffix = roleWarnings.length ? ` ⚠ ${roleWarnings.join(' | ')}` : '';
+                statusEl.textContent = `Done: ${autoMatchedCount} matched, ${pendingAmbiguousItems.length} need choice.${warnSuffix}`;
 
                 populateAllDropdownOptions();
                 renderAmbiguousConfirmationPanel();
@@ -1334,17 +1404,14 @@
                 picker.innerHTML = '<option value="">-- Choose Player --</option>';
                 
                 allPlayers.forEach(p => {
-                    const isSelectedElsewhere = Array.from(pickers).some(other => other !== picker && other.value === p.ref);
-                    if (!isSelectedElsewhere) {
-                        const opt = document.createElement('option');
-                        opt.value = p.ref;
-                        const rTag = playerRoleMarkers[p.ref] ? ` [${playerRoleMarkers[p.ref]}]` : '';
-                        opt.textContent = `[${p.ref}] ${p.name}${rTag}`;
-                        picker.appendChild(opt);
-                    }
+                    const opt = document.createElement('option');
+                    opt.value = p.ref;
+                    const rTag = getCombinedRoleForPlayerRef(p.ref);
+                    opt.textContent = `[${p.ref}] ${p.name}${rTag ? ` [${rTag}]` : ''}`;
+                    picker.appendChild(opt);
                 });
                 picker.value = currentSelectedValue;
-                renderRoleBadgeOnSelector(picker, playerRoleMarkers[picker.value] || '');
+                renderRoleBadgeOnSelector(picker, slotRoleMarkers[picker.id] || '');
             });
 
             updateSidebarFeaturedPlayerList();
@@ -1356,16 +1423,17 @@
             select.innerHTML = '<option value="">-- No Image Displayed --</option>';
 
             const pickers = document.querySelectorAll('.squad-picker');
-            let assignedRefs = [];
-            pickers.forEach(p => { if (p.value) assignedRefs.push(p.value); });
-
-            assignedRefs.forEach(ref => {
-                const player = allPlayers.find(p => p.ref === ref);
-                if (player) {
-                    const opt = document.createElement('option');
-                    opt.value = player.ref;
-                    opt.textContent = player.name;
-                    select.appendChild(opt);
+            const seen = new Set();
+            pickers.forEach(p => {
+                if (p.value && !seen.has(p.value)) {
+                    seen.add(p.value);
+                    const player = allPlayers.find(pl => pl.ref === p.value);
+                    if (player) {
+                        const opt = document.createElement('option');
+                        opt.value = player.ref;
+                        opt.textContent = player.name;
+                        select.appendChild(opt);
+                    }
                 }
             });
             select.value = currentVal;
@@ -1425,14 +1493,16 @@
 
             for (let i = 1; i <= 11; i++) {
                 const num = document.getElementById(`start_num_${i}`).value || i;
-                const val = document.getElementById(`start_sel_${i}`).value;
+                const selId = `start_sel_${i}`;
+                const val = document.getElementById(selId).value;
                 const player = allPlayers.find(p => p.ref === val);
                 
                 const row = document.createElement('div');
                 row.className = `player-row-item ${starterFontClass}`;
                 
                 if (player) {
-                    const roleTag = playerRoleMarkers[player.ref] ? ` <span class="player-role-tag">[${playerRoleMarkers[player.ref]}]</span>` : '';
+                    const roleStr = slotRoleMarkers[selId] || '';
+                    const roleTag = roleStr ? ` <span class="player-role-tag">[${roleStr}]</span>` : '';
                     const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : 'Sponsorship Available';
                     row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
                 } else {
@@ -1444,7 +1514,8 @@
             for (let i = 1; i <= subCount; i++) {
                 const numInput = document.getElementById(`sub_num_${i}`);
                 const num = (numInput && numInput.value) ? numInput.value : 'Sub';
-                const sel = document.getElementById(`sub_sel_${i}`);
+                const selId = `sub_sel_${i}`;
+                const sel = document.getElementById(selId);
                 const val = sel ? sel.value : '';
                 const player = allPlayers.find(p => p.ref === val);
                 
@@ -1452,7 +1523,8 @@
                 row.className = `player-row-item ${subFontClass}`;
                 
                 if (player) {
-                    const roleTag = playerRoleMarkers[player.ref] ? ` <span class="player-role-tag">[${playerRoleMarkers[player.ref]}]</span>` : '';
+                    const roleStr = slotRoleMarkers[selId] || '';
+                    const roleTag = roleStr ? ` <span class="player-role-tag">[${roleStr}]</span>` : '';
                     const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : 'Sponsorship Available';
                     row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
                 } else {
@@ -1555,7 +1627,7 @@
                         lockedSquad.push({
                             ...player,
                             shirtNumber: shirtNum,
-                            role: playerRoleMarkers[player.ref] || ''
+                            role: slotRoleMarkers[picker.id] || getCombinedRoleForPlayerRef(player.ref)
                         });
                     }
                 }
