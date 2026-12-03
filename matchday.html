@@ -521,17 +521,9 @@
 
             <h2>Auto-Fill From Screenshot (OCR)</h2>
             <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
-                <div class="flex-field">
-                    <label>Number Badge Side:</label>
-                    <select id="cardSideMode">
-                        <option value="auto">Auto (Number Left = Home / Number Right = Away)</option>
-                        <option value="left">Number on Left (Home)</option>
-                        <option value="right">Number on Right (Away)</option>
-                    </select>
-                </div>
                 <input type="file" id="lineupScreenshotInput" accept="image/*">
                 <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Screenshot & Fill Squad</button>
-                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Slices cards top-to-bottom: top line = player name (Line Up Name), bottom line = GK/G or CP/C marker.</div>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Reads horizontal card rows top-to-bottom: matches player names to Line Up Name and detects G/GK or C/CP markers.</div>
                 <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
                 <textarea id="ocrReviewBox" placeholder="Detected cards & matches will appear here..." style="min-height:105px; font-size:11px;"></textarea>
             </div>
@@ -881,12 +873,12 @@
             }
         }
 
-        // Searches bottom line ONLY for Goalkeeper (GK or G) and Captain (CP or C) markers.
-        // Ignores sub-minute stamps like "8'" or "8'(1)" and "Coach".
-        function extractRoleMarkersFromBottomLine(bottomLine) {
-            const cleaned = (bottomLine || '')
-                .replace(/\bcoach\b/gi, ' ')
-                .replace(/\b\d+\s*'\s*(?:\(\s*\d+\s*\))?/g, ' ');
+        // Searches text for Goalkeeper (GK or G) and Captain (CP or C) markers,
+        // stripping minute timestamps like 8' or 8'(1) first so 8' doesn't confuse tokens.
+        function extractRoleMarkersOnly(rawText) {
+            const cleaned = (rawText || '')
+                .replace(/\b\d+\s*'(?:\s*\(\s*\d+\s*\))?/g, ' ')
+                .replace(/\.{2,}/g, ' ');
 
             let isGK = false;
             let isC = false;
@@ -907,7 +899,7 @@
         function normalizeNameTokens(str) {
             return (str || '')
                 .toLowerCase()
-                .replace(/\.{2,}|…/g, ' ')
+                .replace(/\.{2,}/g, ' ')
                 .replace(/[^a-z\s-]/g, ' ')
                 .replace(/-/g, ' ')
                 .replace(/\s+/g, ' ')
@@ -916,8 +908,12 @@
                 .filter(Boolean);
         }
 
-        function scorePlayerAgainstTopLine(player, topLineText) {
-            const cleaned = (topLineText || '').replace(/\b[1-9][0-9]?\b/g, ' ');
+        function scorePlayerAgainstLine(player, lineText) {
+            // Strip minute stamps like 8' or 8'(1) and role markers before matching names
+            const cleaned = (lineText || '')
+                .replace(/\b\d+\s*'(?:\s*\(\s*\d+\s*\))?/g, ' ')
+                .replace(/\b(gk|cp|coach)\b/gi, ' ');
+
             const tokens = normalizeNameTokens(cleaned);
             if (!tokens.length) return 0;
 
@@ -928,90 +924,95 @@
                 const cTokens = normalizeNameTokens(cand);
                 if (!cTokens.length) continue;
 
-                const joinedQuery = tokens.join(' ');
-                const joinedCand = cTokens.join(' ');
+                const firstName = cTokens[0];
+                const lastName = cTokens[cTokens.length - 1];
 
-                // Exact or substring match
-                if (joinedQuery.length >= 3 && (joinedCand.includes(joinedQuery) || joinedQuery.includes(joinedCand))) {
-                    bestScore = Math.max(bestScore, 100);
-                    continue;
-                }
+                // Card format often shows "SURNAME INITIAL." (e.g. "HARRISON J." -> tokens ["harrison", "j"])
+                // or truncated "BOORMAN-JEN..." -> tokens ["boorman", "jen"]
+                if (tokens.length >= 2) {
+                    const t0 = tokens[0];
+                    const t1 = tokens[1];
 
-                // Reversed order ("HARRISON J." -> "Joel Harrison")
-                const reversedQuery = [...tokens].reverse().join(' ');
-                if (reversedQuery.length >= 3 && (joinedCand.includes(reversedQuery) || reversedQuery.includes(joinedCand))) {
-                    bestScore = Math.max(bestScore, 96);
-                    continue;
-                }
+                    // Case A: SURNAME + INITIAL (e.g. ["harrison", "j"] matches "Joel Harrison")
+                    if (t1.length === 1 && t0.length >= 2) {
+                        const surnameMatch = lastName === t0 || lastName.startsWith(t0) || (t0.length >= 4 && lastName.includes(t0));
+                        const initialMatch = firstName.startsWith(t1) || (cTokens.length > 2 && cTokens[1].startsWith(t1));
+                        if (surnameMatch && initialMatch) {
+                            bestScore = Math.max(bestScore, 98);
+                            continue;
+                        }
+                        if (surnameMatch) {
+                            bestScore = Math.max(bestScore, 80);
+                            continue;
+                        }
+                    }
 
-                // Surname + Initial (e.g. ["harrison", "j"] -> surname "harrison", first initial "j")
-                if (tokens.length >= 2 && tokens[tokens.length - 1].length === 1 && tokens[0].length >= 2) {
-                    const surname = tokens[0];
-                    const init = tokens[tokens.length - 1];
-                    const surMatches = cTokens.slice(1).some(t => t.startsWith(surname) || surname.startsWith(t)) || cTokens[0].startsWith(surname);
-                    const initMatches = cTokens[0].startsWith(init);
-                    if (surMatches && initMatches) {
-                        bestScore = Math.max(bestScore, 94);
-                        continue;
+                    // Case B: INITIAL + SURNAME (e.g. ["j", "harrison"])
+                    if (t0.length === 1 && t1.length >= 2) {
+                        const initialMatch = firstName.startsWith(t0);
+                        const surnameMatch = lastName === t1 || lastName.startsWith(t1) || (t1.length >= 4 && lastName.includes(t1));
+                        if (initialMatch && surnameMatch) {
+                            bestScore = Math.max(bestScore, 95);
+                            continue;
+                        }
                     }
                 }
 
-                // Initial + Surname (e.g. ["j", "harrison"])
-                if (tokens.length >= 2 && tokens[0].length === 1 && tokens[1].length >= 2) {
-                    const init = tokens[0];
-                    const surname = tokens[1];
-                    const initMatches = cTokens[0].startsWith(init);
-                    const surMatches = cTokens.slice(1).some(t => t.startsWith(surname) || surname.startsWith(t));
-                    if (initMatches && surMatches) {
-                        bestScore = Math.max(bestScore, 92);
-                        continue;
-                    }
-                }
-
-                // Partial / truncated token matching (e.g. "BOORMAN-JEN...")
+                // Multi-token or partial/hyphenated matching (e.g. "Boorman-Jen...")
                 let hits = 0;
                 for (const qt of tokens) {
                     if (qt.length === 1) {
-                        if (cTokens.some(ct => ct.startsWith(qt))) hits += 0.5;
-                    } else if (cTokens.some(ct => ct === qt || ct.startsWith(qt) || (qt.length >= 3 && ct.includes(qt)))) {
+                        if (cTokens.some(ct => ct.startsWith(qt))) hits += 0.4;
+                    } else if (cTokens.some(ct => ct === qt || ct.startsWith(qt) || (qt.length >= 4 && ct.includes(qt)))) {
                         hits += 1;
                     }
                 }
 
                 if (hits >= 1) {
                     const ratio = hits / tokens.length;
-                    bestScore = Math.max(bestScore, Math.round(62 + ratio * 26));
+                    bestScore = Math.max(bestScore, Math.min(92, Math.round(62 + ratio * 28)));
                 }
             }
 
             return bestScore;
         }
 
-        // Searches ONLY the top line for player names
-        function resolvePlayerFromTopLine(topLineText) {
-            const matches = [];
-            for (const p of allPlayers) {
-                const s = scorePlayerAgainstTopLine(p, topLineText);
-                if (s >= 62) {
-                    matches.push({ player: p, score: s });
+        // Searches card lines from top to bottom for a matching player
+        function findPlayerInCardTopToBottom(lines) {
+            const orderedLines = Array.isArray(lines) ? lines : [String(lines || '')];
+            let bestMatches = [];
+
+            for (const line of orderedLines) {
+                if (/^\s*coach\b/i.test(line)) continue;
+                const lineMatches = [];
+                for (const p of allPlayers) {
+                    const s = scorePlayerAgainstLine(p, line);
+                    if (s >= 65) {
+                        lineMatches.push({ player: p, score: s, matchedLine: line });
+                    }
+                }
+                if (lineMatches.length) {
+                    lineMatches.sort((a, b) => b.score - a.score);
+                    bestMatches = lineMatches;
+                    break;
                 }
             }
 
-            matches.sort((a, b) => b.score - a.score);
-            if (!matches.length) {
-                return { status: 'none', candidates: [] };
+            if (!bestMatches.length) {
+                return { status: 'none', candidates: [], matchedLine: '' };
             }
 
-            const topScore = matches[0].score;
-            const close = matches.filter(m => m.score >= topScore - 8);
+            const topScore = bestMatches[0].score;
+            const close = bestMatches.filter(m => m.score >= topScore - 8);
 
-            if (close.length === 1 && topScore >= 85) {
-                return { status: 'single', candidates: [close[0].player] };
+            if (close.length === 1 && topScore >= 88) {
+                return { status: 'single', candidates: [close[0].player], matchedLine: close[0].matchedLine };
             }
 
             return {
                 status: 'ambiguous',
-                candidates: close.map(m => m.player)
+                candidates: close.map(m => m.player),
+                matchedLine: close[0].matchedLine
             };
         }
 
@@ -1029,8 +1030,8 @@
             });
         }
 
-        // Slices card rows from top to bottom using relative dark horizontal divider lines
-        function sliceCardRowsTopToBottom(img) {
+        // Slices horizontal card rows top-to-bottom using dark horizontal dividers
+        function sliceHorizontalCardRowsTopToBottom(img) {
             const w = img.naturalWidth || img.width;
             const h = img.naturalHeight || img.height;
             if (!w || !h) return [];
@@ -1043,128 +1044,107 @@
 
             const { data } = ctx.getImageData(0, 0, w, h);
 
-            // Measure average brightness across the card area (x from 22% to 96% of width)
-            const startX = Math.floor(w * 0.22);
-            const endX = Math.max(startX + 1, Math.floor(w * 0.96));
-            const spanW = endX - startX;
+            // Sample across the card column area (skipping far-left/far-right margins)
+            const xStart = Math.floor(w * 0.08);
+            const xEnd = Math.floor(w * 0.94);
+            const spanW = Math.max(1, xEnd - xStart);
 
-            const rowMeanLuma = new Float32Array(h);
+            const darkRowRatio = new Float32Array(h);
             for (let y = 0; y < h; y++) {
-                let sum = 0;
-                for (let x = startX; x < endX; x++) {
-                    const idx = (y * w + x) * 4;
-                    sum += (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
-                }
-                rowMeanLuma[y] = sum / spanW;
-            }
-
-            // Smooth slightly to reduce text/icon spikes
-            const smooth = new Float32Array(h);
-            for (let y = 0; y < h; y++) {
-                let s = 0, cnt = 0;
-                for (let dy = -1; dy <= 1; dy++) {
-                    const yy = y + dy;
-                    if (yy >= 0 && yy < h) {
-                        s += rowMeanLuma[yy];
-                        cnt++;
+                let darkCount = 0;
+                const rowOffset = y * w * 4;
+                for (let x = xStart; x < xEnd; x++) {
+                    const idx = rowOffset + x * 4;
+                    if (data[idx] < 45 && data[idx + 1] < 45 && data[idx + 2] < 45) {
+                        darkCount++;
                     }
                 }
-                smooth[y] = s / cnt;
+                darkRowRatio[y] = darkCount / spanW;
             }
 
-            // Detect thin horizontal divider dips relative to local window
-            const dividerRows = new Uint8Array(h);
-            for (let y = 1; y < h - 1; y++) {
-                let localSum = 0, localCnt = 0;
-                for (let dy = -10; dy <= 10; dy++) {
-                    const yy = y + dy;
-                    if (yy >= 0 && yy < h) {
-                        localSum += smooth[yy];
-                        localCnt++;
+            // Find horizontal divider bands where >= 60% of the card width is dark
+            const dividers = [];
+            let inDiv = false;
+            let divStart = 0;
+            for (let y = 0; y < h; y++) {
+                if (darkRowRatio[y] >= 0.60) {
+                    if (!inDiv) {
+                        inDiv = true;
+                        divStart = y;
+                    }
+                } else if (inDiv) {
+                    dividers.push(Math.floor((divStart + y - 1) / 2));
+                    inDiv = false;
+                }
+            }
+            if (inDiv) dividers.push(Math.floor((divStart + h - 1) / 2));
+
+            const cuts = [0, ...dividers, h];
+            const rowCanvases = [];
+
+            for (let i = 0; i < cuts.length - 1; i++) {
+                const y0 = cuts[i];
+                const y1 = cuts[i + 1];
+                const rh = y1 - y0;
+                // Typical card row height is ~65-200px on mobile screenshots
+                if (rh < 45 || rh > 260) continue;
+
+                const cropX = Math.floor(w * 0.07);
+                const cropW = Math.max(10, Math.floor(w * 0.88) - cropX);
+
+                // Check if this slice actually has bright/light text or badges (skips blank sub slots)
+                let maxBright = 0;
+                for (let y = y0; y < y1; y += 2) {
+                    const rowOffset = y * w * 4;
+                    for (let x = cropX; x < cropX + cropW; x += 2) {
+                        const idx = rowOffset + x * 4;
+                        const lum = Math.max(data[idx], data[idx + 1], data[idx + 2]);
+                        if (lum > maxBright) maxBright = lum;
                     }
                 }
-                const localAvg = localSum / localCnt;
-                if (localAvg - smooth[y] >= 5.5) {
-                    dividerRows[y] = 1;
+                if (maxBright < 105) continue;
+
+                // Create a high-contrast 2x canvas for crisp OCR
+                const scale = 2;
+                const outCanvas = document.createElement('canvas');
+                outCanvas.width = cropW * scale;
+                outCanvas.height = rh * scale;
+                const octx = outCanvas.getContext('2d');
+                octx.imageSmoothingEnabled = true;
+                octx.drawImage(canvas, cropX, y0, cropW, rh, 0, 0, outCanvas.width, outCanvas.height);
+
+                // Boost contrast slightly so white & blue text stand out cleanly
+                const oImg = octx.getImageData(0, 0, outCanvas.width, outCanvas.height);
+                const od = oImg.data;
+                for (let p = 0; p < od.length; p += 4) {
+                    const v = 0.299 * od[p] + 0.587 * od[p + 1] + 0.114 * od[p + 2];
+                    const stretched = Math.max(0, Math.min(255, (v - 75) * 2.1));
+                    od[p] = stretched;
+                    od[p + 1] = stretched;
+                    od[p + 2] = stretched;
                 }
+                octx.putImageData(oImg, 0, 0);
+
+                rowCanvases.push(outCanvas);
             }
 
-            // Group consecutive divider rows into divider bands
-            const bands = [];
-            let inBand = false, bStart = 0;
-            for (let y = 0; y < h; y++) {
-                if (dividerRows[y] && !inBand) {
-                    inBand = true;
-                    bStart = y;
-                } else if (!dividerRows[y] && inBand) {
-                    inBand = false;
-                    bands.push([bStart, y - 1]);
-                }
-            }
-            if (inBand) bands.push([bStart, h - 1]);
-
-            // Convert divider bands into card row boxes from top to bottom
-            const rowBoxes = [];
-            let cursor = 0;
-            for (const [d0, d1] of bands) {
-                if (d0 - cursor >= 28) {
-                    rowBoxes.push([cursor, d0]);
-                }
-                cursor = d1 + 1;
-            }
-            if (h - cursor >= 28) {
-                rowBoxes.push([cursor, h]);
-            }
-
-            return rowBoxes.map(([y0, y1]) => ({ canvas, startX, endX, y0, y1 }));
+            return rowCanvases;
         }
 
-        function createUpscaledCropCanvas(sourceInfo, x0, x1, y0, y1, scale = 3) {
-            const cw = Math.max(1, x1 - x0);
-            const ch = Math.max(1, y1 - y0);
-            const out = document.createElement('canvas');
-            out.width = cw * scale;
-            out.height = ch * scale;
-            const octx = out.getContext('2d');
-            octx.imageSmoothingEnabled = true;
-            octx.imageSmoothingQuality = 'high';
-            octx.drawImage(sourceInfo.canvas, x0, y0, cw, ch, 0, 0, out.width, out.height);
-            return out;
-        }
-
-        function extractBadgeNumberFromRow(rowInfo, sideMode) {
-            const w = rowInfo.canvas.width;
-            const { y0, y1 } = rowInfo;
-            const rowW = rowInfo.endX - rowInfo.startX;
-
-            let badgeX0 = rowInfo.startX;
-            let badgeX1 = rowInfo.startX + Math.floor(rowW * 0.18);
-
-            if (sideMode === 'right' || sideMode === 'auto') {
-                badgeX0 = rowInfo.endX - Math.floor(rowW * 0.20);
-                badgeX1 = rowInfo.endX;
-            } else if (sideMode === 'left') {
-                badgeX0 = rowInfo.startX;
-                badgeX1 = rowInfo.startX + Math.floor(rowW * 0.20);
+        function extractShirtNumberFromCard(data, lines) {
+            const words = Array.isArray(data.words) ? data.words : [];
+            const numWord = words.find(w => {
+                const t = (w.text || '').trim().replace(/^[#(\[{]+|[.,)\]}:]+$/g, '');
+                return /^[1-9][0-9]?$/.test(t);
+            });
+            if (numWord) {
+                return numWord.text.trim().replace(/^[#(\[{]+|[.,)\]}:]+$/g, '');
             }
-
-            return createUpscaledCropCanvas(rowInfo, Math.max(0, badgeX0), Math.min(w, badgeX1), y0, y1, 3);
-        }
-
-        function extractTextAreaFromRow(rowInfo, sideMode) {
-            const w = rowInfo.canvas.width;
-            const { y0, y1 } = rowInfo;
-            const rowW = rowInfo.endX - rowInfo.startX;
-
-            let tx0 = rowInfo.startX;
-            let tx1 = rowInfo.endX - Math.floor(rowW * 0.16);
-
-            if (sideMode === 'left') {
-                tx0 = rowInfo.startX + Math.floor(rowW * 0.16);
-                tx1 = rowInfo.endX;
+            for (let i = lines.length - 1; i >= 0; i--) {
+                const m = lines[i].match(/\b([1-9][0-9]?)\b/);
+                if (m) return m[1];
             }
-
-            return createUpscaledCropCanvas(rowInfo, Math.max(0, tx0), Math.min(w, tx1), y0, y1, 3);
+            return '';
         }
 
         function setPlayerRole(ref, roleTag) {
@@ -1242,7 +1222,7 @@
                 row.className = 'ambiguous-row';
 
                 const label = document.createElement('div');
-                label.innerHTML = `#${item.shirtNum || '?'} — <strong>"${item.topLineText}"</strong> ${item.roleTag ? `<span class="role-badge-pill">${item.roleTag}</span>` : ''}`;
+                label.innerHTML = `#${item.shirtNum || '?'} — <strong>"${item.matchedLine || item.cardText}"</strong> ${item.roleTag ? `<span class="role-badge-pill">${item.roleTag}</span>` : ''}`;
 
                 const sel = document.createElement('select');
                 sel.id = `ambig_sel_${idx}`;
@@ -1294,7 +1274,6 @@
             const statusEl = document.getElementById('ocrStatusText');
             const reviewEl = document.getElementById('ocrReviewBox');
             const btn = document.getElementById('scanLineupBtn');
-            const sideMode = document.getElementById('cardSideMode') ? document.getElementById('cardSideMode').value : 'auto';
 
             if (!fileInput.files || !fileInput.files[0]) {
                 statusEl.textContent = 'Please choose a screenshot image first.';
@@ -1312,7 +1291,7 @@
             }
 
             btn.disabled = true;
-            statusEl.textContent = 'Slicing card rows top-to-bottom...';
+            statusEl.textContent = 'Slicing player cards top to bottom...';
             playerRoleMarkers = {};
             pendingAmbiguousItems = [];
 
@@ -1323,18 +1302,528 @@
 
             try {
                 const img = await loadImageFromFile(fileInput.files[0]);
-                const rowBoxes = sliceCardRowsTopToBottom(img);
+                const rowCanvases = sliceHorizontalCardRowsTopToBottom(img);
 
                 const logLines = [];
                 let autoMatchedCount = 0;
 
-                for (let i = 0; i < rowBoxes.length; i++) {
-                    statusEl.textContent = `Scanning card row ${i + 1} of ${rowBoxes.length}...`;
+                if (rowCanvases.length > 0) {
+                    for (let i = 0; i < rowCanvases.length; i++) {
+                        statusEl.textContent = `Scanning card ${i + 1} of ${rowCanvases.length} (top to bottom)...`;
+                        const { data } = await Tesseract.recognize(rowCanvases[i], 'eng');
+                        const lines = (data.text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                        if (!lines.length) continue;
 
-                    const textCrop = extractTextAreaFromRow(rowBoxes[i], sideMode);
-                    const { data: textData } = await Tesseract.recognize(textCrop, 'eng');
-                    const lines = (textData.text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-                    if (!lines.length) continue;
+                        const fullCardText = lines.join(' | ');
+                        if (/^\s*coach\b/i.test(fullCardText)) {
+                            logLines.push(`• Card ${i + 1}: Coach row skipped`);
+                            continue;
+                        }
 
-                    const topLineText = lines[0] || '';
-                    const bottomLineText = lines.slice(1).join
+                        const shirtNum = extractShirtNumberFromCard(data, lines);
+                        const resolution = findPlayerInCardTopToBottom(lines);
+                        const roleTag = extractRoleMarkersOnly(fullCardText);
+
+                        if (resolution.status === 'none') {
+                            logLines.push(`• Card ${i + 1} (#${shirtNum || '?'}) "${fullCardText}" → no match`);
+                        } else if (resolution.status === 'single') {
+                            const player = resolution.candidates[0];
+                            assignPlayerToNextAvailableSlot(player.ref, shirtNum, roleTag);
+                            autoMatchedCount++;
+                            logLines.push(`✓ Card ${i + 1} (#${shirtNum || '?'}) → ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
+                        } else {
+                            pendingAmbiguousItems.push({
+                                shirtNum,
+                                cardText: fullCardText,
+                                matchedLine: resolution.matchedLine,
+                                roleTag,
+                                candidates: resolution.candidates
+                            });
+                            logLines.push(`? Card ${i + 1} (#${shirtNum || '?'}) "${resolution.matchedLine}" → ${resolution.candidates.length} possibilities${roleTag ? ` [${roleTag}]` : ''}`);
+                        }
+                    }
+                } else {
+                    statusEl.textContent = 'Scanning screenshot lines top to bottom...';
+                    const { data } = await Tesseract.recognize(fileInput.files[0], 'eng');
+                    const lines = (data.text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+                    for (let i = 0; i < lines.length; i++) {
+                        if (/^\s*coach\b/i.test(lines[i])) continue;
+                        const windowLines = [lines[i], lines[i + 1] || ''];
+                        const resolution = findPlayerInCardTopToBottom(windowLines);
+                        if (resolution.status === 'none') continue;
+
+                        const numMatch = (lines[i] + ' ' + (lines[i + 1] || '')).match(/\b([1-9][0-9]?)\b/);
+                        const shirtNum = numMatch ? numMatch[1] : '';
+                        const roleTag = extractRoleMarkersOnly(windowLines.join(' '));
+
+                        if (resolution.status === 'single') {
+                            const player = resolution.candidates[0];
+                            assignPlayerToNextAvailableSlot(player.ref, shirtNum, roleTag);
+                            autoMatchedCount++;
+                            logLines.push(`✓ Line ${i + 1} (#${shirtNum || '?'}) → ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
+                        } else {
+                            pendingAmbiguousItems.push({
+                                shirtNum,
+                                cardText: windowLines.join(' | '),
+                                matchedLine: resolution.matchedLine,
+                                roleTag,
+                                candidates: resolution.candidates
+                            });
+                            logLines.push(`? Line ${i + 1} (#${shirtNum || '?'}) "${resolution.matchedLine}" → ${resolution.candidates.length} possibilities${roleTag ? ` [${roleTag}]` : ''}`);
+                        }
+                    }
+                }
+
+                reviewEl.value = logLines.length ? logLines.join('\n') : 'No player cards matched.';
+                statusEl.textContent = `Done: ${autoMatchedCount} matched, ${pendingAmbiguousItems.length} need choice.`;
+
+                populateAllDropdownOptions();
+                renderAmbiguousConfirmationPanel();
+                updateLineupPoster();
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = 'OCR scan failed. Try a clearer or cropped screenshot.';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function buildDropdownDomElements() {
+            const startContainer = document.getElementById('startingSelectorsContainer');
+            startContainer.innerHTML = '';
+            for (let i = 1; i <= 11; i++) {
+                createSelectorRow(startContainer, i, 'start');
+            }
+            adjustSubDropdownCount();
+        }
+
+        function adjustSubDropdownCount() {
+            const count = parseInt(document.getElementById('subCountSelector').value);
+            const subContainer = document.getElementById('subSelectorsContainer');
+            
+            const currentValues = {};
+            subContainer.querySelectorAll('select').forEach(sel => {
+                currentValues[sel.id] = sel.value;
+            });
+            const currentNumbers = {};
+            subContainer.querySelectorAll('input[type="number"]').forEach(inp => {
+                currentNumbers[inp.id] = inp.value;
+            });
+
+            subContainer.innerHTML = '';
+            for (let i = 1; i <= count; i++) {
+                createSelectorRow(subContainer, i, 'sub');
+                
+                const targetSel = document.getElementById(`sub_sel_${i}`);
+                if(targetSel && currentValues[`sub_sel_${i}`]) {
+                    targetSel.value = currentValues[`sub_sel_${i}`];
+                }
+                const targetInp = document.getElementById(`sub_num_${i}`);
+                if(targetInp && currentNumbers[`sub_num_${i}`]) {
+                    targetInp.value = currentNumbers[`sub_num_${i}`];
+                }
+            }
+
+            populateAllDropdownOptions();
+            updateLineupPoster();
+        }
+
+        function createSelectorRow(container, index, type) {
+            const row = document.createElement('div');
+            row.className = 'selector-row';
+            const defaultNum = type === 'start' ? index : '';
+            
+            row.innerHTML = `
+                <input type="number" class="number-input" id="${type}_num_${index}" value="${defaultNum}" min="1" max="99" oninput="updateLineupPoster()">
+                <select id="${type}_sel_${index}" class="squad-picker" onchange="handleDropdownExclusion(this)"></select>
+            `;
+            container.appendChild(row);
+        }
+
+        function populateAllDropdownOptions() {
+            const pickers = document.querySelectorAll('.squad-picker');
+            
+            pickers.forEach(picker => {
+                const currentSelectedValue = picker.value;
+                picker.innerHTML = '<option value="">-- Choose Player --</option>';
+                
+                allPlayers.forEach(p => {
+                    const isSelectedElsewhere = Array.from(pickers).some(other => other !== picker && other.value === p.ref);
+                    if (!isSelectedElsewhere) {
+                        const opt = document.createElement('option');
+                        opt.value = p.ref;
+                        const rTag = playerRoleMarkers[p.ref] ? ` [${playerRoleMarkers[p.ref]}]` : '';
+                        opt.textContent = `[${p.ref}] ${p.name}${rTag}`;
+                        picker.appendChild(opt);
+                    }
+                });
+                picker.value = currentSelectedValue;
+                renderRoleBadgeOnSelector(picker, playerRoleMarkers[picker.value] || '');
+            });
+
+            updateSidebarFeaturedPlayerList();
+        }
+
+        function updateSidebarFeaturedPlayerList() {
+            const select = document.getElementById('lineupFeaturedPlayerSelect');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">-- No Image Displayed --</option>';
+
+            const pickers = document.querySelectorAll('.squad-picker');
+            let assignedRefs = [];
+            pickers.forEach(p => { if (p.value) assignedRefs.push(p.value); });
+
+            assignedRefs.forEach(ref => {
+                const player = allPlayers.find(p => p.ref === ref);
+                if (player) {
+                    const opt = document.createElement('option');
+                    opt.value = player.ref;
+                    opt.textContent = player.name;
+                    select.appendChild(opt);
+                }
+            });
+            select.value = currentVal;
+        }
+
+        function handleDropdownExclusion(changedSelect) {
+            populateAllDropdownOptions();
+            updateLineupPoster();
+        }
+
+        function toggleLineupPhotoSource() {
+            const mode = document.getElementById('lineupPhotoSourceMode').value;
+            document.getElementById('lineupPhotoPlayerGroup').style.display = (mode === 'player') ? 'flex' : 'none';
+            document.getElementById('lineupPhotoManualGroup').style.display = (mode === 'manual') ? 'flex' : 'none';
+            updateLineupPoster();
+        }
+
+        function updateCanvasColors() {
+            const pColor = document.getElementById('playerColorPicker').value;
+            const sColor = document.getElementById('sponsorColorPicker').value;
+            
+            document.documentElement.style.setProperty('--player-color-pick', pColor);
+            document.documentElement.style.setProperty('--sponsor-color-pick', sColor);
+        }
+
+        function updateLineupPoster() {
+            const tier = document.getElementById('teamTierSelector').value;
+            document.getElementById('lineupTitleHeader').textContent = `${tier.toUpperCase()} LINE UP`;
+
+            const oppName = document.getElementById('opponentInput').value || 'Opponent FC';
+            document.getElementById('vsOpponent').textContent = `VS ${oppName.toUpperCase()}`;
+
+            const metaText = document.getElementById('metaInfoInput').value;
+            document.getElementById('lineupMetaContainer').textContent = metaText;
+
+            const startCol = document.getElementById('startingXiColumn');
+            const subCol = document.getElementById('subsColumn');
+            const subsBlock = document.getElementById('subsSectionBlock');
+            const subCount = parseInt(document.getElementById('subCountSelector').value);
+            
+            startCol.innerHTML = '';
+            subCol.innerHTML = '';
+
+            if(subCount === 0) {
+                subsBlock.style.display = 'none';
+            } else {
+                subsBlock.style.display = 'block';
+            }
+
+            let starterFontClass = 'starter-item';
+            let subFontClass = 'sub-item';
+            
+            if (subCount > 3) {
+                starterFontClass += ' scaled-compact';
+                subFontClass += ' scaled-mini';
+            }
+
+            // Render Starters
+            for (let i = 1; i <= 11; i++) {
+                const num = document.getElementById(`start_num_${i}`).value || i;
+                const val = document.getElementById(`start_sel_${i}`).value;
+                const player = allPlayers.find(p => p.ref === val);
+                
+                const row = document.createElement('div');
+                row.className = `player-row-item ${starterFontClass}`;
+                
+                if (player) {
+                    const roleTag = playerRoleMarkers[player.ref] ? ` <span class="player-role-tag">[${playerRoleMarkers[player.ref]}]</span>` : '';
+                    const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : 'Sponsorship Available';
+                    row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
+                } else {
+                    row.innerHTML = `${num}. Empty Slot`;
+                }
+                startCol.appendChild(row);
+            }
+
+            // Render Substitutes
+            for (let i = 1; i <= subCount; i++) {
+                const numInput = document.getElementById(`sub_num_${i}`);
+                const num = (numInput && numInput.value) ? numInput.value : 'Sub';
+                const sel = document.getElementById(`sub_sel_${i}`);
+                const val = sel ? sel.value : '';
+                const player = allPlayers.find(p => p.ref === val);
+                
+                const row = document.createElement('div');
+                row.className = `player-row-item ${subFontClass}`;
+                
+                if (player) {
+                    const roleTag = playerRoleMarkers[player.ref] ? ` <span class="player-role-tag">[${playerRoleMarkers[player.ref]}]</span>` : '';
+                    const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : 'Sponsorship Available';
+                    row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
+                } else {
+                    row.innerHTML = `${num}. Empty Slot`;
+                }
+                subCol.appendChild(row);
+            }
+
+            const stylePatchId = 'dynamic-squad-fonts-patch';
+            let stylePatch = document.getElementById(stylePatchId);
+            if(!stylePatch) {
+                stylePatch = document.createElement('style');
+                stylePatch.id = stylePatchId;
+                document.head.appendChild(stylePatch);
+            }
+            
+            if (subCount >= 4) {
+                stylePatch.innerHTML = `
+                    .starter-item.scaled-compact { font-size: 11.5px !important; }
+                    .sub-item.scaled-mini { font-size: 9.2px !important; line-height: 1.05; }
+                    .sub-item.scaled-mini .player-sponsor-inline { font-size: 7px !important; }
+                `;
+            } else {
+                stylePatch.innerHTML = `
+                    .starter-item { font-size: 13px; }
+                    .sub-item { font-size: 10.5px; }
+                `;
+            }
+
+            const imgElement = document.getElementById('lineupPosterFeatureImage');
+            const mode = document.getElementById('lineupPhotoSourceMode').value;
+
+            if (mode === 'player') {
+                const targetRef = document.getElementById('lineupFeaturedPlayerSelect').value;
+                const variant = document.getElementById('lineupImageVariant').value;
+                
+                if (targetRef) {
+                    imgElement.src = `Images/${targetRef}/${variant}.jpg`;
+                    imgElement.style.display = 'block';
+                } else {
+                    imgElement.style.display = 'none';
+                }
+            } else {
+                const path = document.getElementById('lineupManualPhotoPath').value;
+                if (path) {
+                    imgElement.src = path;
+                    imgElement.style.display = 'block';
+                } else {
+                    imgElement.style.display = 'none';
+                }
+            }
+
+            imgElement.onerror = function() {
+                imgElement.style.display = 'none';
+            };
+            
+            applyLineupPhotoAdjustments();
+        }
+
+        function applyLineupPhotoAdjustments() {
+            const img = document.getElementById('lineupPosterFeatureImage');
+            const mask = document.getElementById('lineupFadeMask');
+            
+            const zoom = document.getElementById('lpZoom').value;
+            const hori = document.getElementById('lpHori').value;
+            const vert = document.getElementById('lpVert').value;
+            const fade = document.getElementById('lpFade').value;
+            
+            if(img) {
+                img.style.transform = `scale(${zoom}) translate(${hori}px, ${vert}px)`;
+            }
+            if(mask) {
+                mask.style.background = `linear-gradient(180deg, rgba(8,9,10,0.6) 0%, rgba(8,9,10,0.85) ${Math.max(0, Math.min(100, Number(fade)))}%)`;
+            }
+        }
+
+        function handleAlertTemplateSwitch() {
+            const mode = document.getElementById('alertModeSelector').value;
+            
+            document.getElementById('goalEventFields').style.display = (mode === 'GOAL') ? 'grid' : 'none';
+            document.getElementById('subEventFields').style.display = (mode === 'SUB') ? 'grid' : 'none';
+            document.getElementById('saveEventFields').style.display = (mode === 'SAVE') ? 'grid' : 'none';
+            
+            generateMatchEvent();
+        }
+
+        function lockAndSyncEngine() {
+            lockedSquad = [];
+            const pickers = document.querySelectorAll('.squad-picker');
+            
+            pickers.forEach(picker => {
+                if (picker.value !== "") {
+                    const player = allPlayers.find(p => p.ref === picker.value);
+                    if (player) {
+                        const idParts = picker.id.split('_');
+                        const numInputId = `${idParts[0]}_num_${idParts[2]}`;
+                        const targetInp = document.getElementById(numInputId);
+                        const shirtNum = targetInp ? (targetInp.value || '#') : '#';
+                        
+                        lockedSquad.push({
+                            ...player,
+                            shirtNumber: shirtNum,
+                            role: playerRoleMarkers[player.ref] || ''
+                        });
+                    }
+                }
+            });
+
+            if (lockedSquad.length === 0) {
+                alert("Please select players before locking the match squad configuration.");
+                return;
+            }
+
+            const eventDropdowns = document.querySelectorAll('.squad-dropdown');
+            eventDropdowns.forEach(select => {
+                const currentId = select.id;
+                select.innerHTML = '';
+
+                if (currentId === 'goalAssistSelect') {
+                    select.innerHTML = '<option value="none">None (No Assist)</option>';
+                } else {
+                    select.innerHTML = '<option value="">-- Select Active Player --</option>';
+                }
+
+                lockedSquad.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.ref;
+                    const rSuffix = p.role ? ` [${p.role}]` : '';
+                    opt.textContent = `(#${p.shirtNumber}) ${p.name}${rSuffix}`;
+                    select.appendChild(opt);
+                });
+            });
+
+            const gkSelect = document.getElementById('gkSelect');
+            const gkPlayer = lockedSquad.find(p => (p.role || '').includes('GK'));
+            if (gkSelect && gkPlayer) {
+                gkSelect.value = gkPlayer.ref;
+            }
+
+            handleAlertTemplateSwitch();
+            alert(`Engine Confirmed! ${lockedSquad.length} team members synchronized to live event alerts.`);
+        }
+
+        function generateMatchEvent() {
+            const mode = document.getElementById('alertModeSelector').value;
+            const hero = document.getElementById('eventHeroText');
+            const pText = document.getElementById('eventPlayerText');
+            const dText = document.getElementById('eventDetailsText');
+            const header = document.getElementById('eventHeaderTitle');
+            const photoImg = document.getElementById('eventPlayerPhoto');
+            const imageVariant = document.getElementById('alertPhotoType').value;
+            
+            let focusPlayer = null;
+
+            if (mode === 'GOAL') {
+                header.textContent = "MATCH UPDATE";
+                hero.textContent = "GOAL!";
+                const scorerRef = document.getElementById('goalScorerSelect').value;
+                const assistRef = document.getElementById('goalAssistSelect').value;
+                
+                focusPlayer = lockedSquad.find(p => p.ref === scorerRef);
+                pText.textContent = focusPlayer ? focusPlayer.name.toUpperCase() : "PLAYER NAME";
+
+                const assistPlayer = lockedSquad.find(p => p.ref === assistRef);
+                dText.textContent = (assistPlayer && assistRef !== 'none') ? `Assist: ${assistPlayer.name}` : "";
+                dText.style.display = (assistPlayer && assistRef !== 'none') ? "inline-block" : "none";
+                
+            } else if (mode === 'SUB') {
+                header.textContent = "TACTICAL CHANGE";
+                hero.textContent = "SUBSTITUTION";
+                const offRef = document.getElementById('subOffSelect').value;
+                const onRef = document.getElementById('subOnSelect').value;
+
+                const playerOff = lockedSquad.find(p => p.ref === offRef);
+                focusPlayer = lockedSquad.find(p => p.ref === onRef); 
+
+                pText.textContent = focusPlayer ? `ON: ${focusPlayer.name.toUpperCase()}` : "PLAYER ON";
+                dText.textContent = playerOff ? `OFF: ${playerOff.name}` : "PLAYER OFF";
+                dText.style.display = "inline-block";
+
+            } else if (mode === 'SAVE') {
+                header.textContent = "CRUCIAL MOMENT";
+                hero.textContent = "PENALTY SAVE!";
+                const gkRef = document.getElementById('gkSelect').value;
+
+                focusPlayer = lockedSquad.find(p => p.ref === gkRef);
+                pText.textContent = focusPlayer ? focusPlayer.name.toUpperCase() : "GOALKEEPER";
+                dText.textContent = "KEEPING THE CLEAN SHEET";
+                dText.style.display = "inline-block";
+            }
+
+            if (focusPlayer) {
+                photoImg.src = `Images/${focusPlayer.ref}/${imageVariant}.jpg`;
+                photoImg.style.display = "block";
+            } else {
+                photoImg.style.display = "none";
+            }
+
+            photoImg.onerror = function() {
+                photoImg.style.display = "none";
+            };
+
+            applyEventPhotoAdjustments();
+
+            const nameTarget = document.getElementById('eventSponsorName');
+            const labelTarget = document.getElementById('eventSponsorLabel');
+            
+            if (focusPlayer && focusPlayer.sponsor && focusPlayer.sponsor.toLowerCase() !== 'none' && focusPlayer.sponsor !== '') {
+                labelTarget.textContent = `${focusPlayer.name.toUpperCase()} SPONSORED BY`;
+                nameTarget.textContent = focusPlayer.sponsor;
+            } else {
+                labelTarget.textContent = "PLAYER SPONSORSHIP AVAILABLE";
+                nameTarget.textContent = "CLICK TO INQUIRE";
+            }
+        }
+
+        function applyEventPhotoAdjustments() {
+            const img = document.getElementById('eventPlayerPhoto');
+            const mask = document.getElementById('alertFadeMask');
+            
+            const zoom = document.getElementById('evZoom').value;
+            const hori = document.getElementById('evHori').value;
+            const vert = document.getElementById('evVert').value;
+            const fade = document.getElementById('evFade').value;
+            
+            if(img) {
+                img.style.transform = `scale(${zoom}) translate(${hori}px, ${vert}px)`;
+            }
+            if(mask) {
+                mask.style.background = `linear-gradient(90deg, var(--canvas-bg) 0%, rgba(8,9,10,0.75) ${fade}%, transparent 100%)`;
+            }
+        }
+
+        function downloadGraphic(canvasId, nameString) {
+            const element = document.getElementById(canvasId);
+            const originalTransform = element.style.transform;
+            element.style.transform = "none";
+            
+            window.scrollTo(0,0);
+            
+            html2canvas(element, {
+                useCORS: true,
+                scale: 2,
+                logging: false,
+                width: 500,
+                height: 500
+            }).then(canvas => {
+                element.style.transform = originalTransform; 
+                const link = document.createElement('a');
+                link.download = `${nameString}_${new Date().getTime()}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>
