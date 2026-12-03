@@ -531,9 +531,9 @@
                 </div>
                 <input type="file" id="lineupScreenshotInput" accept="image/*">
                 <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Screenshot & Fill Squad</button>
-                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Uses black card borders to isolate 2-line cards: top line for name, bottom line for GK/G or CP/C.</div>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Searches black-bordered cards top-to-bottom for player names (using Line Up Name) and GK/C markers.</div>
                 <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
-                <textarea id="ocrReviewBox" placeholder="Detected cards & matches will appear here..." style="min-height:85px; font-size:11px;"></textarea>
+                <textarea id="ocrReviewBox" placeholder="Detected cards & matches will appear here..." style="min-height:95px; font-size:11px;"></textarea>
             </div>
             
             <h2>Starting XI</h2>
@@ -881,11 +881,11 @@
             }
         }
 
-        // Searches ONLY for Goalkeeper (GK or G) and Captain (CP or C) markers
-        function extractRoleMarkersOnly(rawLine) {
+        // Searches text for Goalkeeper (GK or G) and Captain (CP or C) markers
+        function extractRoleMarkersOnly(rawText) {
             let isGK = false;
             let isC = false;
-            const working = rawLine || '';
+            const working = rawText || '';
 
             if (/(?:^|[\s(\[/-])(gk|g)(?:[\s)\]/,-]|$)/i.test(working)) {
                 isGK = true;
@@ -911,8 +911,10 @@
                 .filter(Boolean);
         }
 
-        function scorePlayerAgainstQuery(player, queryTokens) {
-            if (!queryTokens.length) return 0;
+        function scorePlayerAgainstText(player, lineText) {
+            const cleanedLine = (lineText || '').replace(/\b[1-9][0-9]?\b/g, ' ');
+            const tokens = normalizeNameTokens(cleanedLine);
+            if (!tokens.length) return 0;
 
             const candidateNames = [player.cometName, player.name].filter(Boolean);
             let bestScore = 0;
@@ -921,88 +923,88 @@
                 const cTokens = normalizeNameTokens(cand);
                 if (!cTokens.length) continue;
 
-                const joinedQuery = queryTokens.join(' ');
+                const joinedQuery = tokens.join(' ');
                 const joinedCand = cTokens.join(' ');
 
-                // Exact or substring match on full string
-                if (joinedCand.includes(joinedQuery) && joinedQuery.length >= 3) {
+                // Direct substring match
+                if (joinedQuery.length >= 3 && (joinedCand.includes(joinedQuery) || joinedQuery.includes(joinedCand))) {
                     bestScore = Math.max(bestScore, 100);
                     continue;
                 }
 
-                // Handle "Surname, Firstname" or "Surname Firstname"
-                const reversedQuery = [...queryTokens].reverse().join(' ');
-                if (joinedCand === reversedQuery || joinedCand.includes(reversedQuery)) {
+                // Reversed order ("Surname Firstname" or "Surname, Firstname")
+                const reversedQuery = [...tokens].reverse().join(' ');
+                if (reversedQuery.length >= 3 && (joinedCand.includes(reversedQuery) || reversedQuery.includes(joinedCand))) {
                     bestScore = Math.max(bestScore, 95);
                     continue;
                 }
 
-                // First initial + surname (e.g. ["j", "harrison"] or ["j", "jenkins"])
-                if (queryTokens.length === 2 && queryTokens[0].length === 1 && queryTokens[1].length >= 2) {
-                    const init = queryTokens[0];
-                    const targetPart = queryTokens[1];
-                    const firstInitMatches = cTokens[0].startsWith(init);
-                    const surnameMatches = cTokens.slice(1).some(t => t.startsWith(targetPart) || targetPart.startsWith(t));
-                    if (firstInitMatches && surnameMatches) {
+                // Initial + surname (e.g. "J Harrison" / "J. Harrison")
+                if (tokens.length >= 2 && tokens[0].length === 1 && tokens[1].length >= 2) {
+                    const init = tokens[0];
+                    const surname = tokens[1];
+                    const initOk = cTokens[0].startsWith(init);
+                    const surOk = cTokens.slice(1).some(t => t.startsWith(surname) || surname.startsWith(t));
+                    if (initOk && surOk) {
                         bestScore = Math.max(bestScore, 88);
                         continue;
                     }
                 }
 
                 // Partial / truncated token matching (e.g. "Morris-Carly", "Boorman-Jenk")
-                let matchedTokens = 0;
-                for (const qt of queryTokens) {
+                let hits = 0;
+                for (const qt of tokens) {
                     if (qt.length === 1) {
-                        if (cTokens.some(ct => ct.startsWith(qt))) matchedTokens += 0.6;
+                        if (cTokens.some(ct => ct.startsWith(qt))) hits += 0.5;
                     } else if (cTokens.some(ct => ct === qt || ct.startsWith(qt) || (qt.length >= 3 && ct.includes(qt)))) {
-                        matchedTokens += 1;
+                        hits += 1;
                     }
                 }
 
-                const ratio = matchedTokens / queryTokens.length;
-                if (matchedTokens >= 1 && ratio >= 0.65) {
-                    bestScore = Math.max(bestScore, Math.round(ratio * 85));
+                if (hits >= 1) {
+                    const ratio = hits / tokens.length;
+                    bestScore = Math.max(bestScore, Math.round(60 + ratio * 25));
                 }
             }
 
             return bestScore;
         }
 
-        // Searches ONLY the top line for player names using mismatch/partial/initial/reversed rules
-        function resolvePlayersFromTopLine(topLineText) {
-            const rawParts = (topLineText || '').split(',');
-            let queryTokens = normalizeNameTokens((topLineText || '').replace(/\b[1-9][0-9]?\b/g, ' '));
+        // Searches a card's lines from top to bottom for a matching player
+        function findPlayerInCardTopToBottom(lines) {
+            const orderedLines = Array.isArray(lines) ? lines : [String(lines || '')];
+            let bestOverall = [];
 
-            const noise = new Set(['sub', 'subs', 'substitute', 'gk', 'cp', 'captain', 'goalkeeper']);
-            queryTokens = queryTokens.filter(t => !noise.has(t));
-
-            if (queryTokens.length === 0) return { status: 'none', candidates: [] };
-
-            let candidates = [];
-            for (const p of allPlayers) {
-                let s = scorePlayerAgainstQuery(p, queryTokens);
-                if (rawParts.length >= 2 && s > 0) s += 8;
-                if (s >= 55) {
-                    candidates.push({ player: p, score: s });
+            for (const line of orderedLines) {
+                const lineMatches = [];
+                for (const p of allPlayers) {
+                    const s = scorePlayerAgainstText(p, line);
+                    if (s >= 60) {
+                        lineMatches.push({ player: p, score: s, matchedLine: line });
+                    }
+                }
+                if (lineMatches.length) {
+                    lineMatches.sort((a, b) => b.score - a.score);
+                    bestOverall = lineMatches;
+                    break; // Top-to-bottom: use the first line that yields a match
                 }
             }
 
-            candidates.sort((a, b) => b.score - a.score);
-
-            if (candidates.length === 0) {
-                return { status: 'none', candidates: [] };
+            if (!bestOverall.length) {
+                return { status: 'none', candidates: [], matchedLine: '' };
             }
 
-            const topScore = candidates[0].score;
-            const closeMatches = candidates.filter(c => c.score >= topScore - 10);
+            const topScore = bestOverall[0].score;
+            const close = bestOverall.filter(m => m.score >= topScore - 10);
 
-            if (closeMatches.length === 1 && topScore >= 75) {
-                return { status: 'single', candidates: [closeMatches[0].player] };
+            if (close.length === 1 && topScore >= 85) {
+                return { status: 'single', candidates: [close[0].player], matchedLine: close[0].matchedLine };
             }
 
             return {
                 status: 'ambiguous',
-                candidates: closeMatches.map(c => c.player)
+                candidates: close.map(m => m.player),
+                matchedLine: close[0].matchedLine
             };
         }
 
@@ -1041,8 +1043,7 @@
             const boxes = [];
             let cursor = 0;
             for (const [dStart, dEnd] of dividers) {
-                const len = dStart - cursor;
-                if (len >= minBoxSize) {
+                if (dStart - cursor >= minBoxSize) {
                     boxes.push([cursor, dStart]);
                 }
                 cursor = dEnd + 1;
@@ -1053,8 +1054,8 @@
             return boxes;
         }
 
-        // Detects black borders around cards and crops each card canvas
-        function segmentBorderedCardsFromImage(img) {
+        // Detects black borders around cards and crops each card from top to bottom
+        function segmentBlackBorderedCardsTopToBottom(img) {
             const w = img.naturalWidth || img.width;
             const h = img.naturalHeight || img.height;
             if (!w || !h) return [];
@@ -1067,120 +1068,80 @@
 
             const { data } = ctx.getImageData(0, 0, w, h);
 
-            // Count near-black pixels per row and per column (R, G, B < 38)
+            // Detect dark/black horizontal border bands (R, G, B < 55)
             const darkRowRatio = new Float32Array(h);
-            const darkColRatio = new Float32Array(w);
-
             for (let y = 0; y < h; y++) {
                 let darkCount = 0;
                 const rowOffset = y * w * 4;
                 for (let x = 0; x < w; x++) {
                     const idx = rowOffset + x * 4;
-                    if (data[idx] < 38 && data[idx + 1] < 38 && data[idx + 2] < 38) {
+                    if (data[idx] < 55 && data[idx + 1] < 55 && data[idx + 2] < 55) {
                         darkCount++;
                     }
                 }
                 darkRowRatio[y] = darkCount / w;
             }
 
+            // Detect dark/black vertical border bands (R, G, B < 55)
+            const darkColRatio = new Float32Array(w);
             for (let x = 0; x < w; x++) {
                 let darkCount = 0;
                 for (let y = 0; y < h; y++) {
                     const idx = (y * w + x) * 4;
-                    if (data[idx] < 38 && data[idx + 1] < 38 && data[idx + 2] < 38) {
+                    if (data[idx] < 55 && data[idx + 1] < 55 && data[idx + 2] < 55) {
                         darkCount++;
                     }
                 }
                 darkColRatio[x] = darkCount / h;
             }
 
-            const rowDivMask = Array.from(darkRowRatio, r => r >= 0.72);
-            const colDivMask = Array.from(darkColRatio, r => r >= 0.72);
+            const hDividers = findRunsFromMask(Array.from(darkRowRatio, r => r >= 0.55), 1);
+            const vDividers = findRunsFromMask(Array.from(darkColRatio, r => r >= 0.55), 1);
 
-            const hDividers = findRunsFromMask(rowDivMask, 2);
-            const vDividers = findRunsFromMask(colDivMask, 2);
+            const yBands = buildBoxesFromDividers(hDividers, h, 18);
+            const xBands = vDividers.length ? buildBoxesFromDividers(vDividers, w, 30) : [[0, w]];
 
-            const yBands = buildBoxesFromDividers(hDividers, h, 24);
-            const xBands = vDividers.length ? buildBoxesFromDividers(vDividers, w, 40) : [[0, w]];
-
-            // Need at least 2 horizontal bands or 2x2 grid to treat as bordered cards
             if (yBands.length < 2 && xBands.length < 2) {
                 return [];
             }
 
-            const croppedCanvases = [];
+            const cardsTopToBottom = [];
             for (const [y0, y1] of yBands) {
                 for (const [x0, x1] of xBands) {
-                    const pad = 2;
-                    const cx0 = Math.max(0, x0 + pad);
-                    const cy0 = Math.max(0, y0 + pad);
-                    const cw = Math.max(1, (x1 - pad) - cx0);
-                    const ch = Math.max(1, (y1 - pad) - cy0);
-                    if (cw < 40 || ch < 24) continue;
+                    const cx0 = Math.max(0, x0 + 1);
+                    const cy0 = Math.max(0, y0 + 1);
+                    const cw = Math.max(1, (x1 - 1) - cx0);
+                    const ch = Math.max(1, (y1 - 1) - cy0);
+                    if (cw < 30 || ch < 18) continue;
 
-                    // Upscale slightly if small so OCR reads crisp text
-                    const scale = ch < 60 ? 2 : 1;
+                    const scale = ch < 65 ? 2 : 1;
                     const cardCanvas = document.createElement('canvas');
                     cardCanvas.width = cw * scale;
                     cardCanvas.height = ch * scale;
                     const cctx = cardCanvas.getContext('2d');
                     cctx.imageSmoothingEnabled = true;
                     cctx.drawImage(canvas, cx0, cy0, cw, ch, 0, 0, cardCanvas.width, cardCanvas.height);
-                    croppedCanvases.push(cardCanvas);
+                    cardsTopToBottom.push(cardCanvas);
                 }
             }
 
-            return croppedCanvases;
+            return cardsTopToBottom;
         }
 
-        function parseSingleBorderedCardData(data, sideMode) {
-            const rawLines = (data.text || '')
-                .split(/\r?\n/)
-                .map(l => l.trim())
-                .filter(Boolean);
-
-            if (!rawLines.length) return null;
-
+        function extractShirtNumberFromCard(data, lines) {
             const words = Array.isArray(data.words) ? data.words : [];
-            let shirtNum = '';
-
-            // Find 1-2 digit shirt number word
             const numWord = words.find(w => {
                 const t = (w.text || '').trim().replace(/^[#(\[{]+|[.,)\]}:]+$/g, '');
                 return /^[1-9][0-9]?$/.test(t);
             });
-
             if (numWord) {
-                shirtNum = numWord.text.trim().replace(/^[#(\[{]+|[.,)\]}:]+$/g, '');
-            } else {
-                // Check start or end of lines for a 1-2 digit number
-                for (const line of rawLines) {
-                    const mStart = line.match(/^\s*#?([1-9][0-9]?)\b/);
-                    const mEnd = line.match(/\b([1-9][0-9]?)\s*$/);
-                    if (mStart) {
-                        shirtNum = mStart[1];
-                        break;
-                    }
-                    if (sideMode === 'right' && mEnd) {
-                        shirtNum = mEnd[1];
-                        break;
-                    }
-                }
+                return numWord.text.trim().replace(/^[#(\[{]+|[.,)\]}:]+$/g, '');
             }
-
-            // Remove standalone shirt number from text lines
-            const cleanedLines = rawLines
-                .map(l => l.replace(new RegExp(`(?:^|\\s)#?${shirtNum}(?=\\s|$)`, 'g'), ' ').trim())
-                .filter(Boolean);
-
-            const topLineText = cleanedLines[0] || '';
-            const bottomLineText = cleanedLines.length > 1 ? cleanedLines.slice(1).join(' ') : '';
-
-            return {
-                shirtNum,
-                topLineText,
-                bottomLineText
-            };
+            for (const line of lines) {
+                const m = line.match(/\b([1-9][0-9]?)\b/);
+                if (m) return m[1];
+            }
+            return '';
         }
 
         function setPlayerRole(ref, roleTag) {
@@ -1258,7 +1219,7 @@
                 row.className = 'ambiguous-row';
 
                 const label = document.createElement('div');
-                label.innerHTML = `#${item.shirtNum || '?'} — <strong>"${item.topLineText}"</strong> ${item.roleTag ? `<span class="role-badge-pill">${item.roleTag}</span>` : ''}`;
+                label.innerHTML = `#${item.shirtNum || '?'} — <strong>"${item.matchedLine || item.cardText}"</strong> ${item.roleTag ? `<span class="role-badge-pill">${item.roleTag}</span>` : ''}`;
 
                 const sel = document.createElement('select');
                 sel.id = `ambig_sel_${idx}`;
@@ -1270,7 +1231,8 @@
                 item.candidates.forEach(cand => {
                     const opt = document.createElement('option');
                     opt.value = cand.ref;
-                    opt.textContent = `[${cand.ref}] ${cand.name} (${cand.cometName})`;
+                    // Display Line Up Name clearly
+                    opt.textContent = `[${cand.ref}] ${cand.name}`;
                     sel.appendChild(opt);
                 });
 
@@ -1310,7 +1272,6 @@
             const statusEl = document.getElementById('ocrStatusText');
             const reviewEl = document.getElementById('ocrReviewBox');
             const btn = document.getElementById('scanLineupBtn');
-            const sideMode = document.getElementById('cardSideMode') ? document.getElementById('cardSideMode').value : 'auto';
 
             if (!fileInput.files || !fileInput.files[0]) {
                 statusEl.textContent = 'Please choose a screenshot image first.';
@@ -1322,8 +1283,13 @@
                 return;
             }
 
+            if (!allPlayers.length) {
+                statusEl.textContent = 'Player List.csv is empty or not loaded.';
+                return;
+            }
+
             btn.disabled = true;
-            statusEl.textContent = 'Detecting black card borders & scanning...';
+            statusEl.textContent = 'Searching for black-bordered cards top to bottom...';
             playerRoleMarkers = {};
             pendingAmbiguousItems = [];
 
@@ -1334,78 +1300,92 @@
 
             try {
                 const img = await loadImageFromFile(fileInput.files[0]);
-                const borderedCards = segmentBorderedCardsFromImage(img);
-
-                const parsedCards = [];
-
-                if (borderedCards.length > 0) {
-                    for (let i = 0; i < borderedCards.length; i++) {
-                        statusEl.textContent = `Scanning bordered card ${i + 1} of ${borderedCards.length}...`;
-                        const { data } = await Tesseract.recognize(borderedCards[i], 'eng');
-                        const card = parseSingleBorderedCardData(data, sideMode);
-                        if (card && (card.topLineText || card.bottomLineText)) {
-                            parsedCards.push(card);
-                        }
-                    }
-                } else {
-                    // Fallback to full screenshot if black borders were not detected
-                    const { data } = await Tesseract.recognize(fileInput.files[0], 'eng');
-                    const lines = (data.text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-                    for (let i = 0; i < lines.length; i++) {
-                        const numMatch = lines[i].match(/\b([1-9][0-9]?)\b/);
-                        if (numMatch) {
-                            const shirtNum = numMatch[1];
-                            const topLineText = lines[i].replace(/\b[1-9][0-9]?\b/, '').trim() || (lines[i + 1] || '');
-                            const bottomLineText = lines[i + 1] || '';
-                            parsedCards.push({ shirtNum, topLineText, bottomLineText });
-                        }
-                    }
-                }
+                const borderedCards = segmentBlackBorderedCardsTopToBottom(img);
 
                 const logLines = [];
                 let autoMatchedCount = 0;
 
-                for (const card of parsedCards) {
-                    // Top line only for player name matching
-                    const resolution = resolvePlayersFromTopLine(card.topLineText);
+                if (borderedCards.length > 0) {
+                    for (let i = 0; i < borderedCards.length; i++) {
+                        statusEl.textContent = `Scanning card ${i + 1} of ${borderedCards.length} (top to bottom)...`;
+                        const { data } = await Tesseract.recognize(borderedCards[i], 'eng');
+                        const lines = (data.text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                        if (!lines.length) continue;
 
-                    // Bottom line only for GK/G or CP/C markers (nationality is ignored)
-                    const roleTag = extractRoleMarkersOnly(card.bottomLineText);
-                    const numLabel = card.shirtNum ? `#${card.shirtNum}` : '#?';
+                        const shirtNum = extractShirtNumberFromCard(data, lines);
+                        const fullCardText = lines.join(' | ');
 
-                    if (resolution.status === 'none') {
-                        logLines.push(`• ${numLabel} top: "${card.topLineText}" | bottom: "${card.bottomLineText}" (no match)`);
-                        continue;
+                        // 1. Search card area from top to bottom for a player name match
+                        const resolution = findPlayerInCardTopToBottom(lines);
+
+                        // 2. Search card area for goalkeeper/captain marker
+                        const roleTag = extractRoleMarkersOnly(fullCardText);
+
+                        if (resolution.status === 'none') {
+                            logLines.push(`• Card ${i + 1} (#${shirtNum || '?'}) "${fullCardText}" → no match`);
+                        } else if (resolution.status === 'single') {
+                            const player = resolution.candidates[0];
+                            assignPlayerToNextAvailableSlot(player.ref, shirtNum, roleTag);
+                            autoMatchedCount++;
+                            logLines.push(`✓ Card ${i + 1} (#${shirtNum || '?'}) → ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
+                        } else {
+                            pendingAmbiguousItems.push({
+                                shirtNum,
+                                cardText: fullCardText,
+                                matchedLine: resolution.matchedLine,
+                                roleTag,
+                                candidates: resolution.candidates
+                            });
+                            logLines.push(`? Card ${i + 1} (#${shirtNum || '?'}) "${resolution.matchedLine}" → ${resolution.candidates.length} possibilities${roleTag ? ` [${roleTag}]` : ''}`);
+                        }
+                    }
+                } else {
+                    // Fallback: scan whole image top-to-bottom line by line
+                    statusEl.textContent = 'No black card borders detected; scanning image lines top to bottom...';
+                    const { data } = await Tesseract.recognize(fileInput.files[0], 'eng');
+                    const lines = (data.text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+                    for (let i = 0; i < lines.length; i++) {
+                        const windowLines = [lines[i], lines[i + 1] || ''];
+                        const resolution = findPlayerInCardTopToBottom(windowLines);
+                        if (resolution.status === 'none') continue;
+
+                        const numMatch = (lines[i] + ' ' + (lines[i + 1] || '')).match(/\b([1-9][0-9]?)\b/);
+                        const shirtNum = numMatch ? numMatch[1] : '';
+                        const roleTag = extractRoleMarkersOnly(windowLines.join(' '));
+
+                        if (resolution.status === 'single') {
+                            const player = resolution.candidates[0];
+                            assignPlayerToNextAvailableSlot(player.ref, shirtNum, roleTag);
+                            autoMatchedCount++;
+                            logLines.push(`✓ Line ${i + 1} (#${shirtNum || '?'}) → ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
+                        } else {
+                            pendingAmbiguousItems.push({
+                                shirtNum,
+                                cardText: windowLines.join(' | '),
+                                matchedLine: resolution.matchedLine,
+                                roleTag,
+                                candidates: resolution.candidates
+                            });
+                            logLines.push(`? Line ${i + 1} (#${shirtNum || '?'}) "${resolution.matchedLine}" → ${resolution.candidates.length} possibilities${roleTag ? ` [${roleTag}]` : ''}`);
+                        }
                     }
 
-                    if (resolution.status === 'single') {
-                        const player = resolution.candidates[0];
-                        assignPlayerToNextAvailableSlot(player.ref, card.shirtNum, roleTag);
-                        autoMatchedCount++;
-                        logLines.push(`✓ ${numLabel} "${card.topLineText}" → [${player.ref}] ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
-                    } else {
-                        pendingAmbiguousItems.push({
-                            shirtNum: card.shirtNum,
-                            topLineText: card.topLineText,
-                            bottomLineText: card.bottomLineText,
-                            roleTag,
-                            candidates: resolution.candidates
-                        });
-                        logLines.push(`? ${numLabel} "${card.topLineText}" → ${resolution.candidates.length} possibilities${roleTag ? ` [${roleTag}]` : ''}`);
+                    if (!logLines.length && lines.length) {
+                        logLines.push('Raw OCR lines read:');
+                        lines.forEach(l => logLines.push(`  ${l}`));
                     }
                 }
 
-                reviewEl.value = logLines.length
-                    ? logLines.join('\n')
-                    : 'No player cards detected. Try cropping closer to the squad list.';
-                statusEl.textContent = `Scanned ${borderedCards.length || parsedCards.length} card(s): ${autoMatchedCount} matched, ${pendingAmbiguousItems.length} need confirmation.`;
+                reviewEl.value = logLines.length ? logLines.join('\n') : 'No text read from screenshot.';
+                statusEl.textContent = `Done: ${autoMatchedCount} matched, ${pendingAmbiguousItems.length} need choice.`;
 
                 populateAllDropdownOptions();
                 renderAmbiguousConfirmationPanel();
                 updateLineupPoster();
             } catch (err) {
                 console.error(err);
-                statusEl.textContent = 'OCR scan failed. Try cropping closely to the player cards.';
+                statusEl.textContent = 'OCR scan failed. Try a clearer or cropped screenshot.';
             } finally {
                 btn.disabled = false;
             }
