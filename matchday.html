@@ -689,7 +689,7 @@
                 </div>
                 <input type="file" id="lineupScreenshotInput" accept="image/*">
                 <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Selected Side & Fill Squad</button>
-                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Reads player names and shirt numbers from the chosen side. Select Goalkeeper and Captain manually below.</div>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Reads player names and shirt numbers above "Team officials", splitting Starting XI and Substitutes at "Substitutes".</div>
                 <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
                 <textarea id="ocrReviewBox" placeholder="Detected rows & matches will appear here..." style="min-height:125px; font-size:11px;"></textarea>
             </div>
@@ -1504,6 +1504,69 @@
             return centers;
         }
 
+        async function ocrLeftSideHeaders(natCtx) {
+            if (!natCtx || typeof Tesseract === 'undefined') {
+                return { subsY: null, officialsY: null };
+            }
+            const x0 = Math.round(natCtx.w * 0.01);
+            const x1 = Math.round(natCtx.w * 0.50);
+            const w = Math.max(1, x1 - x0);
+            const h = natCtx.h;
+
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(natCtx.ctx.canvas, x0, 0, w, h, 0, 0, w, h);
+
+            const { data } = await Tesseract.recognize(c, 'eng');
+            let subsY = null;
+            let officialsY = null;
+
+            const words = Array.isArray(data?.words) ? data.words : [];
+            for (const word of words) {
+                const raw = (word.text || '').toLowerCase().replace(/[^a-z]/g, '');
+                if (!raw) continue;
+                const yMid = word.bbox ? Math.round((word.bbox.y0 + word.bbox.y1) / 2) : null;
+                if (yMid == null) continue;
+
+                if (raw.startsWith('substitut') && (subsY === null || yMid < subsY)) {
+                    subsY = yMid;
+                }
+                if ((raw.startsWith('official') || raw === 'team') && (officialsY === null || yMid < officialsY)) {
+                    // Confirm "Team officials" via nearby words or exact match
+                    if (raw.startsWith('official')) {
+                        officialsY = yMid;
+                    } else if (raw === 'team') {
+                        const nearOfficial = words.some(w2 => {
+                            const t2 = (w2.text || '').toLowerCase().replace(/[^a-z]/g, '');
+                            const y2 = w2.bbox ? (w2.bbox.y0 + w2.bbox.y1) / 2 : 999999;
+                            return t2.startsWith('official') && Math.abs(y2 - yMid) < Math.max(40, h * 0.03);
+                        });
+                        if (nearOfficial && (officialsY === null || yMid < officialsY)) {
+                            officialsY = yMid;
+                        }
+                    }
+                }
+            }
+
+            if ((subsY === null || officialsY === null) && data?.text) {
+                const lines = data.text.split(/\r?\n/);
+                for (let i = 0; i < lines.length; i++) {
+                    const norm = lines[i].toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+                    const approxY = Math.round(((i + 0.5) / Math.max(1, lines.length)) * h);
+                    if (subsY === null && /\bsubstitutes?\b/.test(norm)) {
+                        subsY = approxY;
+                    }
+                    if (officialsY === null && /\bteam\s+officials?\b/.test(norm)) {
+                        officialsY = approxY;
+                    }
+                }
+            }
+
+            return { subsY, officialsY };
+        }
+
         async function ocrWhiteNameBandAtY(natCtx, badgeY, side) {
             const geo = getSideGeometry(natCtx, side);
             const fullBandH = Math.max(76, Math.round(natCtx.h * 0.052));
@@ -1748,15 +1811,35 @@
             return roles.join('/');
         }
 
-        function assignPlayerToNextAvailableSlot(playerRef, shirtNum) {
+        function assignPlayerToSlot(playerRef, shirtNum, bucket = 'any') {
             if (!playerRef) return false;
-            const pickers = Array.from(document.querySelectorAll('.squad-picker'));
+            const subCount = parseInt(document.getElementById('subCountSelector').value, 10) || 0;
 
-            const emptyPicker = pickers.find(p => p.value === '');
-            if (!emptyPicker) return false;
+            const startPickers = [];
+            for (let i = 1; i <= 11; i++) {
+                const el = document.getElementById(`start_sel_${i}`);
+                if (el) startPickers.push(el);
+            }
 
-            emptyPicker.value = playerRef;
-            const parts = emptyPicker.id.split('_');
+            const subPickers = [];
+            for (let i = 1; i <= subCount; i++) {
+                const el = document.getElementById(`sub_sel_${i}`);
+                if (el) subPickers.push(el);
+            }
+
+            let targetPicker = null;
+            if (bucket === 'starter') {
+                targetPicker = startPickers.find(p => p.value === '');
+            } else if (bucket === 'sub') {
+                targetPicker = subPickers.find(p => p.value === '');
+            } else {
+                targetPicker = startPickers.find(p => p.value === '') || subPickers.find(p => p.value === '');
+            }
+
+            if (!targetPicker) return false;
+
+            targetPicker.value = playerRef;
+            const parts = targetPicker.id.split('_');
             const numInp = document.getElementById(`${parts[0]}_num_${parts[2]}`);
             if (numInp && shirtNum) {
                 numInp.value = shirtNum;
@@ -1784,7 +1867,8 @@
                 row.className = 'ambiguous-row';
 
                 const label = document.createElement('div');
-                label.innerHTML = `#${item.shirtNum || '?'} — <strong>"${item.matchedLine || item.cardText}"</strong>`;
+                const bucketTag = item.bucket === 'sub' ? ' [SUB]' : ' [XI]';
+                label.innerHTML = `#${item.shirtNum || '?'}${bucketTag} — <strong>"${item.matchedLine || item.cardText}"</strong>`;
 
                 const sel = document.createElement('select');
                 sel.id = `ambig_sel_${idx}`;
@@ -1819,7 +1903,7 @@
                 const sel = document.getElementById(`ambig_sel_${idx}`);
                 const chosenRef = sel ? sel.value : '';
                 if (chosenRef) {
-                    assignPlayerToNextAvailableSlot(chosenRef, item.shirtNum);
+                    assignPlayerToSlot(chosenRef, item.shirtNum, item.bucket || 'any');
                 } else {
                     remaining.push(item);
                 }
@@ -1859,7 +1943,7 @@
             }
 
             btn.disabled = true;
-            statusEl.textContent = `Scanning ${sideLabel} side only...`;
+            statusEl.textContent = `Scanning left-side headers & ${sideLabel} squad...`;
             pendingAmbiguousItems = [];
 
             document.querySelectorAll('.squad-picker').forEach(sel => {
@@ -1869,54 +1953,85 @@
             try {
                 const img = await loadImageFromFile(fileInput.files[0]);
                 const natCtx = getNaturalImageContext(img);
+                const { subsY, officialsY } = await ocrLeftSideHeaders(natCtx);
                 const badgeCentersY = findBadgeCircleCentersY(natCtx, side);
 
+                // Count how many badge rows sit below the left-side "Substitutes" header (and above "Team officials")
+                let detectedSubsCount = 0;
+                for (const bY of badgeCentersY) {
+                    if (officialsY !== null && bY >= officialsY - 8) break;
+                    if (subsY !== null && bY >= subsY - 8) {
+                        detectedSubsCount++;
+                    }
+                }
+                if (subsY !== null && detectedSubsCount > 0) {
+                    const subCountSel = document.getElementById('subCountSelector');
+                    const clampedSubs = Math.min(5, detectedSubsCount);
+                    if (parseInt(subCountSel.value, 10) < clampedSubs) {
+                        subCountSel.value = String(clampedSubs);
+                        adjustSubDropdownCount();
+                    }
+                }
+
                 const logLines = [];
+                if (subsY !== null) logLines.push(`[Left Header] "Substitutes" detected around y=${subsY}`);
+                if (officialsY !== null) logLines.push(`[Left Header] "Team officials" detected around y=${officialsY} — ignoring below`);
+
                 const seenRefs = new Set();
                 let autoMatchedCount = 0;
 
                 for (let r = 0; r < badgeCentersY.length; r++) {
                     const badgeY = badgeCentersY[r];
+                    if (officialsY !== null && badgeY >= officialsY - 8) {
+                        logLines.push(`• Stopped at y=${badgeY} ("Team officials" cutoff)`);
+                        break;
+                    }
+
+                    const isSubRow = (subsY !== null && badgeY >= subsY - 8);
+                    const bucket = isSubRow ? 'sub' : 'starter';
+                    const bucketTag = isSubRow ? 'SUB' : 'XI';
+
                     const shirtNum = await ocrBadgeNumberAtNatY(natCtx, badgeY, side);
                     const nameRes = await ocrWhiteNameBandAtY(natCtx, badgeY, side);
 
                     if (!nameRes.hasWhite || !nameRes.text) {
-                        logLines.push(`• Badge #${shirtNum || '?'}: (no white name text)`);
+                        logLines.push(`• [${bucketTag}] Badge #${shirtNum || '?'}: (no white name text)`);
                         continue;
                     }
 
                     const bandLines = nameRes.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-                    if (bandLines.some(l => /^\s*coach\b/i.test(l))) {
-                        logLines.push(`• Badge #${shirtNum || '?'}: "${bandLines.join(' ')}" (Coach skipped)`);
+                    if (bandLines.some(l => /^\s*coach\b/i.test(l) || /\bteam\s+officials?\b/i.test(l))) {
+                        logLines.push(`• [${bucketTag}] Badge #${shirtNum || '?'}: "${bandLines.join(' ')}" (Official/Coach skipped)`);
                         continue;
                     }
 
                     const resolution = findPlayerInCardLines(bandLines);
                     if (resolution.status === 'none') {
-                        logLines.push(`• Badge #${shirtNum || '?'}: "${bandLines.join(' ')}" → no match`);
+                        logLines.push(`• [${bucketTag}] Badge #${shirtNum || '?'}: "${bandLines.join(' ')}" → no match`);
                         continue;
                     }
 
                     if (resolution.status === 'single') {
                         const player = resolution.candidates[0];
                         if (seenRefs.has(player.ref)) {
-                            logLines.push(`• Badge #${shirtNum || '?'}: "${resolution.matchedLine}" → ${player.name} (already matched, skipped duplicate)`);
+                            logLines.push(`• [${bucketTag}] Badge #${shirtNum || '?'}: "${resolution.matchedLine}" → ${player.name} (already matched, skipped duplicate)`);
                             continue;
                         }
                         seenRefs.add(player.ref);
 
-                        if (assignPlayerToNextAvailableSlot(player.ref, shirtNum)) {
+                        if (assignPlayerToSlot(player.ref, shirtNum, bucket)) {
                             autoMatchedCount++;
-                            logLines.push(`✓ Badge #${shirtNum || '?'} "${resolution.matchedLine}" → ${player.name}`);
+                            logLines.push(`✓ [${bucketTag}] Badge #${shirtNum || '?'} "${resolution.matchedLine}" → ${player.name}`);
                         }
                     } else {
                         pendingAmbiguousItems.push({
                             shirtNum,
+                            bucket,
                             cardText: bandLines.join(' '),
                             matchedLine: resolution.matchedLine,
                             candidates: resolution.candidates
                         });
-                        logLines.push(`? Badge #${shirtNum || '?'} "${resolution.matchedLine}" → ${resolution.candidates.length} matches`);
+                        logLines.push(`? [${bucketTag}] Badge #${shirtNum || '?'} "${resolution.matchedLine}" → ${resolution.candidates.length} matches`);
                     }
                 }
 
