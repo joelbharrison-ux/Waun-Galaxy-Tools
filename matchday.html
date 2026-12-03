@@ -227,7 +227,7 @@
 
         .canvas-header {
             background: linear-gradient(180deg, #0d2b11 0%, transparent 100%);
-            padding: 20px;
+            padding: 16px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -235,7 +235,7 @@
             z-index: 10;
         }
         .canvas-header img.prominent-logo { 
-            height: 65px; 
+            height: 58px; 
             width: auto;
             object-fit: contain; 
             filter: drop-shadow(0px 2px 8px rgba(0,0,0,0.7));
@@ -245,14 +245,13 @@
         .canvas-header h3 { margin: 0; font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.2; }
 
         .canvas-body { 
-            padding: 0 20px; 
+            padding: 4px 18px; 
             flex: 1; 
-            display: grid; 
-            grid-template-columns: 1.4fr 0.6fr; 
-            align-items: center; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
             position: relative;
             z-index: 10; 
-            gap: 10px;
             overflow: hidden;
         }
 
@@ -261,22 +260,32 @@
             z-index: 15;
         }
         
-        .lineup-single-column {
+        .lineup-full-width {
             display: flex;
             flex-direction: column;
             width: 100%;
             height: 100%;
-            justify-content: center;
+            justify-content: space-between;
+        }
+
+        .lineup-grid-two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 14px;
+            row-gap: 2px;
+            align-content: space-between;
+            flex: 1;
         }
 
         .player-row-item {
             font-weight: 700;
             text-transform: uppercase;
-            line-height: 1.05;
+            line-height: 1.12;
             color: var(--player-color-pick);
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
         }
-        .starter-item { font-size: 10px; font-weight: 900; }
-        .sub-item { font-size: 8px; font-weight: 700; opacity: 0.85; }
+        .starter-item { font-size: 13px; font-weight: 900; }
+        .sub-item { font-size: 10.5px; font-weight: 700; opacity: 0.95; }
 
         .player-role-tag {
             color: var(--accent-green);
@@ -286,25 +295,27 @@
 
         .player-sponsor-inline {
             display: block; 
-            font-size: 7px;
+            font-size: 8.5px;
             color: var(--sponsor-color-pick);
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.2px;
+            line-height: 1.05;
         }
-        .sub-item .player-sponsor-inline { font-size: 6.5px; }
+        .sub-item .player-sponsor-inline { font-size: 7.5px; }
         
         .subs-section-block {
-            margin-top: 4px;
-            border-top: 1px dashed #3a4149;
-            padding-top: 3px;
+            margin-top: 6px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.25);
+            padding-top: 4px;
         }
         .subs-header-text {
             color: var(--accent-green);
-            font-size: 8px;
+            font-size: 10.5px;
             letter-spacing: 0.5px;
             font-weight: 900;
-            margin-bottom: 1px;
+            margin-bottom: 2px;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
         }
 
         .canvas-footer {
@@ -318,14 +329,14 @@
             z-index: 10;
         }
         .canvas-footer-meta {
-            font-size: 7.5px;
+            font-size: 8px;
             font-weight: 700;
             color: #d1d5db;
             text-transform: uppercase;
             text-align: left;
-            max-width: 60%;
+            max-width: 65%;
             white-space: pre-line;
-            line-height: 1.2;
+            line-height: 1.25;
         }
 
         /* ~2.5x Enlarged Sponsorship Banner for Live Match Alerts */
@@ -398,11 +409,12 @@
             position: absolute;
             top: 0;
             right: 0;
-            width: 75%;
+            width: 100%;
             height: 100%;
             z-index: 1;
             overflow: hidden;
             pointer-events: none;
+            opacity: 0.35;
         }
         
         .poster-embedded-photo {
@@ -419,7 +431,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: linear-gradient(90deg, var(--canvas-bg) 0%, rgba(8,9,10,0.7) 35%, transparent 100%);
+            background: linear-gradient(180deg, rgba(8,9,10,0.65) 0%, rgba(8,9,10,0.82) 100%);
             z-index: 2;
         }
 
@@ -511,9 +523,9 @@
             <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
                 <input type="file" id="lineupScreenshotInput" accept="image/*">
                 <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Screenshot & Fill Squad</button>
-                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Supports initials, Surname First, partial names, and GK/G or CP/C markers.</div>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Requires a player number; checks left/right & adjacent lines for names and GK/G or CP/C markers.</div>
                 <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
-                <textarea id="ocrReviewBox" placeholder="Detected lines & matches will appear here..." style="min-height:70px; font-size:11px;"></textarea>
+                <textarea id="ocrReviewBox" placeholder="Detected numbered entries & matches will appear here..." style="min-height:70px; font-size:11px;"></textarea>
             </div>
             
             <h2>Starting XI</h2>
@@ -592,14 +604,13 @@
                             </div>
                             
                             <div class="canvas-body">
-                                <div class="lineup-single-column" id="lineupColumnContainer">
-                                    <div id="startingXiColumn" style="display:flex; flex-direction:column; justify-content:space-between; flex:1;"></div>
+                                <div class="lineup-full-width" id="lineupColumnContainer">
+                                    <div id="startingXiColumn" class="lineup-grid-two-col"></div>
                                     <div class="subs-section-block" id="subsSectionBlock">
                                         <div class="subs-header-text">SUBSTITUTES</div>
-                                        <div id="subsColumn" style="display:flex; flex-direction:column; justify-content:flex-start; gap:1px;"></div>
+                                        <div id="subsColumn" class="lineup-grid-two-col" style="flex:0;"></div>
                                     </div>
                                 </div>
-                                <div></div>
                             </div>
 
                             <div class="canvas-footer">
@@ -955,17 +966,15 @@
             return bestScore;
         }
 
-        function resolvePlayersFromOcrLine(cleanedLine) {
-            const rawParts = cleanedLine.split(',');
-            let queryTokens = normalizeNameTokens(cleanedLine.replace(/^\d+[\s.)-]*/, ''));
+        function resolvePlayersFromText(rawText) {
+            const rawParts = (rawText || '').split(',');
+            let queryTokens = normalizeNameTokens((rawText || '').replace(/\b[1-9][0-9]?\b/g, ' '));
 
-            // Filter out common noise words
             const noise = new Set(['sub', 'subs', 'substitute', 'gk', 'cp', 'captain', 'goalkeeper']);
             queryTokens = queryTokens.filter(t => !noise.has(t));
 
             if (queryTokens.length === 0) return { status: 'none', candidates: [] };
 
-            // If comma-separated "Surname, First", boost exact reversed match
             let candidates = [];
             for (const p of allPlayers) {
                 let s = scorePlayerAgainstQuery(p, queryTokens);
@@ -994,6 +1003,91 @@
             };
         }
 
+        function extractNumberedEntriesFromOcrData(data) {
+            const words = Array.isArray(data.words) ? data.words : [];
+            const lines = Array.isArray(data.lines) ? data.lines : [];
+
+            // Fallback if word boxes aren't present: only keep lines that explicitly have a shirt/squad number
+            if (!words.length) {
+                const fallbackEntries = [];
+                (data.text || '').split(/\r?\n/).forEach(line => {
+                    const trimmed = line.trim();
+                    const numMatch = trimmed.match(/^\s*([1-9][0-9]?)\b/);
+                    if (!numMatch) return;
+                    const { roleTag, cleanedLine } = extractRoleMarkersAndCleanLine(trimmed.replace(/^\s*[1-9][0-9]?\b/, ''));
+                    fallbackEntries.push({
+                        shirtNum: numMatch[1],
+                        rowText: cleanedLine,
+                        adjacentTexts: [],
+                        roleTag
+                    });
+                });
+                return fallbackEntries;
+            }
+
+            // Identify word boxes representing player numbers (1-99)
+            const numberWords = words.filter(w => {
+                const t = (w.text || '').trim().replace(/[.)\]}]+$/, '');
+                return /^[1-9][0-9]?$/.test(t) && w.bbox;
+            });
+
+            // Sort top-to-bottom, then left-to-right
+            numberWords.sort((a, b) => {
+                const ay = (a.bbox.y0 + a.bbox.y1) / 2;
+                const by = (b.bbox.y0 + b.bbox.y1) / 2;
+                const ah = Math.max(10, a.bbox.y1 - a.bbox.y0);
+                if (Math.abs(ay - by) < ah * 0.6) {
+                    return a.bbox.x0 - b.bbox.x0;
+                }
+                return ay - by;
+            });
+
+            const entries = [];
+            const usedNumberKeys = new Set();
+
+            numberWords.forEach((nw, idx) => {
+                const shirtNum = nw.text.trim().replace(/[.)\]}]+$/, '');
+                const cy = (nw.bbox.y0 + nw.bbox.y1) / 2;
+                const h = Math.max(12, nw.bbox.y1 - nw.bbox.y0);
+                const key = `${shirtNum}_${Math.round(cy / 8)}_${Math.round(nw.bbox.x0 / 8)}`;
+                if (usedNumberKeys.has(key)) return;
+                usedNumberKeys.add(key);
+
+                const nextNumY = (idx + 1 < numberWords.length)
+                    ? (numberWords[idx + 1].bbox.y0 + numberWords[idx + 1].bbox.y1) / 2
+                    : Infinity;
+
+                // Words on the same horizontal row (left or right of the number)
+                const sameRowWords = words.filter(w => {
+                    if (!w.bbox || w === nw || !(w.text || '').trim()) return false;
+                    const wcy = (w.bbox.y0 + w.bbox.y1) / 2;
+                    return Math.abs(wcy - cy) <= h * 0.75;
+                }).sort((a, b) => a.bbox.x0 - b.bbox.x0);
+
+                const rowText = sameRowWords.map(w => w.text.trim()).join(' ').trim();
+
+                // Adjacent lines vertically close to this number (before next player's number)
+                const adjacentLines = lines
+                    .filter(l => {
+                        if (!l.bbox || !(l.text || '').trim()) return false;
+                        const lcy = (l.bbox.y0 + l.bbox.y1) / 2;
+                        const distY = Math.abs(lcy - cy);
+                        const isSameRow = distY <= h * 0.75;
+                        const isBeforeNextNumber = lcy < nextNumY - h * 0.4;
+                        return !isSameRow && distY <= h * 2.4 && isBeforeNextNumber;
+                    })
+                    .map(l => l.text.trim());
+
+                entries.push({
+                    shirtNum,
+                    rowText,
+                    adjacentTexts: adjacentLines
+                });
+            });
+
+            return entries;
+        }
+
         function setPlayerRole(ref, roleTag) {
             if (!ref || !roleTag) return;
             const existing = playerRoleMarkers[ref] || '';
@@ -1019,12 +1113,14 @@
         }
 
         function assignPlayerToNextAvailableSlot(playerRef, shirtNum, roleTag) {
-            if (!playerRef) return false;
+            if (!playerRef || !shirtNum) return false;
             const pickers = Array.from(document.querySelectorAll('.squad-picker'));
 
-            // Already assigned? Just attach role tag if present
             const existingPicker = pickers.find(p => p.value === playerRef);
             if (existingPicker) {
+                const parts = existingPicker.id.split('_');
+                const numInp = document.getElementById(`${parts[0]}_num_${parts[2]}`);
+                if (numInp && shirtNum) numInp.value = shirtNum;
                 if (roleTag) {
                     setPlayerRole(playerRef, roleTag);
                     renderRoleBadgeOnSelector(existingPicker, playerRoleMarkers[playerRef]);
@@ -1036,11 +1132,10 @@
             if (!emptyPicker) return false;
 
             emptyPicker.value = playerRef;
-            if (shirtNum) {
-                const parts = emptyPicker.id.split('_');
-                const numInp = document.getElementById(`${parts[0]}_num_${parts[2]}`);
-                if (numInp) numInp.value = shirtNum;
-            }
+            const parts = emptyPicker.id.split('_');
+            const numInp = document.getElementById(`${parts[0]}_num_${parts[2]}`);
+            if (numInp && shirtNum) numInp.value = shirtNum;
+
             if (roleTag) {
                 setPlayerRole(playerRef, roleTag);
                 renderRoleBadgeOnSelector(emptyPicker, playerRoleMarkers[playerRef]);
@@ -1068,7 +1163,7 @@
                 row.className = 'ambiguous-row';
 
                 const label = document.createElement('div');
-                label.innerHTML = `Line: <strong>"${item.rawLine}"</strong> ${item.roleTag ? `<span class="role-badge-pill">${item.roleTag}</span>` : ''}`;
+                label.innerHTML = `#${item.shirtNum} — <strong>"${item.sourceText}"</strong> ${item.roleTag ? `<span class="role-badge-pill">${item.roleTag}</span>` : ''}`;
 
                 const sel = document.createElement('select');
                 sel.id = `ambig_sel_${idx}`;
@@ -1132,7 +1227,7 @@
             }
 
             btn.disabled = true;
-            statusEl.textContent = 'Scanning screenshot text...';
+            statusEl.textContent = 'Scanning screenshot text & positions...';
             playerRoleMarkers = {};
             pendingAmbiguousItems = [];
 
@@ -1143,37 +1238,68 @@
 
             try {
                 const { data } = await Tesseract.recognize(fileInput.files[0], 'eng');
-                const lines = (data.text || '')
-                    .split(/\r?\n/)
-                    .map(l => l.trim())
-                    .filter(Boolean);
+                const entries = extractNumberedEntriesFromOcrData(data);
 
                 const logLines = [];
                 let autoMatchedCount = 0;
 
-                for (const line of lines) {
-                    const { roleTag, cleanedLine } = extractRoleMarkersAndCleanLine(line);
-                    const numMatch = cleanedLine.match(/^\s*([1-9][0-9]?)\b/);
-                    const shirtNum = numMatch ? numMatch[1] : null;
+                for (const entry of entries) {
+                    if (!entry.shirtNum) continue;
 
-                    const resolution = resolvePlayersFromOcrLine(cleanedLine);
+                    let combinedRole = '';
+                    const addRole = (r) => {
+                        if (!r) return;
+                        const set = new Set(combinedRole.split('/').filter(Boolean));
+                        r.split('/').filter(Boolean).forEach(x => set.add(x));
+                        combinedRole = Array.from(set).join('/');
+                    };
 
-                    if (resolution.status === 'single') {
-                        const player = resolution.candidates[0];
-                        assignPlayerToNextAvailableSlot(player.ref, shirtNum, roleTag);
+                    // Test same-row text first, then adjacent lines around the number
+                    const candidatesToTest = [
+                        { text: entry.rowText, isAdjacent: false },
+                        ...entry.adjacentTexts.map(t => ({ text: t, isAdjacent: true }))
+                    ];
+
+                    let winningMatch = null;
+
+                    for (const item of candidatesToTest) {
+                        const { roleTag, cleanedLine } = extractRoleMarkersAndCleanLine(item.text);
+                        const resolution = resolvePlayersFromText(cleanedLine);
+
+                        if (resolution.status === 'single' || resolution.status === 'ambiguous') {
+                            // First name match wins; non-matching lines are disregarded unless they carry GK/C
+                            if (!winningMatch) {
+                                winningMatch = {
+                                    status: resolution.status,
+                                    candidates: resolution.candidates,
+                                    sourceText: item.text
+                                };
+                            }
+                            addRole(roleTag);
+                        } else if (roleTag) {
+                            // Adjacent line is not a player name, but carries GK/G or CP/C marker
+                            addRole(roleTag);
+                        }
+                    }
+
+                    if (!winningMatch) {
+                        logLines.push(`• #${entry.shirtNum}: no player name match (disregarded)`);
+                        continue;
+                    }
+
+                    if (winningMatch.status === 'single') {
+                        const player = winningMatch.candidates[0];
+                        assignPlayerToNextAvailableSlot(player.ref, entry.shirtNum, combinedRole);
                         autoMatchedCount++;
-                        logLines.push(`✓ "${line}" → [${player.ref}] ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
-                    } else if (resolution.status === 'ambiguous') {
-                        pendingAmbiguousItems.push({
-                            rawLine: line,
-                            cleanedLine,
-                            shirtNum,
-                            roleTag,
-                            candidates: resolution.candidates
-                        });
-                        logLines.push(`? "${line}" → ${resolution.candidates.length} possibilities (confirm below)${roleTag ? ` [${roleTag}]` : ''}`);
+                        logLines.push(`✓ #${entry.shirtNum} "${winningMatch.sourceText}" → [${player.ref}] ${player.name}${combinedRole ? ` [${combinedRole}]` : ''}`);
                     } else {
-                        logLines.push(`• "${line}" (no match)`);
+                        pendingAmbiguousItems.push({
+                            shirtNum: entry.shirtNum,
+                            sourceText: winningMatch.sourceText,
+                            roleTag: combinedRole,
+                            candidates: winningMatch.candidates
+                        });
+                        logLines.push(`? #${entry.shirtNum} "${winningMatch.sourceText}" → ${winningMatch.candidates.length} possibilities${combinedRole ? ` [${combinedRole}]` : ''}`);
                     }
                 }
 
@@ -1182,10 +1308,10 @@
                 updateLineupPoster();
 
                 reviewEl.value = logLines.join('\n');
-                statusEl.textContent = `Auto-filled ${autoMatchedCount} player(s), ${pendingAmbiguousItems.length} need confirmation.`;
+                statusEl.textContent = `Matched ${autoMatchedCount} numbered player(s), ${pendingAmbiguousItems.length} need confirmation.`;
             } catch (err) {
                 console.error(err);
-                statusEl.textContent = 'OCR scan failed. Try cropping closely to the player names.';
+                statusEl.textContent = 'OCR scan failed. Try cropping closely to the squad list.';
             } finally {
                 btn.disabled = false;
             }
@@ -1351,7 +1477,7 @@
                 
                 if (player) {
                     const roleTag = playerRoleMarkers[player.ref] ? ` <span class="player-role-tag">[${playerRoleMarkers[player.ref]}]</span>` : '';
-                    const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Player Sponsor: ${player.sponsor}` : 'Sponsorship Available';
+                    const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : 'Sponsorship Available';
                     row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
                 } else {
                     row.innerHTML = `${num}. Empty Slot`;
@@ -1390,14 +1516,14 @@
             
             if (subCount >= 4) {
                 stylePatch.innerHTML = `
-                    .starter-item.scaled-compact { font-size: 8.5px !important; margin-bottom: 0px; }
-                    .sub-item.scaled-mini { font-size: 7.2px !important; line-height: 1.0; }
-                    .sub-item.scaled-mini .player-sponsor-inline { font-size: 5.8px !important; }
+                    .starter-item.scaled-compact { font-size: 11.5px !important; }
+                    .sub-item.scaled-mini { font-size: 9.2px !important; line-height: 1.05; }
+                    .sub-item.scaled-mini .player-sponsor-inline { font-size: 7px !important; }
                 `;
             } else {
                 stylePatch.innerHTML = `
-                    .starter-item { font-size: 9.8px; margin-bottom: 1px; }
-                    .sub-item { font-size: 8.2px; }
+                    .starter-item { font-size: 13px; }
+                    .sub-item { font-size: 10.5px; }
                 `;
             }
 
@@ -1444,7 +1570,7 @@
                 img.style.transform = `scale(${zoom}) translate(${hori}px, ${vert}px)`;
             }
             if(mask) {
-                mask.style.background = `linear-gradient(90deg, var(--canvas-bg) 0%, rgba(8,9,10,0.75) ${fade}%, transparent 100%)`;
+                mask.style.background = `linear-gradient(180deg, rgba(8,9,10,0.6) 0%, rgba(8,9,10,0.85) ${Math.max(0, Math.min(100, Number(fade)))}%)`;
             }
         }
 
@@ -1629,4 +1755,3 @@
     </script>
 </body>
 </html>
-```[cite: 2]
