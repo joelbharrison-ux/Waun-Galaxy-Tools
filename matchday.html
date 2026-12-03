@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Waunarlwydd Galaxy - Match Day Engine</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap');
 
@@ -60,6 +61,7 @@
         }
         .btn-secondary { background-color: #3a4149; color: white; }
         .btn:hover { opacity: 0.9; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
         .workspace {
             display: grid;
@@ -467,6 +469,14 @@
                     <textarea id="metaInfoInput" placeholder="e.g. The Recreation Ground&#10;Kick Off: 2:30 PM&#10;League Cup Group Stage" oninput="updateLineupPoster()"></textarea>
                 </div>
             </div>
+
+            <h2>Auto-Fill From Screenshot (OCR)</h2>
+            <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
+                <input type="file" id="lineupScreenshotInput" accept="image/*">
+                <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Screenshot & Fill Squad</button>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Upload a team sheet image to match COMET names to Line Up names.</div>
+                <textarea id="ocrReviewBox" placeholder="Detected lines & matches will appear here..." style="min-height:70px; font-size:11px;"></textarea>
+            </div>
             
             <h2>Starting XI</h2>
             <div class="lineup-selectors" id="startingSelectorsContainer"></div>
@@ -786,21 +796,148 @@
             const headers = lines[0].split(separator).map(h => h.trim().toLowerCase().replace(/[^a-z0-9 ]/g, ''));
             
             let refIndex = headers.indexOf('ref');
+            if (refIndex === -1) refIndex = headers.indexOf('id');
+            let cometIndex = headers.indexOf('comet name');
             let nameIndex = headers.indexOf('line up name');
             let sponsorIndex = headers.indexOf('sponsor');
 
             if (refIndex === -1) refIndex = 0;
-            if (nameIndex === -1) nameIndex = 1;
+            if (cometIndex === -1) cometIndex = 1;
+            if (nameIndex === -1) nameIndex = (cometIndex === 1) ? 2 : 1;
 
+            allPlayers = [];
             for (let i = 1; i < lines.length; i++) {
                 const cols = lines[i].split(separator);
                 if (cols.length > Math.max(refIndex, nameIndex)) {
+                    const cometVal = (cometIndex !== -1 && cols[cometIndex]) ? cols[cometIndex].trim() : '';
+                    const lineupVal = cols[nameIndex] ? cols[nameIndex].trim() : cometVal;
                     allPlayers.push({
                         ref: cols[refIndex] ? cols[refIndex].trim() : '',
-                        name: cols[nameIndex] ? cols[nameIndex].trim() : '',
+                        cometName: cometVal,
+                        name: lineupVal,
                         sponsor: (sponsorIndex !== -1 && cols[sponsorIndex]) ? cols[sponsorIndex].trim() : ''
                     });
                 }
+            }
+        }
+
+        function normalizePlayerText(str) {
+            return (str || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9\s-]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function findPlayerFromOcrLine(rawLine) {
+            const clean = normalizePlayerText(rawLine);
+            if (!clean) return null;
+
+            // 1. Direct match on COMET Name or Line Up Name
+            for (const p of allPlayers) {
+                const cometNorm = normalizePlayerText(p.cometName);
+                const lineupNorm = normalizePlayerText(p.name);
+                if ((cometNorm && clean.includes(cometNorm)) || (lineupNorm && clean.includes(lineupNorm))) {
+                    return p;
+                }
+            }
+
+            // 2. Token match fallback for minor OCR character slips
+            const tokens = clean.split(' ').filter(t => t.length > 1);
+            let bestPlayer = null;
+            let bestScore = 0;
+
+            for (const p of allPlayers) {
+                const targetTokens = normalizePlayerText(p.cometName || p.name).split(' ').filter(t => t.length > 1);
+                if (targetTokens.length < 2) continue;
+                const matchedCount = targetTokens.filter(tt => tokens.includes(tt)).length;
+                const score = matchedCount / targetTokens.length;
+                if (matchedCount >= 2 && score > bestScore) {
+                    bestScore = score;
+                    bestPlayer = p;
+                }
+            }
+
+            return bestScore >= 0.66 ? bestPlayer : null;
+        }
+
+        async function scanLineupScreenshot() {
+            const fileInput = document.getElementById('lineupScreenshotInput');
+            const statusEl = document.getElementById('ocrStatusText');
+            const reviewEl = document.getElementById('ocrReviewBox');
+            const btn = document.getElementById('scanLineupBtn');
+
+            if (!fileInput.files || !fileInput.files[0]) {
+                statusEl.textContent = 'Please choose a screenshot image first.';
+                return;
+            }
+
+            if (typeof Tesseract === 'undefined') {
+                statusEl.textContent = 'OCR library not loaded. Check internet access to Tesseract CDN.';
+                return;
+            }
+
+            btn.disabled = true;
+            statusEl.textContent = 'Scanning screenshot text...';
+
+            try {
+                const { data } = await Tesseract.recognize(fileInput.files[0], 'eng');
+                const lines = (data.text || '')
+                    .split(/\r?\n/)
+                    .map(l => l.trim())
+                    .filter(Boolean);
+
+                const matchedPlayers = [];
+                const seenRefs = new Set();
+                const logLines = [];
+
+                for (const line of lines) {
+                    const player = findPlayerFromOcrLine(line);
+                    if (player && !seenRefs.has(player.ref)) {
+                        seenRefs.add(player.ref);
+                        const numMatch = line.match(/\b([1-9][0-9]?)\b/);
+                        matchedPlayers.push({
+                            player,
+                            shirtNum: numMatch ? numMatch[1] : null
+                        });
+                        logLines.push(`✓ "${line}" → [${player.ref}] ${player.name}`);
+                    } else {
+                        logLines.push(`• "${line}" (no match)`);
+                    }
+                }
+
+                const subCount = parseInt(document.getElementById('subCountSelector').value, 10) || 0;
+                const starters = matchedPlayers.slice(0, 11);
+                const subs = matchedPlayers.slice(11, 11 + subCount);
+
+                document.querySelectorAll('.squad-picker').forEach(sel => { sel.value = ''; });
+
+                starters.forEach((item, idx) => {
+                    const slot = idx + 1;
+                    const sel = document.getElementById(`start_sel_${slot}`);
+                    const numInp = document.getElementById(`start_num_${slot}`);
+                    if (sel) sel.value = item.player.ref;
+                    if (numInp && item.shirtNum) numInp.value = item.shirtNum;
+                });
+
+                subs.forEach((item, idx) => {
+                    const slot = idx + 1;
+                    const sel = document.getElementById(`sub_sel_${slot}`);
+                    const numInp = document.getElementById(`sub_num_${slot}`);
+                    if (sel) sel.value = item.player.ref;
+                    if (numInp && item.shirtNum) numInp.value = item.shirtNum;
+                });
+
+                populateAllDropdownOptions();
+                updateLineupPoster();
+
+                reviewEl.value = logLines.join('\n');
+                statusEl.textContent = `Matched ${matchedPlayers.length} player(s) (${starters.length} starters, ${subs.length} subs). Review below and click "Lock Squad & Sync Engine".`;
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = 'OCR scan failed. Try cropping closely to the player names.';
+            } finally {
+                btn.disabled = false;
             }
         }
 
@@ -1229,4 +1366,5 @@
         }
     </script>
 </body>
-</html>[cite: 6]
+</html>
+```[cite: 2]
