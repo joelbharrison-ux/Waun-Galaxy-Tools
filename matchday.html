@@ -523,9 +523,9 @@
             <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
                 <input type="file" id="lineupScreenshotInput" accept="image/*">
                 <button type="button" class="btn btn-secondary" id="scanLineupBtn" onclick="scanLineupScreenshot()">Scan Screenshot & Fill Squad</button>
-                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Reads horizontal card rows top-to-bottom: matches player names to Line Up Name and detects G/GK or C/CP markers.</div>
+                <div id="ocrStatusText" style="font-size:10px; color:#a0a5a1; line-height:1.35;">Scans screenshot top-to-bottom: matches player names to Line Up Name and detects G/GK or C/CP markers.</div>
                 <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
-                <textarea id="ocrReviewBox" placeholder="Detected cards & matches will appear here..." style="min-height:105px; font-size:11px;"></textarea>
+                <textarea id="ocrReviewBox" placeholder="Detected lines & matches will appear here..." style="min-height:115px; font-size:11px;"></textarea>
             </div>
             
             <h2>Starting XI</h2>
@@ -873,8 +873,6 @@
             }
         }
 
-        // Searches text for Goalkeeper (GK or G) and Captain (CP or C) markers,
-        // stripping minute timestamps like 8' or 8'(1) first so 8' doesn't confuse tokens.
         function extractRoleMarkersOnly(rawText) {
             const cleaned = (rawText || '')
                 .replace(/\b\d+\s*'(?:\s*\(\s*\d+\s*\))?/g, ' ')
@@ -908,6 +906,25 @@
                 .filter(Boolean);
         }
 
+        function fuzzyTokenMatch(a, b) {
+            if (!a || !b) return false;
+            if (a === b) return true;
+            if (a.length >= 4 && b.startsWith(a)) return true;
+            if (b.length >= 4 && a.startsWith(b)) return true;
+            if (a.length >= 5 && b.includes(a)) return true;
+            if (b.length >= 5 && a.includes(b)) return true;
+            if (Math.abs(a.length - b.length) <= 1 && a.length >= 4) {
+                let diffs = 0;
+                const len = Math.min(a.length, b.length);
+                for (let i = 0; i < len; i++) {
+                    if (a[i] !== b[i]) diffs++;
+                }
+                diffs += Math.abs(a.length - b.length);
+                if (diffs <= 1) return true;
+            }
+            return false;
+        }
+
         function scorePlayerAgainstLine(player, lineText) {
             const cleaned = (lineText || '')
                 .replace(/\b\d+\s*'(?:\s*\(\s*\d+\s*\))?/g, ' ')
@@ -926,15 +943,12 @@
                 const firstName = cTokens[0];
                 const lastName = cTokens[cTokens.length - 1];
 
-                // Card format often shows "SURNAME INITIAL." (e.g. "HARRISON J." -> tokens ["harrison", "j"])
-                // or truncated "BOORMAN-JEN..." -> tokens ["boorman", "jen"]
                 if (tokens.length >= 2) {
                     const t0 = tokens[0];
                     const t1 = tokens[1];
 
-                    // Case A: SURNAME + INITIAL (e.g. ["harrison", "j"] matches "Joel Harrison")
                     if (t1.length === 1 && t0.length >= 2) {
-                        const surnameMatch = lastName === t0 || lastName.startsWith(t0) || (t0.length >= 4 && lastName.includes(t0));
+                        const surnameMatch = fuzzyTokenMatch(t0, lastName);
                         const initialMatch = firstName.startsWith(t1) || (cTokens.length > 2 && cTokens[1].startsWith(t1));
                         if (surnameMatch && initialMatch) {
                             bestScore = Math.max(bestScore, 98);
@@ -946,10 +960,9 @@
                         }
                     }
 
-                    // Case B: INITIAL + SURNAME (e.g. ["j", "harrison"])
                     if (t0.length === 1 && t1.length >= 2) {
                         const initialMatch = firstName.startsWith(t0);
-                        const surnameMatch = lastName === t1 || lastName.startsWith(t1) || (t1.length >= 4 && lastName.includes(t1));
+                        const surnameMatch = fuzzyTokenMatch(t1, lastName);
                         if (initialMatch && surnameMatch) {
                             bestScore = Math.max(bestScore, 95);
                             continue;
@@ -957,12 +970,11 @@
                     }
                 }
 
-                // Multi-token or partial/hyphenated matching (e.g. "Boorman-Jen...")
                 let hits = 0;
                 for (const qt of tokens) {
                     if (qt.length === 1) {
                         if (cTokens.some(ct => ct.startsWith(qt))) hits += 0.4;
-                    } else if (cTokens.some(ct => ct === qt || ct.startsWith(qt) || (qt.length >= 4 && ct.includes(qt)))) {
+                    } else if (cTokens.some(ct => fuzzyTokenMatch(qt, ct))) {
                         hits += 1;
                     }
                 }
@@ -976,7 +988,6 @@
             return bestScore;
         }
 
-        // Searches card lines from top to bottom for a matching player
         function findPlayerInCardTopToBottom(lines) {
             const orderedLines = Array.isArray(lines) ? lines : [String(lines || '')];
             let bestMatches = [];
@@ -1029,94 +1040,17 @@
             });
         }
 
-        // Slices horizontal card rows top-to-bottom using dark horizontal dividers
-        function sliceHorizontalCardRowsTopToBottom(img) {
+        function buildUpscaledCanvas(img, scale = 1.75) {
             const w = img.naturalWidth || img.width;
             const h = img.naturalHeight || img.height;
-            if (!w || !h) return [];
-
             const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
+            canvas.width = Math.round(w * scale);
+            canvas.height = Math.round(h * scale);
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-
-            const { data } = ctx.getImageData(0, 0, w, h);
-
-            const xStart = Math.floor(w * 0.08);
-            const xEnd = Math.floor(w * 0.94);
-            const spanW = Math.max(1, xEnd - xStart);
-
-            const darkRowRatio = new Float32Array(h);
-            for (let y = 0; y < h; y++) {
-                let darkCount = 0;
-                const rowOffset = y * w * 4;
-                for (let x = xStart; x < xEnd; x++) {
-                    const idx = rowOffset + x * 4;
-                    if (data[idx] < 45 && data[idx + 1] < 45 && data[idx + 2] < 45) {
-                        darkCount++;
-                    }
-                }
-                darkRowRatio[y] = darkCount / spanW;
-            }
-
-            const dividers = [];
-            let inDiv = false;
-            let divStart = 0;
-            for (let y = 0; y < h; y++) {
-                if (darkRowRatio[y] >= 0.60) {
-                    if (!inDiv) {
-                        inDiv = true;
-                        divStart = y;
-                    }
-                } else if (inDiv) {
-                    dividers.push(Math.floor((divStart + y - 1) / 2));
-                    inDiv = false;
-                }
-            }
-            if (inDiv) dividers.push(Math.floor((divStart + h - 1) / 2));
-
-            const cuts = [0, ...dividers, h];
-            const rowCanvases = [];
-
-            for (let i = 0; i < cuts.length - 1; i++) {
-                const y0 = cuts[i];
-                const y1 = cuts[i + 1];
-                const rh = y1 - y0;
-                if (rh < 45 || rh > 260) continue;
-
-                const cropX = Math.floor(w * 0.07);
-                const cropW = Math.max(10, Math.floor(w * 0.88) - cropX);
-
-                // Upscale 2x cleanly without clipping contrast
-                const scale = 2;
-                const outCanvas = document.createElement('canvas');
-                outCanvas.width = cropW * scale;
-                outCanvas.height = rh * scale;
-                const octx = outCanvas.getContext('2d');
-                octx.imageSmoothingEnabled = true;
-                octx.drawImage(canvas, cropX, y0, cropW, rh, 0, 0, outCanvas.width, outCanvas.height);
-
-                rowCanvases.push(outCanvas);
-            }
-
-            return rowCanvases;
-        }
-
-        function extractShirtNumberFromCard(data, lines) {
-            const words = Array.isArray(data.words) ? data.words : [];
-            const numWord = words.find(w => {
-                const t = (w.text || '').trim().replace(/^[#(\[{]+|[.,)\]}:]+$/g, '');
-                return /^[1-9][0-9]?$/.test(t);
-            });
-            if (numWord) {
-                return numWord.text.trim().replace(/^[#(\[{]+|[.,)\]}:]+$/g, '');
-            }
-            for (let i = lines.length - 1; i >= 0; i--) {
-                const m = lines[i].match(/\b([1-9][0-9]?)\b/);
-                if (m) return m[1];
-            }
-            return '';
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            return canvas;
         }
 
         function setPlayerRole(ref, roleTag) {
@@ -1263,7 +1197,7 @@
             }
 
             btn.disabled = true;
-            statusEl.textContent = 'Slicing player cards top to bottom...';
+            statusEl.textContent = 'Preparing image and running OCR top-to-bottom...';
             playerRoleMarkers = {};
             pendingAmbiguousItems = [];
 
@@ -1274,80 +1208,59 @@
 
             try {
                 const img = await loadImageFromFile(fileInput.files[0]);
-                const rowCanvases = sliceHorizontalCardRowsTopToBottom(img);
+                const scaledCanvas = buildUpscaledCanvas(img, 1.75);
+                const { data } = await Tesseract.recognize(scaledCanvas, 'eng');
+
+                const lines = (data.text || '')
+                    .split(/\r?\n/)
+                    .map(l => l.trim())
+                    .filter(Boolean);
 
                 const logLines = [];
                 let autoMatchedCount = 0;
+                const seenRefs = new Set();
 
-                if (rowCanvases.length > 0) {
-                    for (let i = 0; i < rowCanvases.length; i++) {
-                        statusEl.textContent = `Scanning card ${i + 1} of ${rowCanvases.length} (top to bottom)...`;
-                        const { data } = await Tesseract.recognize(rowCanvases[i], 'eng');
-                        const lines = (data.text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-                        if (!lines.length) continue;
-
-                        const fullCardText = lines.join(' | ');
-                        if (/\bcoach\b/i.test(fullCardText)) {
-                            logLines.push(`• Card ${i + 1}: Coach row skipped`);
-                            continue;
-                        }
-
-                        const shirtNum = extractShirtNumberFromCard(data, lines);
-                        const resolution = findPlayerInCardTopToBottom(lines);
-                        const roleTag = extractRoleMarkersOnly(fullCardText);
-
-                        if (resolution.status === 'none') {
-                            logLines.push(`• Card ${i + 1} (#${shirtNum || '?'}) "${fullCardText}" → no match`);
-                        } else if (resolution.status === 'single') {
-                            const player = resolution.candidates[0];
-                            assignPlayerToNextAvailableSlot(player.ref, shirtNum, roleTag);
-                            autoMatchedCount++;
-                            logLines.push(`✓ Card ${i + 1} (#${shirtNum || '?'}) → ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
-                        } else {
-                            pendingAmbiguousItems.push({
-                                shirtNum,
-                                cardText: fullCardText,
-                                matchedLine: resolution.matchedLine,
-                                roleTag,
-                                candidates: resolution.candidates
-                            });
-                            logLines.push(`? Card ${i + 1} (#${shirtNum || '?'}) "${resolution.matchedLine}" → ${resolution.candidates.length} possibilities${roleTag ? ` [${roleTag}]` : ''}`);
-                        }
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    if (/^\s*coach\b/i.test(line)) {
+                        logLines.push(`• Line ${i + 1}: "${line}" (Coach skipped)`);
+                        continue;
                     }
-                } else {
-                    statusEl.textContent = 'Scanning screenshot lines top to bottom...';
-                    const { data } = await Tesseract.recognize(fileInput.files[0], 'eng');
-                    const lines = (data.text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-                    for (let i = 0; i < lines.length; i++) {
-                        if (/\bcoach\b/i.test(lines[i])) continue;
-                        const windowLines = [lines[i], lines[i + 1] || ''];
-                        const resolution = findPlayerInCardTopToBottom(windowLines);
-                        if (resolution.status === 'none') continue;
+                    const nextLine = lines[i + 1] || '';
+                    const combinedContext = `${line} ${nextLine}`;
+                    const resolution = findPlayerInCardTopToBottom([line, nextLine]);
 
-                        const numMatch = (lines[i] + ' ' + (lines[i + 1] || '')).match(/\b([1-9][0-9]?)\b/);
-                        const shirtNum = numMatch ? numMatch[1] : '';
-                        const roleTag = extractRoleMarkersOnly(windowLines.join(' '));
+                    if (resolution.status === 'none') {
+                        logLines.push(`• Line ${i + 1}: "${line}" → no match`);
+                        continue;
+                    }
 
-                        if (resolution.status === 'single') {
-                            const player = resolution.candidates[0];
+                    const numMatch = combinedContext.match(/\b([1-9][0-9]?)\b/);
+                    const shirtNum = numMatch ? numMatch[1] : '';
+                    const roleTag = extractRoleMarkersOnly(combinedContext);
+
+                    if (resolution.status === 'single') {
+                        const player = resolution.candidates[0];
+                        if (!seenRefs.has(player.ref)) {
+                            seenRefs.add(player.ref);
                             assignPlayerToNextAvailableSlot(player.ref, shirtNum, roleTag);
                             autoMatchedCount++;
-                            logLines.push(`✓ Line ${i + 1} (#${shirtNum || '?'}) → ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
-                        } else {
-                            pendingAmbiguousItems.push({
-                                shirtNum,
-                                cardText: windowLines.join(' | '),
-                                matchedLine: resolution.matchedLine,
-                                roleTag,
-                                candidates: resolution.candidates
-                            });
-                            logLines.push(`? Line ${i + 1} (#${shirtNum || '?'}) "${resolution.matchedLine}" → ${resolution.candidates.length} possibilities${roleTag ? ` [${roleTag}]` : ''}`);
+                            logLines.push(`✓ Line ${i + 1} (#${shirtNum || '?'}) "${line}" → ${player.name}${roleTag ? ` [${roleTag}]` : ''}`);
                         }
+                    } else {
+                        pendingAmbiguousItems.push({
+                            shirtNum,
+                            cardText: combinedContext,
+                            matchedLine: resolution.matchedLine,
+                            roleTag,
+                            candidates: resolution.candidates
+                        });
+                        logLines.push(`? Line ${i + 1} (#${shirtNum || '?'}) "${resolution.matchedLine}" → ${resolution.candidates.length} possibilities${roleTag ? ` [${roleTag}]` : ''}`);
                     }
                 }
 
-                reviewEl.value = logLines.length ? logLines.join('\n') : 'No player cards matched.';
+                reviewEl.value = logLines.length ? logLines.join('\n') : (data.text || 'No text detected.');
                 statusEl.textContent = `Done: ${autoMatchedCount} matched, ${pendingAmbiguousItems.length} need choice.`;
 
                 populateAllDropdownOptions();
@@ -1510,7 +1423,6 @@
                 subFontClass += ' scaled-mini';
             }
 
-            // Render Starters
             for (let i = 1; i <= 11; i++) {
                 const num = document.getElementById(`start_num_${i}`).value || i;
                 const val = document.getElementById(`start_sel_${i}`).value;
@@ -1529,7 +1441,6 @@
                 startCol.appendChild(row);
             }
 
-            // Render Substitutes
             for (let i = 1; i <= subCount; i++) {
                 const numInput = document.getElementById(`sub_num_${i}`);
                 const num = (numInput && numInput.value) ? numInput.value : 'Sub';
