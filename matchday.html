@@ -16,7 +16,7 @@
             --text-light: #ffffff;
             --text-muted: #a0a5a1;
             --canvas-bg: #08090a;
-            
+
             /* Custom Color Engine Defaults */
             --player-color-pick: #ffffff;
             --sponsor-color-pick: #2db92d;
@@ -203,6 +203,34 @@
             margin-bottom: 15px;
         }
 
+        .format-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .format-btn {
+            flex: 1;
+            min-width: 130px;
+            padding: 9px 12px;
+            background-color: #16191c;
+            border: 1px solid #3a4149;
+            color: var(--text-light);
+            border-radius: 6px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            font-size: 10px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .format-btn:hover { background-color: #2c3137; }
+        .format-btn.active {
+            background-color: var(--accent-green);
+            border-color: #4ade80;
+            color: #000000;
+        }
+
         .canvas-container {
             display: flex;
             flex-direction: column;
@@ -213,15 +241,25 @@
             .canvas-container { flex-direction: row; align-items: flex-start; }
         }
 
+        /* Logical export resolution is 1080px wide; aspect-ratio sets height for 1:1, 4:5, or 9:16 */
         .canvas-responsive-scaler {
             width: 100%;
-            max-width: 500px;
+            max-width: 480px;
             aspect-ratio: 1 / 1;
+            position: relative;
+        }
+        .canvas-responsive-scaler.fmt-portrait {
+            aspect-ratio: 4 / 5;
+            max-width: 420px;
+        }
+        .canvas-responsive-scaler.fmt-story {
+            aspect-ratio: 9 / 16;
+            max-width: 340px;
         }
 
         .poster-canvas {
-            width: 500px;
-            height: 500px;
+            width: 1080px;
+            height: 1080px;
             background-color: var(--canvas-bg);
             position: relative;
             overflow: hidden;
@@ -232,34 +270,47 @@
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
             transform-origin: top left;
         }
+        .poster-canvas.fmt-portrait {
+            height: 1350px;
+        }
+        .poster-canvas.fmt-story {
+            height: 1920px;
+        }
 
         .canvas-header {
-            background: linear-gradient(180deg, #0d2b11 0%, transparent 100%);
-            padding: 12px 16px 8px;
+            background: linear-gradient(180deg, rgba(13, 43, 17, 0.92) 0%, transparent 100%);
+            padding: 24px 34px 16px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             position: relative;
             z-index: 10;
         }
-        .canvas-header img.prominent-logo { 
-            height: 50px; 
+        .canvas-header img.prominent-logo {
+            height: 104px;
             width: auto;
-            object-fit: contain; 
-            filter: drop-shadow(0px 2px 8px rgba(0,0,0,0.7));
+            object-fit: contain;
+            filter: drop-shadow(0px 3px 10px rgba(0,0,0,0.75));
             position: relative;
             z-index: 11;
         }
-        .canvas-header h3 { margin: 0; font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.15; }
+        .canvas-header h3 {
+            margin: 0;
+            font-size: 38px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            line-height: 1.12;
+        }
 
-        .canvas-body { 
-            padding: 2px 14px 6px; 
-            flex: 1; 
+        .canvas-body {
+            padding: 8px 30px 14px;
+            flex: 1;
             display: flex;
             flex-direction: column;
             justify-content: flex-start;
             position: relative;
-            z-index: 10; 
+            z-index: 10;
             overflow: hidden;
         }
 
@@ -267,12 +318,12 @@
             position: relative;
             z-index: 15;
         }
-        
+
         /* Left half: starters 1-6; Right half: starters 7-11 above Substitutes */
         .lineup-split-columns {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            column-gap: 12px;
+            column-gap: 26px;
             width: 100%;
             height: 100%;
             align-items: start;
@@ -281,91 +332,112 @@
         .lineup-left-col {
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 4px;
         }
 
         .lineup-right-col {
             display: flex;
             flex-direction: column;
-            gap: 5px;
+            gap: 10px;
         }
 
         .lineup-right-starters {
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 4px;
         }
 
         .player-row-item {
             font-weight: 700;
             text-transform: uppercase;
-            line-height: 1.04;
+            line-height: 1.05;
             color: var(--player-color-pick);
-            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
         }
-        .starter-item { font-size: 13.5px; font-weight: 900; }
-        .sub-item { font-size: 10.5px; font-weight: 700; opacity: 0.96; }
+        .starter-item { font-size: 28px; font-weight: 900; }
+        .sub-item { font-size: 22px; font-weight: 700; opacity: 0.96; }
 
         .player-role-tag {
             color: var(--accent-green);
             font-weight: 900;
-            margin-left: 3px;
+            margin-left: 6px;
         }
 
         .player-sponsor-inline {
-            display: block; 
-            font-size: 8px;
+            display: block;
+            font-size: 16px;
             color: var(--sponsor-color-pick);
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.2px;
-            line-height: 1.02;
+            letter-spacing: 0.25px;
+            line-height: 1.05;
         }
-        .sub-item .player-sponsor-inline { font-size: 7.2px; line-height: 1.0; }
-        
+        .sub-item .player-sponsor-inline { font-size: 14px; line-height: 1.02; }
+
         .subs-section-block {
-            border-top: 1px solid rgba(255, 255, 255, 0.24);
-            padding-top: 3px;
+            border-top: 2px solid rgba(255, 255, 255, 0.24);
+            padding-top: 6px;
             display: flex;
             flex-direction: column;
-            gap: 1.5px;
+            gap: 3px;
         }
         .subs-header-text {
             color: var(--accent-green);
-            font-size: 10.5px;
-            letter-spacing: 0.5px;
+            font-size: 22px;
+            letter-spacing: 0.8px;
             font-weight: 900;
-            margin-bottom: 1px;
-            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+            margin-bottom: 2px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
         }
 
         .canvas-footer {
             background-color: #000;
-            padding: 7px 14px;
+            padding: 14px 30px;
             display: flex;
             justify-content: flex-start;
             align-items: center;
-            border-top: 3px solid var(--accent-green);
+            border-top: 5px solid var(--accent-green);
             position: relative;
             z-index: 10;
         }
         .canvas-footer-meta {
-            font-size: 8.5px;
+            font-size: 18px;
             font-weight: 700;
             color: #d1d5db;
             text-transform: uppercase;
             text-align: left;
             width: 100%;
             white-space: pre-line;
-            line-height: 1.22;
+            line-height: 1.25;
+        }
+
+        .multi-sponsor-strip {
+            background-color: #ffffff;
+            border-top: 5px solid var(--accent-green);
+            padding: 16px 28px;
+            display: none;
+            align-items: center;
+            justify-content: space-around;
+            gap: 24px;
+            position: relative;
+            z-index: 16;
+            min-height: 130px;
+            box-sizing: border-box;
+        }
+        .multi-sponsor-strip img {
+            max-height: 105px;
+            max-width: 280px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
         }
 
         .canvas-footer.sponsor-banner-large {
-            min-height: 108px;
-            padding: 16px 20px;
-            border-top: 5px solid var(--accent-green);
+            min-height: 170px;
+            padding: 24px 34px;
+            border-top: 6px solid var(--accent-green);
             background: linear-gradient(90deg, #050607 0%, #0d1310 100%);
-            gap: 16px;
+            gap: 24px;
         }
         .sponsor-banner-box {
             position: relative;
@@ -375,16 +447,16 @@
         }
         .sponsor-banner-label {
             color: var(--text-muted);
-            font-size: 13px;
+            font-size: 22px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.6px;
-            margin-bottom: 4px;
+            letter-spacing: 0.8px;
+            margin-bottom: 6px;
         }
         .sponsor-banner-title {
             color: var(--sponsor-color-pick);
             font-weight: 900;
-            font-size: 24px;
+            font-size: 42px;
             line-height: 1.1;
             text-transform: uppercase;
             word-break: break-word;
@@ -395,33 +467,61 @@
             display: none;
             align-items: center;
             justify-content: center;
-            max-width: 155px;
-            max-height: 82px;
+            max-width: 260px;
+            max-height: 135px;
             flex-shrink: 0;
         }
         .sponsor-banner-logo-wrap img {
-            max-width: 155px;
-            max-height: 82px;
+            max-width: 260px;
+            max-height: 135px;
             width: auto;
             height: auto;
             object-fit: contain;
-            filter: drop-shadow(0px 2px 6px rgba(0, 0, 0, 0.7));
+            filter: drop-shadow(0px 3px 8px rgba(0, 0, 0, 0.7));
+        }
+
+        .event-meta-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .event-meta-pill {
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid var(--accent-green);
+            color: #ffffff;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 26px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+            display: none;
         }
 
         .event-title-hero {
-            font-size: 40px;
+            font-size: 84px;
             font-weight: 900;
             text-transform: uppercase;
-            line-height: 0.95;
+            line-height: 0.96;
             color: white;
-            text-shadow: 0 4px 10px rgba(0,0,0,0.9);
-            margin-bottom: 8px;
+            text-shadow: 0 6px 16px rgba(0,0,0,0.92);
+            margin-bottom: 14px;
         }
         .event-player-name {
-            font-size: 22px;
+            font-size: 46px;
             font-weight: 900;
             text-transform: uppercase;
             color: var(--accent-green);
+            text-shadow: 0 4px 12px rgba(0,0,0,0.92);
+        }
+        .event-sub-details {
+            margin-top: 10px;
+            font-weight: 800;
+            color: #e5e7eb;
+            font-size: 24px;
+            text-transform: uppercase;
             text-shadow: 0 2px 8px rgba(0,0,0,0.9);
         }
 
@@ -436,7 +536,7 @@
             pointer-events: none;
             opacity: 0.35;
         }
-        
+
         .poster-embedded-photo {
             position: absolute;
             object-fit: contain;
@@ -508,6 +608,18 @@
             text-transform: uppercase;
         }
         .clear-btn:hover { background: #3b424b; }
+
+        .sponsor-upload-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .sponsor-upload-row input[type="file"] {
+            flex: 1;
+            min-width: 0;
+            font-size: 10px;
+            padding: 5px;
+        }
     </style>
 </head>
 <body>
@@ -560,7 +672,7 @@
                 <div id="ambiguousMatchesPanel" class="ambiguous-panel"></div>
                 <textarea id="ocrReviewBox" placeholder="Detected rows & matches will appear here..." style="min-height:125px; font-size:11px;"></textarea>
             </div>
-            
+
             <h2>Starting XI</h2>
             <div class="lineup-selectors" id="startingSelectorsContainer"></div>
             <div class="btn-row-2">
@@ -591,6 +703,31 @@
                     <select id="manualCaptainSelector" onchange="updateLineupPoster()">
                         <option value="">-- None Selected --</option>
                     </select>
+                </div>
+            </div>
+
+            <h2>Club & Poster Sponsors (Up to 3)</h2>
+            <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
+                <div class="flex-field">
+                    <label>Sponsor 1:</label>
+                    <div class="sponsor-upload-row">
+                        <input type="file" id="sponsor1Input" accept="image/*" onchange="onSponsorLogoChange(0, this)">
+                        <button type="button" class="clear-btn" onclick="clearSponsorLogo(0)">✕</button>
+                    </div>
+                </div>
+                <div class="flex-field">
+                    <label>Sponsor 2:</label>
+                    <div class="sponsor-upload-row">
+                        <input type="file" id="sponsor2Input" accept="image/*" onchange="onSponsorLogoChange(1, this)">
+                        <button type="button" class="clear-btn" onclick="clearSponsorLogo(1)">✕</button>
+                    </div>
+                </div>
+                <div class="flex-field">
+                    <label>Sponsor 3:</label>
+                    <div class="sponsor-upload-row">
+                        <input type="file" id="sponsor3Input" accept="image/*" onchange="onSponsorLogoChange(2, this)">
+                        <button type="button" class="clear-btn" onclick="clearSponsorLogo(2)">✕</button>
+                    </div>
                 </div>
             </div>
 
@@ -642,9 +779,22 @@
         <div class="production-zone">
             <!-- Team Lineup Graphic Block -->
             <div class="dashboard-section">
-                <h2>1. Team Lineup Poster</h2>
+                <h2>1. Team Lineup Poster (<span id="lineupDimsLabel">1080×1080</span>)</h2>
+
+                <div class="format-bar" role="group" aria-label="Lineup Poster Dimensions">
+                    <button type="button" id="lineup-fmt-SQUARE" class="format-btn active" onclick="setPosterFormat('lineup', 'SQUARE')">
+                        FB / IG Square (1:1)
+                    </button>
+                    <button type="button" id="lineup-fmt-PORTRAIT" class="format-btn" onclick="setPosterFormat('lineup', 'PORTRAIT')">
+                        IG / FB Portrait (4:5)
+                    </button>
+                    <button type="button" id="lineup-fmt-STORY" class="format-btn" onclick="setPosterFormat('lineup', 'STORY')">
+                        Stories / Reels (9:16)
+                    </button>
+                </div>
+
                 <div class="canvas-container">
-                    <div class="canvas-responsive-scaler">
+                    <div class="canvas-responsive-scaler" id="lineupScaler">
                         <div class="poster-canvas" id="lineupCanvas">
                             <div class="lineup-photo-wrapper">
                                 <div class="lineup-photo-fade-overlay" id="lineupFadeMask"></div>
@@ -654,11 +804,11 @@
                             <div class="canvas-header">
                                 <div>
                                     <h3 style="color: var(--accent-green);" id="lineupTitleHeader">FIRST TEAM LINE UP</h3>
-                                    <div style="font-size: 11px; font-weight: 700;" id="vsOpponent">VS OPPONENT FC</div>
+                                    <div style="font-size: 24px; font-weight: 700;" id="vsOpponent">VS OPPONENT FC</div>
                                 </div>
                                 <img src="WaunG.png" alt="Club Logo" class="prominent-logo">
                             </div>
-                            
+
                             <div class="canvas-body">
                                 <div class="lineup-split-columns" id="lineupColumnContainer">
                                     <div id="startingXiLeftCol" class="lineup-left-col"></div>
@@ -666,7 +816,7 @@
                                         <div id="startingXiRightCol" class="lineup-right-starters"></div>
                                         <div class="subs-section-block" id="subsSectionBlock">
                                             <div class="subs-header-text">SUBSTITUTES</div>
-                                            <div id="subsColumn" style="display:flex; flex-direction:column; gap:1.5px;"></div>
+                                            <div id="subsColumn" style="display:flex; flex-direction:column; gap:3px;"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -675,12 +825,14 @@
                             <div class="canvas-footer">
                                 <div class="canvas-footer-meta" id="lineupMetaContainer"></div>
                             </div>
+
+                            <div class="multi-sponsor-strip" id="lineupSponsorStrip"></div>
                         </div>
                     </div>
-                    
+
                     <div style="display:flex; flex-direction:column; gap:10px; width:100%; max-width:260px;">
                         <button class="btn" onclick="downloadGraphic('lineupCanvas', 'Lineup_Poster')">Download Lineup</button>
-                        
+
                         <div class="slider-group">
                             <div style="font-size:9px; font-weight:700; text-transform:uppercase; color:var(--accent-green); margin-bottom:8px;">Lineup Photo Tuning Layout</div>
                             <div class="slider-control">
@@ -689,11 +841,11 @@
                             </div>
                             <div class="slider-control">
                                 <label>Horizontal Shift</label>
-                                <input type="range" id="lpHori" min="-200" max="200" step="2" value="0" oninput="applyLineupPhotoAdjustments()">
+                                <input type="range" id="lpHori" min="-400" max="400" step="4" value="0" oninput="applyLineupPhotoAdjustments()">
                             </div>
                             <div class="slider-control">
                                 <label>Vertical Shift</label>
-                                <input type="range" id="lpVert" min="-200" max="200" step="2" value="0" oninput="applyLineupPhotoAdjustments()">
+                                <input type="range" id="lpVert" min="-400" max="400" step="4" value="0" oninput="applyLineupPhotoAdjustments()">
                             </div>
                             <div class="slider-control">
                                 <label>Fade Point Offset</label>
@@ -706,8 +858,20 @@
 
             <!-- Match Alerts Graphic Production Block -->
             <div class="dashboard-section">
-                <h2>2. Live Match Alert Generator</h2>
-                
+                <h2>2. Live Match Alert Generator (<span id="eventDimsLabel">1080×1080</span>)</h2>
+
+                <div class="format-bar" role="group" aria-label="Match Update Poster Dimensions">
+                    <button type="button" id="event-fmt-SQUARE" class="format-btn active" onclick="setPosterFormat('event', 'SQUARE')">
+                        FB / IG Square (1:1)
+                    </button>
+                    <button type="button" id="event-fmt-PORTRAIT" class="format-btn" onclick="setPosterFormat('event', 'PORTRAIT')">
+                        IG / FB Portrait (4:5)
+                    </button>
+                    <button type="button" id="event-fmt-STORY" class="format-btn" onclick="setPosterFormat('event', 'STORY')">
+                        Stories / Reels (9:16)
+                    </button>
+                </div>
+
                 <div class="unified-alert-panel" style="margin-bottom: 20px;">
                     <div class="form-grid-2">
                         <div class="flex-field">
@@ -725,6 +889,17 @@
                                 <option value="01">Action Frame 1 (01.jpg)</option>
                                 <option value="02">Action Frame 2 (02.jpg)</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="flex-field">
+                            <label>Match Minute (e.g. 24' or 87):</label>
+                            <input type="text" id="matchMinuteInput" placeholder="e.g. 24'" oninput="generateMatchEvent()">
+                        </div>
+                        <div class="flex-field">
+                            <label>Current Score (e.g. 2 - 1):</label>
+                            <input type="text" id="currentScoreInput" placeholder="e.g. 2 - 1" oninput="generateMatchEvent()">
                         </div>
                     </div>
 
@@ -767,39 +942,44 @@
                 </div>
 
                 <div class="canvas-container">
-                    <div class="canvas-responsive-scaler">
+                    <div class="canvas-responsive-scaler" id="eventScaler">
                         <div class="poster-canvas" id="eventCanvas">
                             <div class="alert-photo-wrapper">
                                 <div class="lineup-photo-fade-overlay" id="alertFadeMask"></div>
                                 <img src="" id="eventPlayerPhoto" class="poster-embedded-photo" style="display: none;" alt="Player Photo">
                             </div>
-                            
+
                             <div class="canvas-header">
                                 <h3 id="eventHeaderTitle" style="color: var(--accent-green);">MATCH UPDATE</h3>
                                 <img src="WaunG.png" alt="Club Logo" class="prominent-logo">
                             </div>
-                            <div class="canvas-body" style="display:block; padding-top:42px; max-width: 65%;">
+                            <div class="canvas-body" style="display:block; padding-top:68px; max-width: 72%;">
                                 <div class="canvas-body-alert-text-wrapper">
+                                    <div class="event-meta-badges">
+                                        <div class="event-meta-pill" id="eventMinuteBadge"></div>
+                                        <div class="event-meta-pill" id="eventScoreBadge"></div>
+                                    </div>
                                     <div class="event-title-hero" id="eventHeroText">GOAL!</div>
                                     <div class="event-player-name" id="eventPlayerText">PLAYER NAME</div>
-                                    <div><div class="event-sub-details" id="eventDetailsText" style="margin-top:5px; font-weight:700; color:#d1d5db; font-size:11px; text-transform:uppercase;"></div></div>
+                                    <div><div class="event-sub-details" id="eventDetailsText"></div></div>
                                 </div>
                             </div>
                             <div class="canvas-footer sponsor-banner-large" id="eventSponsorFooter">
                                 <div class="sponsor-banner-box">
                                     <div class="sponsor-banner-label" id="eventSponsorLabel">Player Sponsored By</div>
-                                    <div class="sponsor-banner-title" id="eventSponsorName">Sponsorship Available</div>
+                                    <div class="sponsor-banner-title" id="eventSponsorName"></div>
                                 </div>
                                 <div class="sponsor-banner-logo-wrap" id="bannerCompanyLogoWrap">
                                     <img src="" id="bannerCompanyLogoImg" alt="Company Logo">
                                 </div>
                             </div>
+                            <div class="multi-sponsor-strip" id="eventSponsorStrip"></div>
                         </div>
                     </div>
 
                     <div style="display:flex; flex-direction:column; gap:10px; width:100%; max-width:260px;">
                         <button class="btn" onclick="downloadGraphic('eventCanvas', 'Match_Event_Alert')">Download Event Alert</button>
-                        
+
                         <div class="slider-group">
                             <div style="font-size:9px; font-weight:700; text-transform:uppercase; color:var(--accent-green); margin-bottom:8px;">Live Alert Photo Tuning</div>
                             <div class="slider-control">
@@ -808,11 +988,11 @@
                             </div>
                             <div class="slider-control">
                                 <label>Horiz Shift</label>
-                                <input type="range" id="evHori" min="-200" max="200" step="2" value="0" oninput="applyEventPhotoAdjustments()">
+                                <input type="range" id="evHori" min="-400" max="400" step="4" value="0" oninput="applyEventPhotoAdjustments()">
                             </div>
                             <div class="slider-control">
                                 <label>Vert Shift</label>
-                                <input type="range" id="evVert" min="-200" max="200" step="2" value="0" oninput="applyEventPhotoAdjustments()">
+                                <input type="range" id="evVert" min="-400" max="400" step="4" value="0" oninput="applyEventPhotoAdjustments()">
                             </div>
                             <div class="slider-control">
                                 <label>Fade Point Offset</label>
@@ -826,6 +1006,18 @@
     </div>
 
     <script>
+        const FORMAT_PRESETS = {
+            SQUARE:   { width: 1080, height: 1080, className: '' },
+            PORTRAIT: { width: 1080, height: 1350, className: 'fmt-portrait' },
+            STORY:    { width: 1080, height: 1920, className: 'fmt-story' }
+        };
+
+        let posterFormats = {
+            lineup: 'SQUARE',
+            event: 'SQUARE'
+        };
+
+        let sponsorLogos = ['', '', ''];
         let allPlayers = [];
         let allFixtures = [];
         let lockedSquad = [];
@@ -838,6 +1030,8 @@
 
         window.onload = async function() {
             populateSubCountSelector();
+            applyPosterFormat('lineup', 'SQUARE');
+            applyPosterFormat('event', 'SQUARE');
             setupResponsiveRescalerEngine();
             window.addEventListener('resize', setupResponsiveRescalerEngine);
 
@@ -854,13 +1048,86 @@
             }
 
             await loadFixturesCSV();
+            generateMatchEvent();
         };
+
+        function setPosterFormat(target, formatKey) {
+            applyPosterFormat(target, formatKey);
+            setupResponsiveRescalerEngine();
+            if (target === 'lineup') {
+                updateLineupPoster();
+            } else {
+                generateMatchEvent();
+            }
+        }
+
+        function applyPosterFormat(target, formatKey) {
+            const preset = FORMAT_PRESETS[formatKey] || FORMAT_PRESETS.SQUARE;
+            posterFormats[target] = formatKey in FORMAT_PRESETS ? formatKey : 'SQUARE';
+
+            const scaler = document.getElementById(target === 'lineup' ? 'lineupScaler' : 'eventScaler');
+            const canvas = document.getElementById(target === 'lineup' ? 'lineupCanvas' : 'eventCanvas');
+            const dimsLabel = document.getElementById(target === 'lineup' ? 'lineupDimsLabel' : 'eventDimsLabel');
+
+            if (dimsLabel) {
+                dimsLabel.textContent = `${preset.width}×${preset.height}`;
+            }
+
+            ['SQUARE', 'PORTRAIT', 'STORY'].forEach(k => {
+                const btn = document.getElementById(`${target}-fmt-${k}`);
+                if (btn) btn.classList.toggle('active', k === posterFormats[target]);
+                if (scaler && FORMAT_PRESETS[k].className) scaler.classList.remove(FORMAT_PRESETS[k].className);
+                if (canvas && FORMAT_PRESETS[k].className) canvas.classList.remove(FORMAT_PRESETS[k].className);
+            });
+
+            if (preset.className) {
+                if (scaler) scaler.classList.add(preset.className);
+                if (canvas) canvas.classList.add(preset.className);
+            }
+        }
+
+        function onSponsorLogoChange(index, input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    sponsorLogos[index] = e.target.result;
+                    renderSponsorStrips();
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function clearSponsorLogo(index) {
+            sponsorLogos[index] = '';
+            const input = document.getElementById(`sponsor${index + 1}Input`);
+            if (input) input.value = '';
+            renderSponsorStrips();
+        }
+
+        function renderSponsorStrips() {
+            const activeLogos = sponsorLogos.filter(Boolean);
+            ['lineupSponsorStrip', 'eventSponsorStrip'].forEach(stripId => {
+                const strip = document.getElementById(stripId);
+                if (!strip) return;
+                strip.innerHTML = '';
+                if (!activeLogos.length) {
+                    strip.style.display = 'none';
+                    return;
+                }
+                strip.style.display = 'flex';
+                activeLogos.forEach((src, idx) => {
+                    const img = document.createElement('img');
+                    img.src = src;
+                    img.alt = `Sponsor ${idx + 1}`;
+                    strip.appendChild(img);
+                });
+            });
+        }
 
         function formatDateToDDMonthYYYY(rawDate) {
             if (!rawDate) return '';
             const trimmed = rawDate.trim();
 
-            // Match DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY
             let m = trimmed.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
             if (m) {
                 const day = parseInt(m[1], 10);
@@ -872,7 +1139,6 @@
                 }
             }
 
-            // Match YYYY-MM-DD or YYYY/MM/DD
             m = trimmed.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
             if (m) {
                 const year = parseInt(m[1], 10);
@@ -883,7 +1149,6 @@
                 }
             }
 
-            // Match "3 Dec 2026" or "3rd December 2026" or "Dec 3, 2026"
             const parsed = new Date(trimmed);
             if (!Number.isNaN(parsed.getTime())) {
                 const day = parsed.getDate();
@@ -1052,9 +1317,9 @@
             const scalers = document.querySelectorAll('.canvas-responsive-scaler');
             scalers.forEach(scaler => {
                 const containerWidth = scaler.clientWidth;
-                const scaleValue = containerWidth / 500;
+                const scaleValue = containerWidth / 1080;
                 const canvas = scaler.querySelector('.poster-canvas');
-                if(canvas) {
+                if (canvas) {
                     canvas.style.transform = `scale(${scaleValue})`;
                 }
             });
@@ -1063,11 +1328,11 @@
         function populateSubCountSelector() {
             const sc = document.getElementById('subCountSelector');
             sc.innerHTML = '';
-            for(let i=0; i<=5; i++) {
+            for (let i = 0; i <= 5; i++) {
                 const opt = document.createElement('option');
                 opt.value = i;
                 opt.textContent = `${i} Substitutes`;
-                if(i===5) opt.selected = true;
+                if (i === 5) opt.selected = true;
                 sc.appendChild(opt);
             }
         }
@@ -1079,7 +1344,7 @@
 
             const separator = cleanText.includes(';') ? ';' : ',';
             const headers = lines[0].split(separator).map(h => h.trim().toLowerCase().replace(/[^a-z0-9 ]/g, ''));
-            
+
             let refIndex = headers.indexOf('ref');
             if (refIndex === -1) refIndex = headers.indexOf('id');
             let cometIndex = headers.indexOf('comet name');
@@ -1669,7 +1934,7 @@
         function adjustSubDropdownCount() {
             const count = parseInt(document.getElementById('subCountSelector').value);
             const subContainer = document.getElementById('subSelectorsContainer');
-            
+
             const currentValues = {};
             subContainer.querySelectorAll('select').forEach(sel => {
                 currentValues[sel.id] = sel.value;
@@ -1682,13 +1947,13 @@
             subContainer.innerHTML = '';
             for (let i = 1; i <= count; i++) {
                 createSelectorRow(subContainer, i, 'sub');
-                
+
                 const targetSel = document.getElementById(`sub_sel_${i}`);
-                if(targetSel && currentValues[`sub_sel_${i}`]) {
+                if (targetSel && currentValues[`sub_sel_${i}`]) {
                     targetSel.value = currentValues[`sub_sel_${i}`];
                 }
                 const targetInp = document.getElementById(`sub_num_${i}`);
-                if(targetInp && currentNumbers[`sub_num_${i}`]) {
+                if (targetInp && currentNumbers[`sub_num_${i}`]) {
                     targetInp.value = currentNumbers[`sub_num_${i}`];
                 }
             }
@@ -1701,7 +1966,7 @@
             const row = document.createElement('div');
             row.className = 'selector-row';
             const defaultNum = type === 'start' ? index : '';
-            
+
             row.innerHTML = `
                 <input type="number" class="number-input" id="${type}_num_${index}" value="${defaultNum}" min="1" max="99" oninput="updateLineupPoster()">
                 <select id="${type}_sel_${index}" class="squad-picker" onchange="handleDropdownExclusion(this)"></select>
@@ -1711,11 +1976,11 @@
 
         function populateAllDropdownOptions() {
             const pickers = document.querySelectorAll('.squad-picker');
-            
+
             pickers.forEach(picker => {
                 const currentSelectedValue = picker.value;
                 picker.innerHTML = '<option value="">-- Choose Player --</option>';
-                
+
                 allPlayers.forEach(p => {
                     const opt = document.createElement('option');
                     opt.value = p.ref;
@@ -1801,7 +2066,7 @@
         function updateCanvasColors() {
             const pColor = document.getElementById('playerColorPicker').value;
             const sColor = document.getElementById('sponsorColorPicker').value;
-            
+
             document.documentElement.style.setProperty('--player-color-pick', pColor);
             document.documentElement.style.setProperty('--sponsor-color-pick', sColor);
         }
@@ -1819,8 +2084,9 @@
             if (player) {
                 const roleStr = getPlayerRoleTag(player.ref);
                 const roleTag = roleStr ? ` <span class="player-role-tag">[${roleStr}]</span>` : '';
-                const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : 'Sponsorship Available';
-                row.innerHTML = `${num}. ${player.name}${roleTag} <span class="player-sponsor-inline">${spText}</span>`;
+                const spText = (player.sponsor && player.sponsor.toLowerCase() !== 'none' && player.sponsor !== '') ? `Sponsor: ${player.sponsor}` : '';
+                const spHtml = spText ? ` <span class="player-sponsor-inline">${spText}</span>` : '';
+                row.innerHTML = `${num}. ${player.name}${roleTag}${spHtml}`;
             } else {
                 row.innerHTML = `${num}. Empty Slot`;
             }
@@ -1842,7 +2108,7 @@
             const subCol = document.getElementById('subsColumn');
             const subsBlock = document.getElementById('subsSectionBlock');
             const subCount = parseInt(document.getElementById('subCountSelector').value);
-            
+
             leftCol.innerHTML = '';
             rightStartersCol.innerHTML = '';
             subCol.innerHTML = '';
@@ -1853,10 +2119,10 @@
                 subsBlock.style.display = 'flex';
             }
 
+            const isStory = posterFormats.lineup === 'STORY';
             const starterFontClass = subCount >= 4 ? 'starter-item starter-compact' : 'starter-item';
             const subFontClass = subCount >= 4 ? 'sub-item sub-compact' : 'sub-item';
 
-            // Left column: first 6 starters; Right column: remaining 5 starters above Substitutes
             for (let i = 1; i <= 6; i++) {
                 leftCol.appendChild(buildPosterPlayerElement(i, 'start', i, starterFontClass));
             }
@@ -1874,22 +2140,18 @@
                 stylePatch.id = stylePatchId;
                 document.head.appendChild(stylePatch);
             }
-            
-            if (subCount >= 4) {
-                stylePatch.innerHTML = `
-                    .starter-item.starter-compact { font-size: 13px !important; line-height: 1.02; }
-                    .starter-item.starter-compact .player-sponsor-inline { font-size: 7.5px !important; line-height: 1.0; }
-                    .sub-item.sub-compact { font-size: 9.8px !important; line-height: 1.0; }
-                    .sub-item.sub-compact .player-sponsor-inline { font-size: 6.8px !important; line-height: 0.98; }
-                `;
-            } else {
-                stylePatch.innerHTML = `
-                    .starter-item { font-size: 14px; line-height: 1.05; }
-                    .starter-item .player-sponsor-inline { font-size: 8px; line-height: 1.02; }
-                    .sub-item { font-size: 10.5px; line-height: 1.03; }
-                    .sub-item .player-sponsor-inline { font-size: 7.2px; line-height: 1.0; }
-                `;
-            }
+
+            const baseStarterSize = isStory ? 34 : (subCount >= 4 ? 26 : 28);
+            const baseSubSize = isStory ? 26 : (subCount >= 4 ? 20 : 22);
+            const baseStarterSpSize = isStory ? 19 : (subCount >= 4 ? 15 : 16);
+            const baseSubSpSize = isStory ? 16 : (subCount >= 4 ? 13 : 14);
+
+            stylePatch.innerHTML = `
+                .starter-item { font-size: ${baseStarterSize}px !important; line-height: 1.06; }
+                .starter-item .player-sponsor-inline { font-size: ${baseStarterSpSize}px !important; line-height: 1.04; }
+                .sub-item { font-size: ${baseSubSize}px !important; line-height: 1.04; }
+                .sub-item .player-sponsor-inline { font-size: ${baseSubSpSize}px !important; line-height: 1.02; }
+            `;
 
             const imgElement = document.getElementById('lineupPosterFeatureImage');
             const mode = document.getElementById('lineupPhotoSourceMode').value;
@@ -1897,7 +2159,7 @@
             if (mode === 'player') {
                 const targetRef = document.getElementById('lineupFeaturedPlayerSelect').value;
                 const variant = document.getElementById('lineupImageVariant').value;
-                
+
                 if (targetRef) {
                     imgElement.src = `Images/${targetRef}/${variant}.jpg`;
                     imgElement.style.display = 'block';
@@ -1917,41 +2179,41 @@
             imgElement.onerror = function() {
                 imgElement.style.display = 'none';
             };
-            
+
             applyLineupPhotoAdjustments();
         }
 
         function applyLineupPhotoAdjustments() {
             const img = document.getElementById('lineupPosterFeatureImage');
             const mask = document.getElementById('lineupFadeMask');
-            
+
             const zoom = document.getElementById('lpZoom').value;
             const hori = document.getElementById('lpHori').value;
             const vert = document.getElementById('lpVert').value;
             const fade = document.getElementById('lpFade').value;
-            
-            if(img) {
+
+            if (img) {
                 img.style.transform = `scale(${zoom}) translate(${hori}px, ${vert}px)`;
             }
-            if(mask) {
+            if (mask) {
                 mask.style.background = `linear-gradient(180deg, rgba(8,9,10,0.6) 0%, rgba(8,9,10,0.85) ${Math.max(0, Math.min(100, Number(fade)))}%)`;
             }
         }
 
         function handleAlertTemplateSwitch() {
             const mode = document.getElementById('alertModeSelector').value;
-            
+
             document.getElementById('goalEventFields').style.display = (mode === 'GOAL') ? 'grid' : 'none';
             document.getElementById('subEventFields').style.display = (mode === 'SUB') ? 'grid' : 'none';
             document.getElementById('saveEventFields').style.display = (mode === 'SAVE') ? 'grid' : 'none';
-            
+
             generateMatchEvent();
         }
 
         function lockAndSyncEngine() {
             lockedSquad = [];
             const pickers = document.querySelectorAll('.squad-picker');
-            
+
             pickers.forEach(picker => {
                 if (picker.value !== "") {
                     const player = allPlayers.find(p => p.ref === picker.value);
@@ -1960,7 +2222,7 @@
                         const numInputId = `${idParts[0]}_num_${idParts[2]}`;
                         const targetInp = document.getElementById(numInputId);
                         const shirtNum = targetInp ? (targetInp.value || '#') : '#';
-                        
+
                         lockedSquad.push({
                             ...player,
                             shirtNumber: shirtNum,
@@ -2014,7 +2276,33 @@
             const header = document.getElementById('eventHeaderTitle');
             const photoImg = document.getElementById('eventPlayerPhoto');
             const imageVariant = document.getElementById('alertPhotoType').value;
-            
+
+            const minuteRaw = (document.getElementById('matchMinuteInput')?.value || '').trim();
+            const scoreRaw = (document.getElementById('currentScoreInput')?.value || '').trim();
+            const minuteBadge = document.getElementById('eventMinuteBadge');
+            const scoreBadge = document.getElementById('eventScoreBadge');
+
+            if (minuteBadge) {
+                if (minuteRaw) {
+                    const formattedMin = minuteRaw.endsWith("'") ? minuteRaw : `${minuteRaw}'`;
+                    minuteBadge.textContent = formattedMin;
+                    minuteBadge.style.display = 'inline-block';
+                } else {
+                    minuteBadge.textContent = '';
+                    minuteBadge.style.display = 'none';
+                }
+            }
+
+            if (scoreBadge) {
+                if (scoreRaw) {
+                    scoreBadge.textContent = scoreRaw;
+                    scoreBadge.style.display = 'inline-block';
+                } else {
+                    scoreBadge.textContent = '';
+                    scoreBadge.style.display = 'none';
+                }
+            }
+
             let focusPlayer = null;
 
             if (mode === 'GOAL') {
@@ -2022,14 +2310,14 @@
                 hero.textContent = "GOAL!";
                 const scorerRef = document.getElementById('goalScorerSelect').value;
                 const assistRef = document.getElementById('goalAssistSelect').value;
-                
+
                 focusPlayer = lockedSquad.find(p => p.ref === scorerRef);
                 pText.textContent = focusPlayer ? focusPlayer.name.toUpperCase() : "PLAYER NAME";
 
                 const assistPlayer = lockedSquad.find(p => p.ref === assistRef);
                 dText.textContent = (assistPlayer && assistRef !== 'none') ? `Assist: ${assistPlayer.name}` : "";
                 dText.style.display = (assistPlayer && assistRef !== 'none') ? "inline-block" : "none";
-                
+
             } else if (mode === 'SUB') {
                 header.textContent = "TACTICAL CHANGE";
                 hero.textContent = "SUBSTITUTION";
@@ -2037,7 +2325,7 @@
                 const onRef = document.getElementById('subOnSelect').value;
 
                 const playerOff = lockedSquad.find(p => p.ref === offRef);
-                focusPlayer = lockedSquad.find(p => p.ref === onRef); 
+                focusPlayer = lockedSquad.find(p => p.ref === onRef);
 
                 pText.textContent = focusPlayer ? `ON: ${focusPlayer.name.toUpperCase()}` : "PLAYER ON";
                 dText.textContent = playerOff ? `OFF: ${playerOff.name}` : "PLAYER OFF";
@@ -2050,8 +2338,8 @@
 
                 focusPlayer = lockedSquad.find(p => p.ref === gkRef);
                 pText.textContent = focusPlayer ? focusPlayer.name.toUpperCase() : "GOALKEEPER";
-                dText.textContent = "KEEPING THE CLEAN SHEET";
-                dText.style.display = "inline-block";
+                dText.textContent = "";
+                dText.style.display = "none";
             }
 
             if (focusPlayer) {
@@ -2069,50 +2357,52 @@
 
             const nameTarget = document.getElementById('eventSponsorName');
             const labelTarget = document.getElementById('eventSponsorLabel');
-            
+
             if (focusPlayer && focusPlayer.sponsor && focusPlayer.sponsor.toLowerCase() !== 'none' && focusPlayer.sponsor !== '') {
                 labelTarget.textContent = `${focusPlayer.name.toUpperCase()} SPONSORED BY`;
                 nameTarget.textContent = focusPlayer.sponsor;
             } else {
-                labelTarget.textContent = "PLAYER SPONSORSHIP AVAILABLE";
-                nameTarget.textContent = "CLICK TO INQUIRE";
+                labelTarget.textContent = "";
+                nameTarget.textContent = "";
             }
         }
 
         function applyEventPhotoAdjustments() {
             const img = document.getElementById('eventPlayerPhoto');
             const mask = document.getElementById('alertFadeMask');
-            
+
             const zoom = document.getElementById('evZoom').value;
             const hori = document.getElementById('evHori').value;
             const vert = document.getElementById('evVert').value;
             const fade = document.getElementById('evFade').value;
-            
-            if(img) {
+
+            if (img) {
                 img.style.transform = `scale(${zoom}) translate(${hori}px, ${vert}px)`;
             }
-            if(mask) {
+            if (mask) {
                 mask.style.background = `linear-gradient(90deg, var(--canvas-bg) 0%, rgba(8,9,10,0.75) ${fade}%, transparent 100%)`;
             }
         }
 
         function downloadGraphic(canvasId, nameString) {
             const element = document.getElementById(canvasId);
+            const targetKey = canvasId === 'lineupCanvas' ? 'lineup' : 'event';
+            const preset = FORMAT_PRESETS[posterFormats[targetKey]] || FORMAT_PRESETS.SQUARE;
             const originalTransform = element.style.transform;
             element.style.transform = "none";
-            
-            window.scrollTo(0,0);
-            
+
+            window.scrollTo(0, 0);
+
             html2canvas(element, {
                 useCORS: true,
-                scale: 2,
+                scale: 1,
                 logging: false,
-                width: 500,
-                height: 500
+                width: preset.width,
+                height: preset.height
             }).then(canvas => {
-                element.style.transform = originalTransform; 
+                element.style.transform = originalTransform;
                 const link = document.createElement('a');
-                link.download = `${nameString}_${new Date().getTime()}.jpg`;
+                link.download = `${nameString}_${preset.width}x${preset.height}_${new Date().getTime()}.jpg`;
                 link.href = canvas.toDataURL('image/jpeg', 0.95);
                 link.click();
             });
