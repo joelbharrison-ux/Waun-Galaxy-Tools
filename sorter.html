@@ -23,14 +23,16 @@
             padding: 20px;
             display: flex;
             flex-direction: column;
-            height: 100vh;
+            min-height: 100vh;
             box-sizing: border-box;
         }
 
         header {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            gap: 12px;
             border-bottom: 2px solid #2d3238;
             padding-bottom: 15px;
             margin-bottom: 20px;
@@ -38,7 +40,7 @@
 
         h1 { margin: 0; font-size: 22px; text-transform: uppercase; letter-spacing: 0.5px; }
 
-        .setup-bar { display: flex; gap: 15px; align-items: center; }
+        .setup-bar { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; }
 
         .btn {
             background-color: var(--accent-green);
@@ -51,12 +53,16 @@
             text-transform: uppercase;
             font-size: 12px;
             letter-spacing: 0.5px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
         }
         .btn-secondary {
             background-color: #3a4149;
             color: white;
         }
-        .btn:hover { opacity: 0.9; }
+        .btn:hover:not(:disabled) { opacity: 0.9; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
         .status-dot {
             width: 10px;
@@ -71,7 +77,13 @@
             display: flex;
             gap: 25px;
             flex: 1;
-            min-height: 0;
+            min-height: 540px;
+        }
+
+        @media (max-width: 960px) {
+            .workspace {
+                flex-direction: column;
+            }
         }
 
         /* Left Side: Image Viewer */
@@ -86,7 +98,7 @@
             justify-content: center;
             padding: 20px;
             position: relative;
-            min-height: 0;
+            min-height: 360px;
         }
 
         .img-container {
@@ -127,7 +139,7 @@
         /* Right Side: Tagger Panel */
         .tagger-panel {
             flex: 1;
-            max-width: 400px;
+            max-width: 440px;
             background-color: var(--panel-bg);
             border-radius: 12px;
             border: 1px solid #2d3238;
@@ -135,6 +147,12 @@
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
+        }
+
+        @media (max-width: 960px) {
+            .tagger-panel {
+                max-width: none;
+            }
         }
 
         .tagger-panel h2 {
@@ -149,26 +167,83 @@
         label {
             display: block;
             font-weight: 700;
-            margin: 15px 0 6px 0;
+            margin: 14px 0 6px 0;
             font-size: 12px;
             text-transform: uppercase;
             color: var(--text-muted);
         }
 
-        select, input[type="file"] {
+        select, input[type="file"], input[type="text"] {
             width: 100%;
-            padding: 12px;
+            padding: 11px 12px;
             border-radius: 6px;
             border: 1px solid #3a4149;
             background-color: #16191c;
             color: white;
-            font-size: 14px;
+            font-size: 13px;
             box-sizing: border-box;
             font-family: 'Montserrat', sans-serif;
         }
 
+        .mode-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .mode-btn {
+            background: #16191c;
+            color: var(--text-muted);
+            border: 1px solid #3a4149;
+            border-radius: 6px;
+            padding: 10px 8px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            transition: all 0.15s ease;
+        }
+
+        .mode-btn.active {
+            background: var(--accent-green);
+            color: #000;
+            border-color: var(--accent-green);
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+            background: #16191c;
+            padding: 10px 12px;
+            border-radius: 6px;
+            border: 1px solid #3a4149;
+        }
+
+        .checkbox-row input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent-green);
+            cursor: pointer;
+        }
+
+        .checkbox-row label {
+            margin: 0;
+            color: var(--text-light);
+            cursor: pointer;
+            text-transform: none;
+            font-size: 12px;
+        }
+
+        .sub-panel {
+            margin-top: 8px;
+        }
+
         .action-box {
-            margin-top: auto;
+            margin-top: 20px;
             background: #16191c;
             padding: 15px;
             border-radius: 8px;
@@ -178,11 +253,12 @@
         .target-preview {
             font-size: 13px;
             margin-bottom: 12px;
-            line-height: 1.4;
+            line-height: 1.5;
         }
         .target-preview span {
             color: var(--accent-green);
             font-weight: 700;
+            word-break: break-all;
         }
 
         .btn-action {
@@ -241,10 +317,45 @@
             <label for="imageLoader">Load Unsorted Pictures:</label>
             <input type="file" id="imageLoader" multiple accept="image/*">
 
-            <label for="playerSelect" style="margin-top: 25px;">Assign To Player:</label>
-            <select id="playerSelect" disabled>
-                <option value="">-- Link Images Folder First --</option>
-            </select>
+            <label>Filing Category:</label>
+            <div class="mode-group" role="group" aria-label="Filing Category">
+                <button type="button" id="mode-player" class="mode-btn active" onclick="setFilingMode('player')">Player</button>
+                <button type="button" id="mode-sponsor" class="mode-btn" onclick="setFilingMode('sponsor')">Sponsor Logo</button>
+                <button type="button" id="mode-other" class="mode-btn" onclick="setFilingMode('other')">Other</button>
+            </div>
+
+            <!-- Mode 1: Player Photo / Headshot -->
+            <div id="panel-player" class="sub-panel">
+                <label for="playerSelect">Assign To Player:</label>
+                <select id="playerSelect" disabled onchange="calculateNextSequenceFile()">
+                    <option value="">-- Link Images Folder First --</option>
+                </select>
+
+                <div class="checkbox-row">
+                    <input type="checkbox" id="headshotCheckbox" onchange="calculateNextSequenceFile()">
+                    <label for="headshotCheckbox">Save as Headshot (HS.png)</label>
+                </div>
+            </div>
+
+            <!-- Mode 2: Sponsor Logo -->
+            <div id="panel-sponsor" class="sub-panel" style="display: none;">
+                <label for="sponsorSelect">Assign To Sponsor (Sponsor List.csv):</label>
+                <select id="sponsorSelect" disabled onchange="calculateNextSequenceFile()">
+                    <option value="">-- Link Images Folder First --</option>
+                </select>
+
+                <label for="sponsorShapeSelect">Logo Shape / Format:</label>
+                <select id="sponsorShapeSelect" onchange="calculateNextSequenceFile()">
+                    <option value="Square">Square (&lt;REF&gt;Square)</option>
+                    <option value="Rectangle">Rectangle (&lt;REF&gt;Rectangle)</option>
+                </select>
+            </div>
+
+            <!-- Mode 3: Other (Images/Other) -->
+            <div id="panel-other" class="sub-panel" style="display: none;">
+                <label for="otherRenameInput">Save Filename in Images/Other:</label>
+                <input type="text" id="otherRenameInput" placeholder="e.g. clubhouse_pitch" oninput="calculateNextSequenceFile()">
+            </div>
 
             <div class="action-box">
                 <div class="target-preview">
@@ -259,41 +370,79 @@
 
     <script>
         let playerData = [];
+        let sponsorData = [];
         let imageQueue = [];
         let currentQueueIndex = 0;
         let imagesFolderHandle = null;
+        let filingMode = 'player';
+        let lastQueuedFileName = '';
 
         window.onload = async function() {
-            try {
-                const response = await fetch('Player List.csv?v=' + new Date().getTime());
-                if (!response.ok) throw new Error("Could not load CSV file.");
-                const csvText = await response.text();
-                parseCSV(csvText);
-            } catch (error) {
-                alert("Could not automatically read 'Player List.csv'. Make sure this script is running out of your main directory folder root.");
-                console.error(error);
-            }
+            await loadPlayersCSV();
+            await loadSponsorsCSV();
         };
 
-        function parseCSV(text) {
+        async function loadPlayersCSV() {
+            try {
+                const response = await fetch('Player List.csv?v=' + new Date().getTime());
+                if (!response.ok) throw new Error("Could not load Player List.csv");
+                const csvText = await response.text();
+                parsePlayersCSV(csvText);
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        async function loadSponsorsCSV() {
+            try {
+                const response = await fetch('Sponsor List.csv?v=' + new Date().getTime());
+                if (!response.ok) throw new Error("Could not load Sponsor List.csv");
+                const csvText = await response.text();
+                parseSponsorsCSV(csvText);
+            } catch (error) {
+                console.warn("Sponsor List.csv not loaded yet:", error);
+            }
+        }
+
+        function splitCSVLine(line, separator) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    inQuotes = !inQuotes;
+                } else if (ch === separator && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += ch;
+                }
+            }
+            result.push(current.trim());
+            return result.map(v => v.replace(/^"|"$/g, '').trim());
+        }
+
+        function parsePlayersCSV(text) {
             const cleanText = text.replace(/^\uFEFF/, "").replace(/\r/g, "");
             const lines = cleanText.split('\n').filter(line => line.trim() !== '');
             if (lines.length < 2) return;
 
             const separator = cleanText.includes(';') ? ';' : ',';
-            const headers = lines[0].split(separator).map(h => h.trim().toLowerCase().replace(/[^a-z0-9 ]/g, ''));
-            
+            const headers = splitCSVLine(lines[0], separator).map(h => h.toLowerCase().replace(/[^a-z0-9 ]/g, ''));
+
             let refIndex = headers.indexOf('ref');
             let lineUpNameIndex = headers.indexOf('line up name');
-            if (refIndex === -1) refIndex = 0; 
-            if (lineUpNameIndex === -1) lineUpNameIndex = 1; 
+            if (refIndex === -1) refIndex = 0;
+            if (lineUpNameIndex === -1) lineUpNameIndex = 1;
 
             playerData = [];
             for (let i = 1; i < lines.length; i++) {
-                const cols = lines[i].split(separator);
+                const cols = splitCSVLine(lines[i], separator);
                 if (cols.length > Math.max(refIndex, lineUpNameIndex)) {
-                    const rawRef = cols[refIndex].trim();
-                    const rawName = cols[lineUpNameIndex].trim();
+                    const rawRef = cols[refIndex];
+                    const rawName = cols[lineUpNameIndex];
                     if (rawRef && rawName) {
                         playerData.push({ ref: rawRef, lineUpName: rawName });
                     }
@@ -303,25 +452,70 @@
             playerData.sort((a, b) => a.lineUpName.localeCompare(b.lineUpName, undefined, { sensitivity: 'base' }));
         }
 
-        // Connect to the local parent 'Images' directory folder mapping structure
+        function parseSponsorsCSV(text) {
+            const cleanText = text.replace(/^\uFEFF/, "").replace(/\r/g, "");
+            const lines = cleanText.split('\n').filter(line => line.trim() !== '');
+            if (lines.length < 2) return;
+
+            const separator = cleanText.includes(';') ? ';' : ',';
+            const headers = splitCSVLine(lines[0], separator).map(h => h.toLowerCase().replace(/[^a-z0-9 ]/g, ''));
+
+            let refIndex = headers.findIndex(h => h === 'ref' || h === 'sponsor ref' || h === 'code' || h === 'id');
+            let nameIndex = headers.findIndex(h => h === 'sponsor' || h === 'sponsor name' || h === 'name' || h === 'company');
+            if (refIndex === -1) refIndex = 0;
+            if (nameIndex === -1) nameIndex = colsLengthFallback(lines[1], separator, refIndex);
+
+            sponsorData = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = splitCSVLine(lines[i], separator);
+                const rawRef = cols[refIndex] || '';
+                const rawName = cols[nameIndex] || rawRef;
+                if (rawRef) {
+                    sponsorData.push({ ref: rawRef, name: rawName });
+                }
+            }
+
+            sponsorData.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+        }
+
+        function colsLengthFallback(sampleLine, separator, refIndex) {
+            const cols = splitCSVLine(sampleLine, separator);
+            return cols.length > 1 ? (refIndex === 0 ? 1 : 0) : 0;
+        }
+
+        function setFilingMode(mode) {
+            filingMode = mode;
+            document.getElementById('mode-player').classList.toggle('active', mode === 'player');
+            document.getElementById('mode-sponsor').classList.toggle('active', mode === 'sponsor');
+            document.getElementById('mode-other').classList.toggle('active', mode === 'other');
+
+            document.getElementById('panel-player').style.display = mode === 'player' ? 'block' : 'none';
+            document.getElementById('panel-sponsor').style.display = mode === 'sponsor' ? 'block' : 'none';
+            document.getElementById('panel-other').style.display = mode === 'other' ? 'block' : 'none';
+
+            calculateNextSequenceFile();
+        }
+
         async function connectImagesFolder() {
             try {
                 imagesFolderHandle = await window.showDirectoryPicker({
                     mode: 'readwrite'
                 });
-                
+
                 document.getElementById('folderStatusDot').classList.add('connected');
                 document.getElementById('folderStatusText').textContent = "Images Folder Linked Safely";
                 document.getElementById('folderStatusText').style.color = "var(--accent-green)";
-                
-                populateDropdown();
+
+                populatePlayerDropdown();
+                populateSponsorDropdown();
+                calculateNextSequenceFile();
             } catch (err) {
                 console.error(err);
                 alert("Permission to folder directory was rejected or closed out.");
             }
         }
 
-        function populateDropdown() {
+        function populatePlayerDropdown() {
             const select = document.getElementById('playerSelect');
             select.disabled = false;
             select.innerHTML = '<option value="">-- Choose Target Player --</option>';
@@ -329,25 +523,37 @@
             const sortedPlayers = [...playerData].sort((a, b) =>
                 a.lineUpName.localeCompare(b.lineUpName, undefined, { sensitivity: 'base' })
             );
-            
+
             sortedPlayers.forEach(player => {
                 const option = document.createElement('option');
                 option.value = player.ref;
                 option.textContent = `${player.lineUpName} (${player.ref})`;
                 select.appendChild(option);
             });
-            
-            select.removeEventListener('change', calculateNextSequenceFile);
-            select.addEventListener('change', calculateNextSequenceFile);
         }
 
-        // Intake photo load queue file listener
+        function populateSponsorDropdown() {
+            const select = document.getElementById('sponsorSelect');
+            select.disabled = false;
+            select.innerHTML = '<option value="">-- Choose Target Sponsor --</option>';
+
+            sponsorData.forEach(sponsor => {
+                const option = document.createElement('option');
+                option.value = sponsor.ref;
+                option.textContent = sponsor.name && sponsor.name !== sponsor.ref
+                    ? `${sponsor.name} (${sponsor.ref})`
+                    : sponsor.ref;
+                select.appendChild(option);
+            });
+        }
+
         document.getElementById('imageLoader').addEventListener('change', function(e) {
             const files = Array.from(e.target.files);
-            if(files.length === 0) return;
+            if (files.length === 0) return;
 
             imageQueue = files;
             currentQueueIndex = 0;
+            lastQueuedFileName = '';
             displayCurrentQueuePhoto();
         });
 
@@ -356,7 +562,7 @@
             const counter = document.getElementById('queueCounter');
             const skipBtn = document.getElementById('skipBtn');
 
-            if(currentQueueIndex >= imageQueue.length) {
+            if (currentQueueIndex >= imageQueue.length) {
                 container.innerHTML = '<div class="placeholder-text"><p style="color:var(--accent-green)">All done! Queue is completely clear.</p></div>';
                 counter.style.display = "none";
                 skipBtn.style.display = "none";
@@ -369,6 +575,12 @@
             skipBtn.style.display = "block";
 
             const file = imageQueue[currentQueueIndex];
+            if (file.name !== lastQueuedFileName) {
+                lastQueuedFileName = file.name;
+                const baseName = file.name.replace(/\.[^/.]+$/, '');
+                document.getElementById('otherRenameInput').value = baseName;
+            }
+
             const reader = new FileReader();
             reader.onload = function(event) {
                 container.innerHTML = `<img src="${event.target.result}" alt="Current Target Queue Image">`;
@@ -377,12 +589,49 @@
             reader.readAsDataURL(file);
         }
 
-        // Check inside selected player's directory and detect highest increment index sequence
+        function getFileExtension(filename) {
+            const idx = filename.lastIndexOf('.');
+            return idx !== -1 ? filename.substring(idx).toLowerCase() : '.jpg';
+        }
+
+        function sanitizeFileBase(name) {
+            return (name || '').trim().replace(/[<>:"/\\|?*]+/g, '_');
+        }
+
+        async function fileExistsInDir(dirHandle, filename) {
+            try {
+                await dirHandle.getFileHandle(filename, { create: false });
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function getNextSponsorFilename(dirHandle, sponsorRef, shape, ext) {
+            const basePrefix = `${sponsorRef}${shape}`;
+            if (!dirHandle) {
+                return `${basePrefix}${ext}`;
+            }
+
+            const firstCandidate = `${basePrefix}${ext}`;
+            if (!(await fileExistsInDir(dirHandle, firstCandidate))) {
+                return firstCandidate;
+            }
+
+            let counter = 1;
+            while (true) {
+                const candidate = `${basePrefix}${counter}${ext}`;
+                if (!(await fileExistsInDir(dirHandle, candidate))) {
+                    return candidate;
+                }
+                counter++;
+            }
+        }
+
         async function calculateNextSequenceFile() {
-            const selectedRef = document.getElementById('playerSelect').value;
             const saveBtn = document.getElementById('saveBtn');
-            
-            if(!selectedRef || currentQueueIndex >= imageQueue.length) {
+
+            if (currentQueueIndex >= imageQueue.length) {
                 document.getElementById('targetFolder').textContent = "None";
                 document.getElementById('targetFilename').textContent = "None";
                 saveBtn.disabled = true;
@@ -390,78 +639,177 @@
             }
 
             const currentFile = imageQueue[currentQueueIndex];
-            const originalExtension = currentFile.name.substring(currentFile.name.lastIndexOf('.')).toLowerCase() || '.jpg';
+            const originalExtension = getFileExtension(currentFile.name);
 
-            document.getElementById('targetFolder').textContent = `Images/${selectedRef}/`;
-            saveBtn.disabled = false;
+            if (filingMode === 'player') {
+                const selectedRef = document.getElementById('playerSelect').value;
+                const isHeadshot = document.getElementById('headshotCheckbox').checked;
 
-            if (!imagesFolderHandle) {
-                // Fallback UI layout info representation if not in standard security environment setup loop
-                document.getElementById('targetFilename').textContent = `01${originalExtension} (Download Prompt Fallback)`;
-                return;
-            }
-
-            try {
-                let playerDirHandle;
-                try {
-                    playerDirHandle = await imagesFolderHandle.getDirectoryHandle(selectedRef, { create: true });
-                } catch(e) {
-                    // Create if missing entirely
-                    playerDirHandle = await imagesFolderHandle.getDirectoryHandle(selectedRef, { create: true });
+                if (!selectedRef) {
+                    document.getElementById('targetFolder').textContent = "None";
+                    document.getElementById('targetFilename').textContent = "None";
+                    saveBtn.disabled = true;
+                    return;
                 }
 
-                let highestNum = 0;
-                for await (const entry of playerDirHandle.values()) {
-                    if (entry.kind === 'file') {
-                        const nameWithoutExt = entry.name.substring(0, entry.name.lastIndexOf('.'));
-                        const numValue = parseInt(nameWithoutExt, 10);
-                        if (!isNaN(numValue) && numValue > highestNum) {
-                            highestNum = numValue;
+                document.getElementById('targetFolder').textContent = `Images/${selectedRef}/`;
+                saveBtn.disabled = false;
+
+                if (isHeadshot) {
+                    document.getElementById('targetFilename').textContent = 'HS.png';
+                    return;
+                }
+
+                if (!imagesFolderHandle) {
+                    document.getElementById('targetFilename').textContent = `01${originalExtension} (Download Prompt Fallback)`;
+                    return;
+                }
+
+                try {
+                    const playerDirHandle = await imagesFolderHandle.getDirectoryHandle(selectedRef, { create: true });
+                    let highestNum = 0;
+                    for await (const entry of playerDirHandle.values()) {
+                        if (entry.kind === 'file') {
+                            const nameWithoutExt = entry.name.substring(0, entry.name.lastIndexOf('.'));
+                            const numValue = parseInt(nameWithoutExt, 10);
+                            if (!isNaN(numValue) && numValue > highestNum) {
+                                highestNum = numValue;
+                            }
                         }
                     }
+
+                    const nextNum = highestNum + 1;
+                    document.getElementById('targetFilename').textContent = String(nextNum).padStart(2, '0') + originalExtension;
+                } catch (err) {
+                    console.error("Directory scanning error:", err);
+                    document.getElementById('targetFilename').textContent = "01" + originalExtension;
+                }
+            } else if (filingMode === 'sponsor') {
+                const selectedSponsorRef = document.getElementById('sponsorSelect').value;
+                const shape = document.getElementById('sponsorShapeSelect').value;
+
+                if (!selectedSponsorRef) {
+                    document.getElementById('targetFolder').textContent = "None";
+                    document.getElementById('targetFilename').textContent = "None";
+                    saveBtn.disabled = true;
+                    return;
                 }
 
-                const nextNum = highestNum + 1;
-                const paddedFilename = String(nextNum).padStart(2, '0') + originalExtension;
-                document.getElementById('targetFilename').textContent = paddedFilename;
+                document.getElementById('targetFolder').textContent = `Images/${selectedSponsorRef}/`;
+                saveBtn.disabled = false;
 
-            } catch (err) {
-                console.error("Directory layout scanning error logic failed:", err);
-                document.getElementById('targetFilename').textContent = "01" + originalExtension;
+                if (!imagesFolderHandle) {
+                    document.getElementById('targetFilename').textContent = `${selectedSponsorRef}${shape}${originalExtension} (Download Prompt Fallback)`;
+                    return;
+                }
+
+                try {
+                    const sponsorDirHandle = await imagesFolderHandle.getDirectoryHandle(selectedSponsorRef, { create: true });
+                    const nextName = await getNextSponsorFilename(sponsorDirHandle, selectedSponsorRef, shape, originalExtension);
+                    document.getElementById('targetFilename').textContent = nextName;
+                } catch (err) {
+                    console.error("Sponsor directory scanning error:", err);
+                    document.getElementById('targetFilename').textContent = `${selectedSponsorRef}${shape}${originalExtension}`;
+                }
+            } else if (filingMode === 'other') {
+                const rawName = sanitizeFileBase(document.getElementById('otherRenameInput').value);
+                document.getElementById('targetFolder').textContent = "Images/Other/";
+
+                if (!rawName) {
+                    document.getElementById('targetFilename').textContent = "Enter a filename";
+                    saveBtn.disabled = true;
+                    return;
+                }
+
+                const hasExplicitExt = /\.[a-z0-9]{2,5}$/i.test(rawName);
+                const finalName = hasExplicitExt ? rawName : `${rawName}${originalExtension}`;
+                document.getElementById('targetFilename').textContent = finalName;
+                saveBtn.disabled = false;
             }
+        }
+
+        async function convertFileToPngBlob(file) {
+            if (file.type === 'image/png') return file;
+
+            const bitmap = await createImageBitmap(file);
+            const canvas = document.createElement('canvas');
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(bitmap, 0, 0);
+            bitmap.close();
+
+            return await new Promise((resolve, reject) => {
+                canvas.toBlob(blob => {
+                    if (blob) resolve(blob);
+                    else reject(new Error("Failed to convert image to PNG."));
+                }, 'image/png');
+            });
         }
 
         async function processAndSaveCurrentPhoto() {
-            const selectedRef = document.getElementById('playerSelect').value;
-            if(!selectedRef || currentQueueIndex >= imageQueue.length) return;
+            if (currentQueueIndex >= imageQueue.length) return;
 
             const file = imageQueue[currentQueueIndex];
-            const targetFilename = document.getElementById('targetFilename').textContent;
+            const originalExtension = getFileExtension(file.name);
+            let targetSubFolder = '';
+            let targetFilename = document.getElementById('targetFilename').textContent;
+            let dataToWrite = file;
+
+            if (filingMode === 'player') {
+                const selectedRef = document.getElementById('playerSelect').value;
+                const isHeadshot = document.getElementById('headshotCheckbox').checked;
+                if (!selectedRef) return;
+
+                targetSubFolder = selectedRef;
+                if (isHeadshot) {
+                    targetFilename = 'HS.png';
+                    dataToWrite = await convertFileToPngBlob(file);
+                }
+            } else if (filingMode === 'sponsor') {
+                const selectedSponsorRef = document.getElementById('sponsorSelect').value;
+                const shape = document.getElementById('sponsorShapeSelect').value;
+                if (!selectedSponsorRef) return;
+
+                targetSubFolder = selectedSponsorRef;
+                if (imagesFolderHandle) {
+                    const sponsorDirHandle = await imagesFolderHandle.getDirectoryHandle(selectedSponsorRef, { create: true });
+                    targetFilename = await getNextSponsorFilename(sponsorDirHandle, selectedSponsorRef, shape, originalExtension);
+                } else {
+                    targetFilename = `${selectedSponsorRef}${shape}${originalExtension}`;
+                }
+            } else if (filingMode === 'other') {
+                const rawName = sanitizeFileBase(document.getElementById('otherRenameInput').value);
+                if (!rawName) return;
+
+                targetSubFolder = 'Other';
+                const hasExplicitExt = /\.[a-z0-9]{2,5}$/i.test(rawName);
+                targetFilename = hasExplicitExt ? rawName : `${rawName}${originalExtension}`;
+            }
 
             if (imagesFolderHandle) {
                 try {
-                    // Modern Auto File Direct to Folder logic injection
-                    const playerDirHandle = await imagesFolderHandle.getDirectoryHandle(selectedRef, { create: true });
-                    const newFileHandle = await playerDirHandle.getFileHandle(targetFilename, { create: true });
+                    const dirHandle = await imagesFolderHandle.getDirectoryHandle(targetSubFolder, { create: true });
+                    const newFileHandle = await dirHandle.getFileHandle(targetFilename, { create: true });
                     const writableStream = await newFileHandle.createWritable();
-                    
-                    await writableStream.write(file);
+
+                    await writableStream.write(dataToWrite);
                     await writableStream.close();
-                    
+
                     advanceQueue();
                 } catch (err) {
-                    console.error("Failed to write straight to directory. Falling back to browser standard download window trigger.", err);
-                    fallbackDownload(file, targetFilename);
+                    console.error("Failed to write straight to directory. Falling back to download.", err);
+                    fallbackDownload(dataToWrite, targetFilename);
                 }
             } else {
-                fallbackDownload(file, targetFilename);
+                fallbackDownload(dataToWrite, targetFilename);
             }
         }
 
-        function fallbackDownload(file, filename) {
+        function fallbackDownload(fileOrBlob, filename) {
             const link = document.createElement('a');
             link.download = filename;
-            link.href = URL.createObjectURL(file);
+            link.href = URL.createObjectURL(fileOrBlob);
             link.click();
             advanceQueue();
         }
@@ -476,4 +824,4 @@
         }
     </script>
 </body>
-</html>[cite: 7]
+</html>
