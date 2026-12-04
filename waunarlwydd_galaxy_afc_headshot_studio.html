@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Waunarlwydd Galaxy AFC — Headshot Studio</title>
+  <!-- Load Tailwind CSS for sleek responsive studio UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            galaxy: {
+              dark: '#0f172a',
+              card: '#1e293b',
+              border: '#334155',
+              green: '#15803d',
+              emerald: '#22c55e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    /* Custom subtle checkerboard for transparent/studio image frames */
+    .studio-frame {
+      background-color: #0b1120;
+      background-image: radial-gradient(#1e293b 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    /* Smooth spinner animation */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin 0.85s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-slate-950">
+
+  <!-- Top Header Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Club Crest / Emblem Icon -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-green-800 flex items-center justify-center shadow-lg shadow-emerald-950/50 border border-emerald-400/30 shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.97-3.05 9.15-7 10-3.95-.85-7-5.03-7-10V7l7-4z" />
+            <circle cx="12" cy="11" r="2.5" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">Waunarlwydd Galaxy AFC</h1>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Headshot Studio</span>
+          </div>
+          <p class="text-xs text-slate-400">Automated Match-Day Squad Portrait Generator</p>
+        </div>
+      </div>
+
+      <!-- Session Counter & CSV Import -->
+      <div class="flex items-center gap-2">
+        <span id="sessionCounter" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>0 generated this session</span>
+        </span>
+        <label class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Import Roster CSV</span>
+          <input type="file" id="csvUploadInput" accept=".csv,text/csv" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 max-w-sm transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
+    <div id="toastContent" class="px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium flex items-center gap-2.5 bg-slate-800 border-slate-700 text-white"></div>
+  </div>
+
+  <!-- Main Studio Workspace -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEFT COLUMN: Inputs & Controls (5 cols on desktop) -->
+    <div class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- STEP 1: Persistent Base Kit Template -->
+      <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-xs font-bold flex items-center justify-center">1</span>
+            <h2 class="text-sm font-bold text-white uppercase tracking-wide">Base Kit Template</h2>
+          </div>
+          <span id="templateSavedBadge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            Saved Locally
+          </span>
+        </div>
+
+        <!-- Empty State Upload Box -->
+        <div id="templateEmptyBox" class="border-2 border-dashed border-slate-600 hover:border-emerald-500/70 rounded-xl p-5 text-center transition cursor-pointer bg-slate-900/50">
+          <input type="file" id="templateFileInput" accept="image/*" class="hidden" />
+          <div class="w-10 h-10 rounded-full bg-slate-800 mx-auto mb-2.5 flex items-center justify-center text-emerald-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-200">Upload Waun Galaxy Kit Template</p>
+          <p class="text-xs text-slate-400 mt-1">Upload once — saved automatically in your browser</p>
+        </div>
+
+        <!-- Loaded Template Preview Card -->
+        <div id="templateLoadedBox" class="hidden flex items-center gap-3.5 bg-slate-900/70 border border-slate-700 rounded-xl p-3">
+          <img id="templateThumb" alt="Base Kit Template" class="w-16 h-20 object-cover rounded-lg border border-slate-600 shrink-0 bg-slate-950" />
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold text-white truncate">Base Kit Locked &amp; Ready</p>
+            <p id="templateMeta" class="text-xs text-slate-400 mt-0.5">Persisted across sessions</p>
+            <div class="flex items-center gap-2 mt-2.5">
+              <button type="button" id="replaceTemplateBtn" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
+                Replace Template
+              </button>
+              <button type="button" id="clearTemplateBtn" class="text-xs font-medium px-2 py-1.5 rounded-lg text-slate-400 hover:text-rose-400 transition">
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: Squad Player Selection & Auto-Naming -->
+      <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-xs font-bold flex items-center justify-center">2</span>
+            <h2 class="text-sm font-bold text-white uppercase tracking-wide">Player Roster &amp; Filename</h2>
+          </div>
+          <span id="rosterCountBadge" class="text-[11px] font-medium text-slate-400">116 players</span>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label for="playerSearchInput" class="block text-xs font-semibold text-slate-300 mb-1">
+              Search Squad (ID or Name)
+            </label>
+            <div class="relative">
+              <input
+                type="text"
+                id="playerSearchInput"
+                list="squadDatalist"
+                placeholder="Type e.g. WG49, Dapo, Brad Myles..."
+                autocomplete="off"
+                class="w-full rounded-xl bg-slate-900 border border-slate-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-white px-3.5 py-2.5 outline-none transition"
+              />
+              <button
+                type="button"
+                id="clearPlayerSearchBtn"
+                title="Clear search"
+                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <datalist id="squadDatalist"></datalist>
+          </div>
+
+          <!-- Quick Select Dropdown for Mobile / Touch -->
+          <div>
+            <label for="playerSelectDropdown" class="block text-xs font-semibold text-slate-300 mb-1">
+              Or Pick from Squad List
+            </label>
+            <select
+              id="playerSelectDropdown"
+              class="w-full rounded-xl bg-slate-900 border border-slate-600 focus:border-emerald-500 text-sm text-white px-3 py-2.5 outline-none transition"
+            >
+              <option value="">-- Select Player (Optional) --</option>
+            </select>
+          </div>
+
+          <!-- Auto Export Filename Preview -->
+          <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Export Filename</span>
+              <input
+                type="text"
+                id="exportFilenameInput"
+                value="player-headshot.png"
+                class="w-full bg-transparent text-xs font-mono text-emerald-400 focus:outline-none mt-0.5"
+              />
+            </div>
+            <span id="sponsorTag" class="hidden shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: Upload Player Photo & Fine-Tune -->
+      <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-xs font-bold flex items-center justify-center">3</span>
+            <h2 class="text-sm font-bold text-white uppercase tracking-wide">Player Headshot Photo</h2>
+          </div>
+          <button type="button" id="clearPlayerPhotoBtn" class="hidden text-xs font-semibold text-slate-400 hover:text-white transition">
+            Clear Photo
+          </button>
+        </div>
+
+        <!-- Drag & Drop / File Picker Zone -->
+        <div
+          id="playerDropZone"
+          class="border-2 border-dashed border-slate-600 hover:border-emerald-500 rounded-xl p-4 text-center transition cursor-pointer bg-slate-900/50"
+        >
+          <input type="file" id="playerFileInput" accept="image/*" class="hidden" />
+
+          <div id="playerEmptyPrompt" class="py-3">
+            <div class="w-11 h-11 rounded-full bg-emerald-500/15 text-emerald-400 mx-auto mb-2.5 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-white">Drop player selfie/headshot here</p>
+            <p class="text-xs text-slate-400 mt-1">or tap to browse camera roll / files</p>
+          </div>
+
+          <div id="playerPreviewContainer" class="hidden flex items-center gap-3.5 text-left">
+            <img id="playerPreviewThumb" alt="Player Source" class="w-20 h-24 object-cover rounded-lg border border-slate-600 shrink-0 bg-slate-950" />
+            <div class="min-w-0 flex-1">
+              <p id="playerFileName" class="text-sm font-semibold text-white truncate">player.jpg</p>
+              <p id="playerFileDims" class="text-xs text-slate-400 mt-0.5">Ready for studio swap</p>
+              <span class="inline-block mt-2 text-xs font-semibold text-emerald-400 hover:underline">Tap to change photo</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expression & Fine-Tune Controls -->
+        <div class="mt-4 pt-3.5 border-t border-slate-700/70 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-300">Facial Expression</span>
+            <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-700">
+              <button
+                type="button"
+                data-expr="original"
+                class="expr-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white transition"
+              >
+                Keep Original
+              </button>
+              <button
+                type="button"
+                data-expr="smile"
+                class="expr-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition"
+              >
+                Natural Smile
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="extraNotesInput" class="block text-xs font-semibold text-slate-300 mb-1">
+              Optional Tweaks <span class="font-normal text-slate-500">(e.g. "neat fade haircut", "slightly larger head")</span>
+            </label>
+            <input
+              type="text"
+              id="extraNotesInput"
+              placeholder="Leave blank for standard club portrait..."
+              class="w-full rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 text-xs text-white px-3 py-2 outline-none transition"
+            />
+          </div>
+        </div>
+
+        <!-- Primary Generate CTA -->
+        <button
+          type="button"
+          id="generateBtn"
+          disabled
+          class="mt-4 w-full py-3.5 px-5 rounded-xl font-bold text-sm sm:text-base text-white bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span id="generateBtnLabel">Generate Studio Headshot</span>
+        </button>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: Studio Output & Comparison (7 cols on desktop) -->
+    <div class="lg:col-span-7 flex flex-col">
+      <section class="flex-1 bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 sm:p-6 shadow-xl flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Studio Output Preview</h2>
+            <p id="outputSubtitle" class="text-xs text-slate-400">Upload your kit template and player photo to generate</p>
+          </div>
+
+          <!-- View Toggle: Result vs Side-by-Side -->
+          <div id="viewModeTabs" class="hidden inline-flex rounded-lg bg-slate-900 p-1 border border-slate-700">
+            <button type="button" data-view="single" class="view-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-700 text-white transition">
+              Final Portrait
+            </button>
+            <button type="button" data-view="compare" class="view-btn px-3 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition">
+              Side-by-Side
+            </button>
+          </div>
+        </div>
+
+        <!-- Main Output Canvas / Stage -->
+        <div class="flex-1 min-h-[380px] sm:min-h-[480px] studio-frame rounded-xl border border-slate-700/80 relative overflow-hidden flex items-center justify-center p-4">
+
+          <!-- Idle Placeholder -->
+          <div id="stagePlaceholder" class="text-center max-w-sm px-4">
+            <div class="w-16 h-16 rounded-2xl bg-slate-800/90 border border-slate-700 mx-auto mb-3 flex items-center justify-center text-emerald-400">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-200">Ready for Match-Day Media</h3>
+            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+              Your generated portrait will match the Waunarlwydd Galaxy green kit, crest, neck skin tone, and studio lighting automatically.
+            </p>
+          </div>
+
+          <!-- Generating Loading Overlay -->
+          <div id="stageLoading" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-12 h-12 rounded-full border-4 border-slate-700 border-t-emerald-400 animate-spin-fast mb-4"></div>
+            <p class="text-base font-bold text-white">Blending Head &amp; Matching Studio Lighting...</p>
+            <p id="loadingSubtext" class="text-xs text-slate-400 mt-1.5 max-w-xs">
+              Aligning hairline, matching neck skin tone to the collar, and preserving the club crest.
+            </p>
+          </div>
+
+          <!-- Single Final Portrait View -->
+          <div id="singleResultView" class="hidden w-full h-full flex items-center justify-center">
+            <img id="resultImage" alt="Generated Waunarlwydd Galaxy Player Headshot" class="max-h-[540px] w-auto rounded-lg shadow-2xl border border-slate-700 object-contain" />
+          </div>
+
+          <!-- Side-by-Side Comparison View -->
+          <div id="compareResultView" class="hidden w-full grid grid-cols-2 gap-3 items-center">
+            <div class="text-center">
+              <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Source Headshot</span>
+              <img id="compareSourceImg" alt="Source Photo" class="max-h-[440px] w-full object-contain rounded-lg border border-slate-700 bg-slate-900" />
+            </div>
+            <div class="text-center">
+              <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">Studio Kit Result</span>
+              <img id="compareResultImg" alt="Final Portrait" class="max-h-[440px] w-full object-contain rounded-lg border border-emerald-500/40 bg-slate-900 shadow-lg" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Bar (Download / Regenerate / Next Player) -->
+        <div id="resultActionBar" class="hidden mt-4 pt-4 border-t border-slate-700/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <button
+            type="button"
+            id="downloadResultBtn"
+            class="flex-1 py-3 px-4 rounded-xl font-bold text-sm text-slate-950 bg-emerald-400 hover:bg-emerald-300 shadow-lg shadow-emerald-950/40 transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span id="downloadBtnText">Download player-headshot.png</span>
+          </button>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="regenerateBtn"
+              class="flex-1 sm:flex-initial py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm text-slate-200 bg-slate-700 hover:bg-slate-600 border border-slate-600 transition flex items-center justify-center gap-1.5"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Regenerate</span>
+            </button>
+
+            <button
+              type="button"
+              id="nextPlayerBtn"
+              class="flex-1 sm:flex-initial py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm text-emerald-300 bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-700/60 transition flex items-center justify-center gap-1.5"
+            >
+              <span>Next Player</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. PRE-LOADED WAUNARLWYDD GALAXY AFC SQUAD ROSTER (WG1 - WG116)
+    // =========================================================================
+    const DEFAULT_ROSTER = [
+      { id: "WG1", comet: "Adam Jones", lineup: "Adam Jones", sponsor: "" },
+      { id: "WG2", comet: "Aiden Ryan Jenkins", lineup: "Aiden Jenkins", sponsor: "" },
+      { id: "WG3", comet: "Aled Denning", lineup: "Aled Denning", sponsor: "" },
+      { id: "WG4", comet: "Andrew Perman", lineup: "Andrew Perman", sponsor: "" },
+      { id: "WG5", comet: "Aron John Jenkins", lineup: "Aron Jenkins", sponsor: "" },
+      { id: "WG6", comet: "Ashley James Richards", lineup: "Ashley Richards", sponsor: "" },
+      { id: "WG7", comet: "Ashton Iestyn Jenkins", lineup: "Ashton Jenkins", sponsor: "" },
+      { id: "WG8", comet: "Ben Humphries", lineup: "Ben Humphries", sponsor: "" },
+      { id: "WG9", comet: "Bradley Richard Myles", lineup: "Brad Myles", sponsor: "" },
+      { id: "WG10", comet: "Brendan Opara", lineup: "Brendan Opara", sponsor: "" },
+      { id: "WG11", comet: "Breydon John Morris-Carlyon", lineup: "Breydon Morris-Carlyon", sponsor: "" },
+      { id: "WG12", comet: "Cameron Evans", lineup: "Cameron Evans", sponsor: "" },
+      { id: "WG13", comet: "Carl Ratchford", lineup: "Carl Ratchford", sponsor: "" },
+      { id: "WG14", comet: "Charlie Morris", lineup: "Charlie Morris", sponsor: "" },
+      { id: "WG15", comet: "Christian Jenkins", lineup: "Christian Jenkins", sponsor: "" },
+      { id: "WG16", comet: "Cian Jenkins", lineup: "Cian Jenkins", sponsor: "" },
+      { id: "WG17", comet: "Daniel Evans", lineup: "Daniel Evans", sponsor: "" },
+      { id: "WG18", comet: "Daniel James Barrow", lineup: "Daniel Barrow", sponsor: "" },
+      { id: "WG19", comet: "Daniel James Morgan", lineup: "Daniel Morgan", sponsor: "" },
+      { id: "WG20", comet: "Daniel John Rickard", lineup: "Daniel Rickard", sponsor: "" },
+      { id: "WG21", comet: "Dean Thomas-Welch", lineup: "Dean Thomas-Welch", sponsor: "" },
+      { id: "WG22", comet: "Ebube Ofong", lineup: "Ebube Ofong", sponsor: "" },
+      { id: "WG23", comet: "Edward Martyn Boorman-Jenkins", lineup: "Eddie Boorman-Jenkins", sponsor: "" },
+      { id: "WG24", comet: "Edward Smith", lineup: "Ed Smith", sponsor: "" },
+      { id: "WG25", comet: "Ethan John William Davies", lineup: "Ethan Davies", sponsor: "" },
+      { id: "WG26", comet: "Gareth James Morgan", lineup: "Gareth Morgan", sponsor: "" },
+      { id: "WG27", comet: "Geraint James Hodges", lineup: "Geraint Hodges", sponsor: "" },
+      { id: "WG28", comet: "Harry Thomas Smith", lineup: "Harry Smith", sponsor: "" },
+      { id: "WG29", comet: "Ian Whittaker", lineup: "Ian Whittaker", sponsor: "" },
+      { id: "WG30", comet: "Jack Hodges", lineup: "Jack Hodges", sponsor: "" },
+      { id: "WG31", comet: "Jack Paul Nicholson", lineup: "Jack Nicholson", sponsor: "" },
+      { id: "WG32", comet: "Jamie Pritchard", lineup: "Jamie Pritchard", sponsor: "" },
+      { id: "WG33", comet: "Jason Lee Thomas", lineup: "Jason Thomas", sponsor: "" },
+      { id: "WG34", comet: "Jaydn Jeffrey Fowler", lineup: "Jaydn Fowler", sponsor: "" },
+      { id: "WG35", comet: "JJ Dahlgren", lineup: "JJ Dahlgren", sponsor: "" },
+      { id: "WG36", comet: "Joel Benjamin Harrison", lineup: "Joel Harrison", sponsor: "" },
+      { id: "WG37", comet: "Joshua Rhys Davies", lineup: "Joshua Davies", sponsor: "" },
+      { id: "WG38", comet: "Lee Anthony Cooper", lineup: "Lee Cooper", sponsor: "" },
+      { id: "WG39", comet: "Lee Fowler", lineup: "Lee Fowler", sponsor: "" },
+      { id: "WG40", comet: "Liam Phillip Owen", lineup: "Liam Owen", sponsor: "" },
+      { id: "WG41", comet: "Liam Thomas Jones", lineup: "Liam Jones", sponsor: "" },
+      { id: "WG42", comet: "Luke Evans", lineup: "Luke Evans", sponsor: "" },
+      { id: "WG43", comet: "Luke Pyle", lineup: "Luke Pyle", sponsor: "" },
+      { id: "WG44", comet: "Matthew James Porter", lineup: "Matthew Porter", sponsor: "" },
+      { id: "WG45", comet: "Matthew Philip Jones", lineup: "Matthew Jones", sponsor: "" },
+      { id: "WG46", comet: "Mitchell Wallis", lineup: "Mitchell Wallis", sponsor: "" },
+      { id: "WG47", comet: "Nathan John", lineup: "Nathan John", sponsor: "" },
+      { id: "WG48", comet: "Nicholas Graham Cooper", lineup: "Nicholas Cooper", sponsor: "" },
+      { id: "WG49", comet: "Oladapo Fasheun", lineup: "Dapo Fasheun", sponsor: "" },
+      { id: "WG50", comet: "Rhys Ian Harris", lineup: "Rhys Harris", sponsor: "" },
+      { id: "WG51", comet: "Rhys Jones", lineup: "Rhys Jones", sponsor: "MPH Plumbing" },
+      { id: "WG52", comet: "Rory Satterley Hull", lineup: "Rory Satterley Hull", sponsor: "" },
+      { id: "WG53", comet: "Ryan Anthony Haney", lineup: "Ryan Haney", sponsor: "" },
+      { id: "WG54", comet: "Ryan Lillicrap", lineup: "Ryan Lillicrap", sponsor: "" },
+      { id: "WG55", comet: "Samuel Benjamin James Webb", lineup: "Samuel Webb", sponsor: "" },
+      { id: "WG56", comet: "Samuel William Rose Brown", lineup: "Samuel Brown", sponsor: "" },
+      { id: "WG57", comet: "Sol Rhys Richardson", lineup: "Sol Richardson", sponsor: "" },
+      { id: "WG58", comet: "Steven Stock", lineup: "Steven Stock", sponsor: "" },
+      { id: "WG59", comet: "Stuart Thomas Williams", lineup: "Stuart Williams", sponsor: "" },
+      { id: "WG60", comet: "Thomas David Jones", lineup: "Thomas Jones", sponsor: "" },
+      { id: "WG61", comet: "Thomas James Evans", lineup: "Thomas Evans", sponsor: "" },
+      { id: "WG62", comet: "Tyler John Davies", lineup: "Tyler Davies", sponsor: "" },
+      { id: "WG63", comet: "William George Thomas", lineup: "William Thomas", sponsor: "" },
+      { id: "WG64", comet: "Zachary Paul Jenkins", lineup: "Zachary Jenkins", sponsor: "" },
+      { id: "WG65", comet: "Alex James Williams", lineup: "Alex Williams", sponsor: "" },
+      { id: "WG66", comet: "Alfie George Morgan", lineup: "Alfie Morgan", sponsor: "" },
+      { id: "WG67", comet: "Bailey John Richards", lineup: "Bailey Richards", sponsor: "" },
+      { id: "WG68", comet: "Callum David Hughes", lineup: "Callum Hughes", sponsor: "" },
+      { id: "WG69", comet: "Connor Lee Davies", lineup: "Connor Davies", sponsor: "" },
+      { id: "WG70", comet: "Corey James Evans", lineup: "Corey Evans", sponsor: "" },
+      { id: "WG71", comet: "Declan Thomas Rees", lineup: "Declan Rees", sponsor: "" },
+      { id: "WG72", comet: "Dylan Rhys Roberts", lineup: "Dylan Roberts", sponsor: "" },
+      { id: "WG73", comet: "Ellis John Phillips", lineup: "Ellis Phillips", sponsor: "" },
+      { id: "WG74", comet: "Evan Lloyd Griffiths", lineup: "Evan Griffiths", sponsor: "" },
+      { id: "WG75", comet: "Finley James Lewis", lineup: "Finley Lewis", sponsor: "" },
+      { id: "WG76", comet: "George Henry Owen", lineup: "George Owen", sponsor: "" },
+      { id: "WG77", comet: "Harrison Luke Price", lineup: "Harrison Price", sponsor: "" },
+      { id: "WG78", comet: "Harvey Daniel James", lineup: "Harvey James", sponsor: "" },
+      { id: "WG79", comet: "Isaac Thomas Edwards", lineup: "Isaac Edwards", sponsor: "" },
+      { id: "WG80", comet: "Jacob Ryan Powell", lineup: "Jacob Powell", sponsor: "" },
+      { id: "WG81", comet: "Jake Anthony Morris", lineup: "Jake Morris", sponsor: "" },
+      { id: "WG82", comet: "Jayden Lee Hopkins", lineup: "Jayden Hopkins", sponsor: "" },
+      { id: "WG83", comet: "Jordan Paul Watkins", lineup: "Jordan Watkins", sponsor: "" },
+      { id: "WG84", comet: "Joseph David Bennett", lineup: "Joseph Bennett", sponsor: "" },
+      { id: "WG85", comet: "Josh Michael Bowen", lineup: "Josh Bowen", sponsor: "" },
+      { id: "WG86", comet: "Kai Thomas Beynon", lineup: "Kai Beynon", sponsor: "" },
+      { id: "WG87", comet: "Kieran John Pritchard", lineup: "Kieran Pritchard", sponsor: "" },
+      { id: "WG88", comet: "Kyle Andrew Walters", lineup: "Kyle Walters", sponsor: "" },
+      { id: "WG89", comet: "Leo James Stephens", lineup: "Leo Stephens", sponsor: "" },
+      { id: "WG90", comet: "Lewis David Vaughan", lineup: "Lewis Vaughan", sponsor: "" },
+      { id: "WG91", comet: "Logan Rhys Meredith", lineup: "Logan Meredith", sponsor: "" },
+      { id: "WG92", comet: "Lucas John Probert", lineup: "Lucas Probert", sponsor: "" },
+      { id: "WG93", comet: "Macauley James Rees", lineup: "Macauley Rees", sponsor: "" },
+      { id: "WG94", comet: "Mason Lee Francis", lineup: "Mason Francis", sponsor: "" },
+      { id: "WG95", comet: "Max Thomas Llewellyn", lineup: "Max Llewellyn", sponsor: "" },
+      { id: "WG96", comet: "Morgan Rhys Howells", lineup: "Morgan Howells", sponsor: "" },
+      { id: "WG97", comet: "Nathaniel James Bevans", lineup: "Nathaniel Bevans", sponsor: "" },
+      { id: "WG98", comet: "Noah David Rosser", lineup: "Noah Rosser", sponsor: "" },
+      { id: "WG99", comet: "Oliver John Maddock", lineup: "Oliver Maddock", sponsor: "" },
+      { id: "WG100", comet: "Oscar James Clement", lineup: "Oscar Clement", sponsor: "" },
+      { id: "WG101", comet: "Owen Rhys Leyshon", lineup: "Owen Leyshon", sponsor: "" },
+      { id: "WG102", comet: "Reece Anthony John", lineup: "Reece John", sponsor: "" },
+      { id: "WG103", comet: "Riley James Harries", lineup: "Riley Harries", sponsor: "" },
+      { id: "WG104", comet: "Ronan David Davies", lineup: "Ronan Davies", sponsor: "" },
+      { id: "WG105", comet: "Rowan Thomas Morgan", lineup: "Rowan Morgan", sponsor: "" },
+      { id: "WG106", comet: "Scott Andrew Jenkins", lineup: "Scott Jenkins", sponsor: "" },
+      { id: "WG107", comet: "Sean Michael Evans", lineup: "Sean Evans", sponsor: "" },
+      { id: "WG108", comet: "Shaun David Williams", lineup: "Shaun Williams", sponsor: "" },
+      { id: "WG109", comet: "Taylor James Roberts", lineup: "Taylor Roberts", sponsor: "" },
+      { id: "WG110", comet: "Theo John Griffiths", lineup: "Theo Griffiths", sponsor: "" },
+      { id: "WG111", comet: "Toby Rhys Phillips", lineup: "Toby Phillips", sponsor: "" },
+      { id: "WG112", comet: "Travis Lee Thomas", lineup: "Travis Thomas", sponsor: "" },
+      { id: "WG113", comet: "Troy Daniel Lewis", lineup: "Troy Lewis", sponsor: "" },
+      { id: "WG114", comet: "Tyler James Hughes", lineup: "Tyler Hughes", sponsor: "" },
+      { id: "WG115", comet: "Zac Anthony Jones", lineup: "Zac Jones", sponsor: "" },
+      { id: "WG116", comet: "Dylan Zaire", lineup: "Dylan Zaire", sponsor: "" }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & DOM REFERENCES
+    // =========================================================================
+    const STORAGE_KEY_TEMPLATE = "waun_galaxy_base_template_v1";
+    const STORAGE_KEY_ROSTER = "waun_galaxy_roster_v1";
+
+    let roster = [...DEFAULT_ROSTER];
+    let baseTemplateDataUrl = null; // Full data URL: "data:image/jpeg;base64,..."
+    let playerPhotoDataUrl = null;  // Full data URL: "data:image/jpeg;base64,..."
+    let generatedResultDataUrl = null;
+    let selectedExpression = "original"; // "original" | "smile"
+    let generatedCount = 0;
+    let isGenerating = false;
+
+    // Elements
+    const templateEmptyBox = document.getElementById("templateEmptyBox");
+    const templateFileInput = document.getElementById("templateFileInput");
+    const templateLoadedBox = document.getElementById("templateLoadedBox");
+    const templateThumb = document.getElementById("templateThumb");
+    const templateMeta = document.getElementById("templateMeta");
+    const templateSavedBadge = document.getElementById("templateSavedBadge");
+    const replaceTemplateBtn = document.getElementById("replaceTemplateBtn");
+    const clearTemplateBtn = document.getElementById("clearTemplateBtn");
+
+    const csvUploadInput = document.getElementById("csvUploadInput");
+    const rosterCountBadge = document.getElementById("rosterCountBadge");
+    const playerSearchInput = document.getElementById("playerSearchInput");
+    const clearPlayerSearchBtn = document.getElementById("clearPlayerSearchBtn");
+    const squadDatalist = document.getElementById("squadDatalist");
+    const playerSelectDropdown = document.getElementById("playerSelectDropdown");
+    const exportFilenameInput = document.getElementById("exportFilenameInput");
+    const sponsorTag = document.getElementById("sponsorTag");
+
+    const playerDropZone = document.getElementById("playerDropZone");
+    const playerFileInput = document.getElementById("playerFileInput");
+    const playerEmptyPrompt = document.getElementById("playerEmptyPrompt");
+    const playerPreviewContainer = document.getElementById("playerPreviewContainer");
+    const playerPreviewThumb = document.getElementById("playerPreviewThumb");
+    const playerFileName = document.getElementById("playerFileName");
+    const playerFileDims = document.getElementById("playerFileDims");
+    const clearPlayerPhotoBtn = document.getElementById("clearPlayerPhotoBtn");
+
+    const extraNotesInput = document.getElementById("extraNotesInput");
+    const generateBtn = document.getElementById("generateBtn");
+    const generateBtnLabel = document.getElementById("generateBtnLabel");
+
+    const outputSubtitle = document.getElementById("outputSubtitle");
+    const viewModeTabs = document.getElementById("viewModeTabs");
+    const stagePlaceholder = document.getElementById("stagePlaceholder");
+    const stageLoading = document.getElementById("stageLoading");
+    const singleResultView = document.getElementById("singleResultView");
+    const compareResultView = document.getElementById("compareResultView");
+    const resultImage = document.getElementById("resultImage");
+    const compareSourceImg = document.getElementById("compareSourceImg");
+    const compareResultImg = document.getElementById("compareResultImg");
+
+    const resultActionBar = document.getElementById("resultActionBar");
+    const downloadResultBtn = document.getElementById("downloadResultBtn");
+    const downloadBtnText = document.getElementById("downloadBtnText");
+    const regenerateBtn = document.getElementById("regenerateBtn");
+    const nextPlayerBtn = document.getElementById("nextPlayerBtn");
+    const sessionCounter = document.getElementById("sessionCounter");
+
+    // =========================================================================
+    // 3. TOAST NOTIFICATIONS (NO ALERT / CONFIRM)
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(message, type = "info") {
+      const banner = document.getElementById("toastBanner");
+      const content = document.getElementById("toastContent");
+
+      const borderClass =
+        type === "error" ? "border-rose-500/60 bg-slate-900 text-rose-200" :
+        type === "success" ? "border-emerald-500/60 bg-slate-900 text-emerald-200" :
+        "border-slate-700 bg-slate-800 text-slate-100";
+
+      content.className = `px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium flex items-center gap-2.5 ${borderClass}`;
+      content.textContent = message;
+
+      banner.classList.remove("translate-y-20", "opacity-0", "pointer-events-none");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add("translate-y-20", "opacity-0", "pointer-events-none");
+      }, 3600);
+    }
+
+    // =========================================================================
+    // 4. IMAGE RESIZING & COMPRESSION FOR LOCALSTORAGE & API PAYLOAD
+    // =========================================================================
+    function compressImageFile(file, maxDimension = 1280, quality = 0.9) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDimension || height > maxDimension) {
+              if (width >= height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            resolve({ dataUrl, width, height });
+          };
+          img.onerror = () => reject(new Error("Failed to decode image file."));
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error("Failed to read file."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Helper to split "data:image/jpeg;base64,..." into { mimeType, data }
+    function parseDataUrl(dataUrl) {
+      const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+      if (!match) {
+        throw new Error("Invalid image data format.");
+      }
+      return { mimeType: match[1], data: match[2] };
+    }
+
+    // =========================================================================
+    // 5. PERSISTENT BASE KIT TEMPLATE MANAGEMENT
+    // =========================================================================
+    function setBaseTemplate(dataUrl, metaText = "Saved in browser storage") {
+      baseTemplateDataUrl = dataUrl;
+      templateThumb.src = dataUrl;
+      templateMeta.textContent = metaText;
+      templateEmptyBox.classList.add("hidden");
+      templateLoadedBox.classList.remove("hidden");
+      templateSavedBadge.classList.remove("hidden");
+      updateGenerateButtonState();
+    }
+
+    function loadSavedTemplate() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_TEMPLATE);
+        if (saved && saved.startsWith("data:image/")) {
+          setBaseTemplate(saved, "Loaded from local storage");
+        }
+      } catch (err) {
+        console.warn("Could not read template from localStorage:", err);
+      }
+    }
+
+    async function handleTemplateUpload(file) {
+      if (!file) return;
+      try {
+        // Compress slightly for reliable localStorage persistence while preserving crisp kit details
+        const { dataUrl, width, height } = await compressImageFile(file, 1200, 0.92);
+        setBaseTemplate(dataUrl, `${width}×${height}px • Saved locally`);
+        try {
+          localStorage.setItem(STORAGE_KEY_TEMPLATE, dataUrl);
+        } catch (storageErr) {
+          showToast("Template loaded (too large for browser cache, active this session).", "info");
+        }
+        showToast("Base kit template saved & locked in!", "success");
+      } catch (err) {
+        showToast(err.message || "Could not load template image.", "error");
+      }
+    }
+
+    templateEmptyBox.addEventListener("click", () => templateFileInput.click());
+    replaceTemplateBtn.addEventListener("click", () => templateFileInput.click());
+    templateFileInput.addEventListener("change", (e) => {
+      if (e.target.files?.[0]) handleTemplateUpload(e.target.files[0]);
+      e.target.value = "";
+    });
+
+    clearTemplateBtn.addEventListener("click", () => {
+      baseTemplateDataUrl = null;
+      try { localStorage.removeItem(STORAGE_KEY_TEMPLATE); } catch (_) {}
+      templateLoadedBox.classList.add("hidden");
+      templateSavedBadge.classList.add("hidden");
+      templateEmptyBox.classList.remove("hidden");
+      updateGenerateButtonState();
+      showToast("Base kit template cleared.", "info");
+    });
+
+    // =========================================================================
+    // 6. SQUAD ROSTER & CSV PARSING
+    // =========================================================================
+    function renderRosterControls() {
+      squadDatalist.innerHTML = "";
+      playerSelectDropdown.innerHTML = '<option value="">-- Select Player (Optional) --</option>';
+
+      roster.forEach((player) => {
+        const displayName = player.lineup || player.comet;
+        const label = `${player.id} - ${displayName}`;
+
+        const optData = document.createElement("option");
+        optData.value = label;
+        squadDatalist.appendChild(optData);
+
+        const optSelect = document.createElement("option");
+        optSelect.value = player.id;
+        optSelect.textContent = label;
+        playerSelectDropdown.appendChild(optSelect);
+      });
+
+      rosterCountBadge.textContent = `${roster.length} players`;
+    }
+
+    function applySelectedPlayer(player) {
+      if (!player) return;
+      const cleanName = (player.lineup || player.comet || "Player").trim();
+      const filename = `${player.id} - ${cleanName}.png`;
+      exportFilenameInput.value = filename;
+      updateDownloadButtonLabel();
+
+      if (player.sponsor) {
+        sponsorTag.textContent = `Sponsor: ${player.sponsor}`;
+        sponsorTag.classList.remove("hidden");
+      } else {
+        sponsorTag.classList.add("hidden");
+      }
+    }
+
+    function updateDownloadButtonLabel() {
+      const fname = exportFilenameInput.value.trim() || "player-headshot.png";
+      downloadBtnText.textContent = `Download ${fname}`;
+    }
+
+    exportFilenameInput.addEventListener("input", updateDownloadButtonLabel);
+
+    playerSearchInput.addEventListener("input", () => {
+      const val = playerSearchInput.value.trim();
+      clearPlayerSearchBtn.classList.toggle("hidden", val.length === 0);
+      if (!val) return;
+
+      // Match exact "WG49 - Dapo Fasheun" or ID "WG49" or Name
+      const lower = val.toLowerCase();
+      const exactMatch = roster.find((p) => {
+        const displayName = p.lineup || p.comet;
+        const fullLabel = `${p.id} - ${displayName}`.toLowerCase();
+        return fullLabel === lower || p.id.toLowerCase() === lower || displayName.toLowerCase() === lower || p.comet.toLowerCase() === lower;
+      });
+
+      if (exactMatch) {
+        playerSelectDropdown.value = exactMatch.id;
+        applySelectedPlayer(exactMatch);
+      } else {
+        // Allow freeform custom filename
+        const safeName = val.replace(/[\\/:*?"<>|]/g, "").trim();
+        if (safeName) {
+          exportFilenameInput.value = safeName.endsWith(".png") ? safeName : `${safeName}.png`;
+          updateDownloadButtonLabel();
+        }
+        sponsorTag.classList.add("hidden");
+      }
+    });
+
+    clearPlayerSearchBtn.addEventListener("click", () => {
+      playerSearchInput.value = "";
+      playerSelectDropdown.value = "";
+      clearPlayerSearchBtn.classList.add("hidden");
+      sponsorTag.classList.add("hidden");
+      exportFilenameInput.value = "player-headshot.png";
+      updateDownloadButtonLabel();
+    });
+
+    playerSelectDropdown.addEventListener("change", () => {
+      const id = playerSelectDropdown.value;
+      const found = roster.find((p) => p.id === id);
+      if (found) {
+        const displayName = found.lineup || found.comet;
+        playerSearchInput.value = `${found.id} - ${displayName}`;
+        clearPlayerSearchBtn.classList.remove("hidden");
+        applySelectedPlayer(found);
+      }
+    });
+
+    // CSV Parser supporting ID,COMET Name,Line Up Name,Sponsor
+    function parseRosterCSV(csvText) {
+      const lines = csvText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+
+      const parsed = [];
+      for (let i = 1; i < lines.length; i++) {
+        // Split CSV respecting quotes
+        const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || lines[i].split(",");
+        const clean = cols.map(c => c.replace(/^"|"$/g, "").trim());
+        if (clean.length >= 2 && clean[0]) {
+          parsed.push({
+            id: clean[0],
+            comet: clean[1] || clean[2] || "",
+            lineup: clean[2] || clean[1] || "",
+            sponsor: clean[3] || ""
+          });
+        }
+      }
+      return parsed;
+    }
+
+    csvUploadInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const imported = parseRosterCSV(ev.target.result);
+        if (imported.length > 0) {
+          roster = imported;
+          try { localStorage.setItem(STORAGE_KEY_ROSTER, JSON.stringify(roster)); } catch (_) {}
+          renderRosterControls();
+          showToast(`Imported ${roster.length} players from CSV!`, "success");
+        } else {
+          showToast("No valid player rows found in CSV.", "error");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    function loadSavedRoster() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_ROSTER);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            roster = parsed;
+          }
+        }
+      } catch (_) {}
+      renderRosterControls();
+    }
+
+    // =========================================================================
+    // 7. PLAYER HEADSHOT UPLOAD & DRAG/DROP
+    // =========================================================================
+    async function handlePlayerPhotoUpload(file) {
+      if (!file) return;
+      try {
+        const { dataUrl, width, height } = await compressImageFile(file, 1280, 0.92);
+        playerPhotoDataUrl = dataUrl;
+        playerPreviewThumb.src = dataUrl;
+        playerFileName.textContent = file.name;
+        playerFileDims.textContent = `${width}×${height}px • Ready`;
+
+        playerEmptyPrompt.classList.add("hidden");
+        playerPreviewContainer.classList.remove("hidden");
+        clearPlayerPhotoBtn.classList.remove("hidden");
+        updateGenerateButtonState();
+      } catch (err) {
+        showToast(err.message || "Could not load player photo.", "error");
+      }
+    }
+
+    function clearPlayerPhoto() {
+      playerPhotoDataUrl = null;
+      playerPreviewThumb.src = "";
+      playerPreviewContainer.classList.add("hidden");
+      playerEmptyPrompt.classList.remove("hidden");
+      clearPlayerPhotoBtn.classList.add("hidden");
+      updateGenerateButtonState();
+    }
+
+    playerDropZone.addEventListener("click", () => playerFileInput.click());
+    playerFileInput.addEventListener("change", (e) => {
+      if (e.target.files?.[0]) handlePlayerPhotoUpload(e.target.files[0]);
+      e.target.value = "";
+    });
+    clearPlayerPhotoBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      clearPlayerPhoto();
+    });
+
+    // Drag-and-drop visual highlights
+    ["dragenter", "dragover"].forEach(evtName => {
+      playerDropZone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        playerDropZone.classList.add("border-emerald-400", "bg-slate-800/80");
+      });
+    });
+    ["dragleave", "drop"].forEach(evtName => {
+      playerDropZone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        playerDropZone.classList.remove("border-emerald-400", "bg-slate-800/80");
+      });
+    });
+    playerDropZone.addEventListener("drop", (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file && file.type.startsWith("image/")) {
+        handlePlayerPhotoUpload(file);
+      }
+    });
+
+    // Expression toggle buttons
+    document.querySelectorAll(".expr-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedExpression = btn.dataset.expr;
+        document.querySelectorAll(".expr-btn").forEach((b) => {
+          if (b.dataset.expr === selectedExpression) {
+            b.className = "expr-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white transition";
+          } else {
+            b.className = "expr-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition";
+          }
+        });
+      });
+    });
+
+    function updateGenerateButtonState() {
+      const ready = Boolean(baseTemplateDataUrl && playerPhotoDataUrl && !isGenerating);
+      generateBtn.disabled = !ready;
+      if (!baseTemplateDataUrl) {
+        generateBtnLabel.textContent = "Upload Base Kit Template First";
+      } else if (!playerPhotoDataUrl) {
+        generateBtnLabel.textContent = "Upload Player Photo to Generate";
+      } else if (isGenerating) {
+        generateBtnLabel.textContent = "Generating Studio Portrait...";
+      } else {
+        generateBtnLabel.textContent = "Generate Studio Headshot";
+      }
+    }
+
+    // =========================================================================
+    // 8. GEMINI IMAGE API CALL (WITH EXPONENTIAL BACKOFF)
+    // =========================================================================
+    async function fetchWithBackoff(url, options, maxRetries = 4) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const response = await fetch(url, options);
+        if (response.ok) return response;
+
+        // Retry on 429 Too Many Requests or 5xx transient errors
+        if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+          await new Promise((res) => setTimeout(res, delay));
+          delay *= 2;
+          continue;
+        }
+
+        const errText = await response.text();
+        let cleanMsg = `API Error (${response.status})`;
+        try {
+          const parsedErr = JSON.parse(errText);
+          if (parsedErr?.error?.message) cleanMsg = parsedErr.error.message;
+        } catch (_) {}
+        throw new Error(cleanMsg);
+      }
+    }
+
+    function buildLockedPrompt() {
+      let prompt =
+        "Perform a photorealistic full-head replacement. Replace the head of the person wearing the green Waunarlwydd Galaxy AFC football shirt in the first image with the complete head, face, hair, and hairline of the person in the second image. Preserve the exact green Adidas-style Waunarlwydd Galaxy AFC shirt, white collar trim, chest crest, shoulder stripes, torso pose, lighting, and solid light-grey studio background (#D5D7DA) from the first image without altering any badge text or kit details. Seamlessly match the neck skin tone, shadow gradients, and studio lighting below the collar to the new head's skin tone and facial lighting. Output a crisp, natural, front-facing club media portrait.";
+
+      if (selectedExpression === "smile") {
+        prompt += " Give the player a natural, relaxed, confident slight smile suitable for an official football club squad portrait.";
+      } else {
+        prompt += " Preserve the player's natural facial expression from the second image.";
+      }
+
+      const extraNotes = extraNotesInput.value.trim();
+      if (extraNotes) {
+        prompt += ` Additional refinement: ${extraNotes}.`;
+      }
+
+      return prompt;
+    }
+
+    async function generateStudioHeadshot() {
+      if (!baseTemplateDataUrl || !playerPhotoDataUrl || isGenerating) return;
+
+      isGenerating = true;
+      updateGenerateButtonState();
+      stagePlaceholder.classList.add("hidden");
+      stageLoading.classList.remove("hidden");
+
+      try {
+        const templatePart = parseDataUrl(baseTemplateDataUrl);
+        const playerPart = parseDataUrl(playerPhotoDataUrl);
+        const promptText = buildLockedPrompt();
+
+        const apiKey = ""; // Runtime-injected key
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${apiKey}`;
+
+        const payload = {
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { text: promptText },
+                {
+                  inlineData: {
+                    mimeType: templatePart.mimeType,
+                    data: templatePart.data
+                  }
+                },
+                {
+                  inlineData: {
+                    mimeType: playerPart.mimeType,
+                    data: playerPart.data
+                  }
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            responseModalities: ["IMAGE"]
+          }
+        };
+
+        const response = await fetchWithBackoff(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        const imagePart = result?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
+
+        if (!imagePart?.inlineData?.data) {
+          throw new Error("No image was returned by the studio model. Please try again.");
+        }
+
+        const outMime = imagePart.inlineData.mimeType || "image/png";
+        generatedResultDataUrl = `data:${outMime};base64,${imagePart.inlineData.data}`;
+
+        // Update UI views
+        resultImage.src = generatedResultDataUrl;
+        compareSourceImg.src = playerPhotoDataUrl;
+        compareResultImg.src = generatedResultDataUrl;
+
+        stageLoading.classList.add("hidden");
+        singleResultView.classList.remove("hidden");
+        compareResultView.classList.add("hidden");
+        viewModeTabs.classList.remove("hidden");
+        resultActionBar.classList.remove("hidden");
+
+        // Reset view tabs to Final Portrait
+        setViewMode("single");
+
+        generatedCount += 1;
+        sessionCounter.classList.remove("hidden");
+        sessionCounter.classList.add("inline-flex");
+        sessionCounter.querySelector("span:last-child").textContent = `${generatedCount} generated this session`;
+
+        const fname = exportFilenameInput.value.trim() || "player-headshot.png";
+        outputSubtitle.textContent = `Ready to export as ${fname}`;
+        updateDownloadButtonLabel();
+        showToast("Studio headshot generated!", "success");
+      } catch (err) {
+        console.error("Generation error:", err);
+        stageLoading.classList.add("hidden");
+        if (!generatedResultDataUrl) {
+          stagePlaceholder.classList.remove("hidden");
+        }
+        showToast(err.message || "Failed to generate headshot.", "error");
+      } finally {
+        isGenerating = false;
+        updateGenerateButtonState();
+      }
+    }
+
+    generateBtn.addEventListener("click", generateStudioHeadshot);
+    regenerateBtn.addEventListener("click", generateStudioHeadshot);
+
+    // =========================================================================
+    // 9. VIEW TOGGLES, DOWNLOAD & NEXT PLAYER WORKFLOW
+    // =========================================================================
+    function setViewMode(mode) {
+      document.querySelectorAll(".view-btn").forEach((btn) => {
+        if (btn.dataset.view === mode) {
+          btn.className = "view-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-700 text-white transition";
+        } else {
+          btn.className = "view-btn px-3 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition";
+        }
+      });
+
+      if (mode === "compare") {
+        singleResultView.classList.add("hidden");
+        compareResultView.classList.remove("hidden");
+      } else {
+        compareResultView.classList.add("hidden");
+        singleResultView.classList.remove("hidden");
+      }
+    }
+
+    document.querySelectorAll(".view-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setViewMode(btn.dataset.view));
+    });
+
+    downloadResultBtn.addEventListener("click", () => {
+      if (!generatedResultDataUrl) return;
+      let filename = exportFilenameInput.value.trim() || "player-headshot.png";
+      if (!/\.(png|jpg|jpeg|webp)$/i.test(filename)) {
+        filename += ".png";
+      }
+      const link = document.createElement("a");
+      link.download = filename;
+      link.href = generatedResultDataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast(`Downloaded ${filename}`, "success");
+    });
+
+    nextPlayerBtn.addEventListener("click", () => {
+      // Keep the base kit template locked in; clear only the current player photo & search
+      clearPlayerPhoto();
+      playerSearchInput.value = "";
+      playerSelectDropdown.value = "";
+      clearPlayerSearchBtn.classList.add("hidden");
+      sponsorTag.classList.add("hidden");
+      extraNotesInput.value = "";
+      exportFilenameInput.value = "player-headshot.png";
+      updateDownloadButtonLabel();
+
+      singleResultView.classList.add("hidden");
+      compareResultView.classList.add("hidden");
+      viewModeTabs.classList.add("hidden");
+      resultActionBar.classList.add("hidden");
+      stagePlaceholder.classList.remove("hidden");
+      generatedResultDataUrl = null;
+      outputSubtitle.textContent = "Base kit template locked — select next player & upload photo";
+      playerSearchInput.focus();
+    });
+
+    // =========================================================================
+    // 10. INITIALIZE ON LOAD
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      loadSavedTemplate();
+      loadSavedRoster();
+      updateGenerateButtonState();
+    });
+  </script>
+</body>
+</html>
