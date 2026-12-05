@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Waun Galaxy - Player Announcement Engine</title>
+    <title>Waun Galaxy - Results &amp; Scorers Studio</title>
     <style>
         :root {
             --bg-primary: #0f172a;
@@ -30,7 +30,7 @@
 
         .header-bar {
             width: 100%;
-            max-width: 1240px;
+            max-width: 1340px;
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
@@ -41,7 +41,7 @@
 
         h1 {
             margin: 0;
-            font-size: 1.8rem;
+            font-size: 1.85rem;
             font-weight: 800;
             letter-spacing: -0.025em;
         }
@@ -59,35 +59,67 @@
             letter-spacing: 0.05em;
         }
 
-        .exit-btn {
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .exit-btn, .link-file-btn {
             background-color: var(--bg-secondary);
             color: var(--text);
             border: 1px solid var(--border);
-            padding: 10px 18px;
+            padding: 10px 16px;
             border-radius: 6px;
             font-weight: 600;
             text-decoration: none;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             display: inline-flex;
             align-items: center;
             gap: 8px;
+            cursor: pointer;
             transition: background-color 0.2s ease, border-color 0.2s ease;
         }
 
-        .exit-btn:hover {
+        .exit-btn:hover, .link-file-btn:hover {
             background-color: var(--border);
             border-color: #64748b;
         }
 
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background-color: #f59e0b;
+        }
+
+        .status-dot.linked {
+            background-color: #22c55e;
+        }
+
         .container {
-            max-width: 1240px;
+            max-width: 1340px;
             width: 100%;
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 1.05fr 0.95fr;
             gap: 24px;
         }
 
-        @media (max-width: 960px) {
+        @media (max-width: 1024px) {
             .container {
                 grid-template-columns: 1fr;
             }
@@ -102,10 +134,13 @@
 
         .panel h2 {
             margin: 0 0 16px 0;
-            font-size: 1.2rem;
+            font-size: 1.15rem;
             border-bottom: 1px solid var(--border);
             padding-bottom: 8px;
             font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         .form-group {
@@ -120,24 +155,6 @@
             color: #94a3b8;
         }
 
-        .checkbox-label {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 8px;
-            font-size: 0.86rem;
-            font-weight: 700;
-            color: var(--text);
-            cursor: pointer;
-        }
-
-        .checkbox-label input[type="checkbox"] {
-            width: 16px;
-            height: 16px;
-            accent-color: var(--accent);
-            cursor: pointer;
-        }
-
         input[type="text"],
         input[type="number"],
         input[type="color"],
@@ -149,7 +166,7 @@
             border: 1px solid var(--border);
             border-radius: 6px;
             color: var(--text);
-            font-size: 0.92rem;
+            font-size: 0.9rem;
             font-family: inherit;
         }
 
@@ -176,19 +193,21 @@
             accent-color: var(--accent);
         }
 
-        textarea {
-            resize: vertical;
-            min-height: 62px;
-        }
-
         .row-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 12px;
         }
 
-        @media (max-width: 560px) {
-            .row-grid {
+        .score-grid {
+            display: grid;
+            grid-template-columns: 1.4fr 0.6fr 0.6fr 1.4fr;
+            gap: 10px;
+            align-items: end;
+        }
+
+        @media (max-width: 640px) {
+            .row-grid, .score-grid {
                 grid-template-columns: 1fr;
             }
         }
@@ -198,7 +217,7 @@
             border: 1px solid var(--border);
             color: var(--text);
             border-radius: 6px;
-            padding: 7px 11px;
+            padding: 8px 12px;
             font-size: 0.78rem;
             font-weight: 700;
             cursor: pointer;
@@ -207,6 +226,106 @@
 
         .mini-btn:hover {
             background: var(--border);
+        }
+
+        .mini-btn.accent {
+            background: var(--accent);
+            border-color: #22c55e;
+            color: #ffffff;
+        }
+
+        .mini-btn.danger {
+            color: #f87171;
+            border-color: #7f1d1d;
+        }
+
+        .mini-btn.danger:hover {
+            background: #450a0a;
+        }
+
+        .scorer-builder {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .scorer-add-row {
+            display: grid;
+            grid-template-columns: 1.4fr 1.1fr 0.7fr auto;
+            gap: 8px;
+            align-items: center;
+        }
+
+        @media (max-width: 640px) {
+            .scorer-add-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .scorer-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .scorer-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .scorer-chip button {
+            background: none;
+            border: none;
+            color: #f87171;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 0;
+            font-size: 0.9rem;
+        }
+
+        .poster-match-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .poster-match-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .poster-match-info strong {
+            display: block;
+            font-size: 0.92rem;
+            color: #ffffff;
+        }
+
+        .poster-match-info span {
+            display: block;
+            font-size: 0.78rem;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        .poster-match-actions {
+            display: flex;
+            gap: 6px;
         }
 
         .preview-panel {
@@ -249,7 +368,7 @@
 
         canvas {
             max-width: 100%;
-            max-height: 740px;
+            max-height: 780px;
             width: auto;
             height: auto;
             border-radius: 8px;
@@ -259,6 +378,7 @@
 
         .export-row {
             display: flex;
+            flex-wrap: wrap;
             gap: 10px;
             width: 100%;
             margin-top: 16px;
@@ -272,7 +392,7 @@
             padding: 12px 16px;
             border-radius: 6px;
             font-weight: 800;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             text-transform: uppercase;
             letter-spacing: 0.04em;
             cursor: pointer;
@@ -289,13 +409,20 @@
             padding: 12px 16px;
             border-radius: 6px;
             font-weight: 700;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             text-transform: uppercase;
             cursor: pointer;
         }
 
         .secondary-btn:hover {
             background-color: var(--border);
+        }
+
+        .csv-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
         }
 
         hr {
@@ -310,160 +437,219 @@
     <div class="header-bar">
         <div>
             <h1>Waun Galaxy Pro Media Engine</h1>
-            <div class="badge">Player Announcement Studio</div>
+            <div class="badge">Full-Time Results &amp; Scorers Studio</div>
         </div>
-        <a href="index.html" class="exit-btn">← Back to Dashboard</a>
+        <div class="header-actions">
+            <div class="status-pill">
+                <span id="csvStatusDot" class="status-dot"></span>
+                <span id="csvStatusText">Fixtures.csv: Read Mode</span>
+            </div>
+            <button type="button" class="link-file-btn" onclick="linkFixturesCSVFile()">Link Fixtures.csv for Direct Save</button>
+            <a href="index.html" class="exit-btn">← Back to Dashboard</a>
+        </div>
     </div>
 
     <div class="container">
-        <!-- Controls -->
+        <!-- Left Panel: Fixture Result Editor & Poster Queue -->
         <div class="panel">
-            <h2>Announcement Details</h2>
+            <h2>
+                <span>1. Match Result &amp; Scorers</span>
+                <button type="button" class="mini-btn" onclick="resetMatchForm()">+ New / Clear Form</button>
+            </h2>
+
+            <div class="form-group">
+                <label for="fixture-select">Select Fixture from Fixtures.csv (Autofills Teams &amp; Details)</label>
+                <select id="fixture-select" onchange="onFixtureSelected()">
+                    <option value="">-- Custom / Unlisted Match --</option>
+                </select>
+            </div>
 
             <div class="row-grid">
                 <div class="form-group">
-                    <label for="player-select">Select Player from Player List</label>
-                    <select id="player-select" onchange="onRosterPlayerSelected()">
-                        <option value="">-- Custom / Manual Player --</option>
+                    <label for="team-squad-input">Waun Galaxy Squad / Team</label>
+                    <input type="text" id="team-squad-input" value="Waun Galaxy" placeholder="e.g. Waun Galaxy Firsts" oninput="syncLiveEditor()">
+                </div>
+                <div class="form-group">
+                    <label for="competition-input">Competition / Round</label>
+                    <input type="text" id="competition-input" value="League Fixture" placeholder="e.g. Swansea Senior League" oninput="syncLiveEditor()">
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="match-date-input">Match Date (DD Month YYYY)</label>
+                    <input type="text" id="match-date-input" value="05 December 2026" placeholder="e.g. 05 December 2026" onblur="formatMatchDateInput()" oninput="syncLiveEditor()">
+                </div>
+                <div class="form-group">
+                    <label for="venue-input">Venue / Note (Optional)</label>
+                    <input type="text" id="venue-input" placeholder="e.g. Home / Elba Sports Complex" oninput="syncLiveEditor()">
+                </div>
+            </div>
+
+            <div class="score-grid form-group">
+                <div>
+                    <label for="home-team-input">Home Team</label>
+                    <input type="text" id="home-team-input" value="Waun Galaxy" oninput="syncLiveEditor()">
+                </div>
+                <div>
+                    <label for="home-score-input">Home</label>
+                    <input type="number" id="home-score-input" min="0" value="3" oninput="syncLiveEditor()">
+                </div>
+                <div>
+                    <label for="away-score-input">Away</label>
+                    <input type="number" id="away-score-input" min="0" value="1" oninput="syncLiveEditor()">
+                </div>
+                <div>
+                    <label for="away-team-input">Away Team</label>
+                    <input type="text" id="away-team-input" value="Opposition FC" oninput="syncLiveEditor()">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Waun Galaxy Goalscorers (Shown Vertically Under Our Team)</label>
+                <div class="scorer-builder">
+                    <div class="scorer-add-row">
+                        <select id="scorer-player-select" onchange="onScorerDropdownChange()">
+                            <option value="">-- Pick Player --</option>
+                        </select>
+                        <input type="text" id="scorer-custom-input" placeholder="Or type name (e.g. OG)">
+                        <input type="number" id="scorer-goals-input" min="1" max="15" value="1" title="Goals scored">
+                        <button type="button" class="mini-btn accent" onclick="addScorerToMatch()">+ Add</button>
+                    </div>
+                    <div id="scorer-chips-container" class="scorer-chips"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="potm-input">Player of the Match (Optional)</label>
+                <div style="display:flex; gap:8px;">
+                    <select id="potm-select" style="width: 48%;" onchange="onPotmDropdownChange()">
+                        <option value="">-- Pick from Roster --</option>
+                    </select>
+                    <input type="text" id="potm-input" placeholder="Or type POTM name" oninput="syncLiveEditor()">
+                </div>
+            </div>
+
+            <div class="csv-bar">
+                <button type="button" class="primary-btn" onclick="saveMatchToFixturesCSV()">
+                    Save Result to Fixtures.csv
+                </button>
+                <button type="button" class="secondary-btn" onclick="addCurrentMatchToPoster()">
+                    + Add Match to Poster
+                </button>
+            </div>
+
+            <hr>
+            <h2>
+                <span>2. Matches on Poster (<span id="poster-match-count">1</span>)</span>
+                <button type="button" class="mini-btn danger" onclick="clearPosterMatches()">Clear Extra Matches</button>
+            </h2>
+            <p style="font-size: 0.8rem; color: #94a3b8; margin: -8px 0 10px 0;">
+                Layout scales dynamically to fill available space cleanly for 1 match, 2–3 stacked matches, or 4+ multi-match roundups.
+            </p>
+            <div id="poster-match-list" class="poster-match-list"></div>
+
+            <hr>
+            <h2>3. Club Logos, Competition Logo &amp; Style</h2>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="our-badge-select">Waun Galaxy Badge</label>
+                    <select id="our-badge-select" onchange="onOurBadgeChange()">
+                        <option value="WaunG.png">Waun Galaxy Crest (WaunG.png)</option>
+                        <option value="Images/Other/WaunG.png">Images/Other/WaunG.png</option>
+                        <option value="CUSTOM_PATH">Custom Path / URL...</option>
+                        <option value="UPLOADED">Uploaded File</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="preset-select">Announcement Type Preset</label>
-                    <select id="preset-select" onchange="onAnnouncementPresetChange()">
-                        <option value="DEBUT">First Team Debut</option>
-                        <option value="SIGNING">New Signing</option>
-                        <option value="MILESTONE">Appearance Milestone</option>
-                        <option value="CONTRACT">Contract Extension</option>
-                        <option value="RETURN">Welcome Back</option>
-                        <option value="CUSTOM">Custom Announcement</option>
-                    </select>
+                    <label for="our-badge-file">Upload Waun Galaxy Badge</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="file" id="our-badge-file" accept="image/*" onchange="onOurBadgeFileUploaded(this)">
+                        <button type="button" class="mini-btn" onclick="resetOurBadge()">↺</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="our-badge-path-row" class="form-group" style="display: none;">
+                <label for="our-badge-path-input">Waun Galaxy Badge Path / URL</label>
+                <input type="text" id="our-badge-path-input" placeholder="e.g. Images/Badges/WaunG.png" oninput="loadOurBadgePath()">
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="opp-badge-file">Opposition Club Logo</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="file" id="opp-badge-file" accept="image/*" onchange="onOppBadgeFileUploaded(this)">
+                        <button type="button" class="mini-btn" onclick="clearOppBadge()">✕</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="opp-badge-path-input">Or Opposition Logo Path / URL</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="text" id="opp-badge-path-input" placeholder="e.g. Images/Badges/opp.png" oninput="loadOppBadgePath()">
+                        <button type="button" class="mini-btn" onclick="loadOppBadgePath()">Load</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="comp-logo-file">Competition Logo</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="file" id="comp-logo-file" accept="image/*" onchange="onCompLogoFileUploaded(this)">
+                        <button type="button" class="mini-btn" onclick="clearCompLogo()">✕</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="comp-logo-path-input">Or Competition Logo Path / URL</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="text" id="comp-logo-path-input" placeholder="e.g. Images/Comps/league.png" oninput="loadCompLogoPath()">
+                        <button type="button" class="mini-btn" onclick="loadCompLogoPath()">Load</button>
+                    </div>
                 </div>
             </div>
 
             <div class="row-grid">
                 <div class="form-group">
                     <label for="kicker-input">Top Kicker Badge</label>
-                    <input type="text" id="kicker-input" value="CLUB ANNOUNCEMENT" oninput="renderAnnouncementCanvas()">
+                    <input type="text" id="kicker-input" value="FULL TIME RESULT" oninput="renderResultsCanvas()">
                 </div>
                 <div class="form-group">
                     <label for="headline-input">Main Headline</label>
-                    <input type="text" id="headline-input" value="CLUB DEBUT" oninput="renderAnnouncementCanvas()">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label for="player-name-input">Player Name</label>
-                <input type="text" id="player-name-input" value="JORDAN EVANS" oninput="renderAnnouncementCanvas()">
-            </div>
-
-            <div class="form-group">
-                <label for="quote-input">Announcement Note / Details (Optional)</label>
-                <textarea id="quote-input" placeholder="e.g. Congratulations to Jordan on making his first-team debut for Waun Galaxy." oninput="renderAnnouncementCanvas()">Congratulations to Jordan on making his first-team debut for Waun Galaxy.</textarea>
-            </div>
-
-            <hr>
-            <h2>Player Photo &amp; Framing</h2>
-
-            <div class="row-grid">
-                <div class="form-group">
-                    <label for="player-photo-file">Upload Player Photo</label>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                        <input type="file" id="player-photo-file" accept="image/*" onchange="onPlayerPhotoUploaded(this)">
-                        <button type="button" class="mini-btn" onclick="clearPlayerPhoto()">✕</button>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="roster-ref-input">Roster Folder Ref (e.g. WG01)</label>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                        <input type="text" id="roster-ref-input" placeholder="e.g. WG01">
-                        <select id="roster-variant-select" style="width:110px;" onchange="loadRosterPlayerPhoto()">
-                            <option value="HS">HS.png</option>
-                            <option value="01">01.jpg</option>
-                            <option value="02">02.jpg</option>
-                        </select>
-                        <button type="button" class="mini-btn" onclick="loadRosterPlayerPhoto()">Load</button>
-                    </div>
+                    <input type="text" id="headline-input" value="FULL TIME" oninput="renderResultsCanvas()">
                 </div>
             </div>
 
             <div class="row-grid">
                 <div class="form-group">
-                    <label for="photo-zoom-slider">Photo Zoom (<span id="photo-zoom-val">100%</span>)</label>
-                    <input type="range" id="photo-zoom-slider" min="0.5" max="2.5" step="0.05" value="1.0" oninput="onPhotoSliderChange()">
-                </div>
-                <div class="form-group">
-                    <label for="photo-fade-slider">Gradient Blend (<span id="photo-fade-val">55%</span>)</label>
-                    <input type="range" id="photo-fade-slider" min="0.1" max="0.95" step="0.05" value="0.55" oninput="onPhotoSliderChange()">
-                </div>
-            </div>
-
-            <div class="row-grid">
-                <div class="form-group">
-                    <label for="photo-x-slider">Horizontal Shift (<span id="photo-x-val">0px</span>)</label>
-                    <input type="range" id="photo-x-slider" min="-350" max="350" step="5" value="0" oninput="onPhotoSliderChange()">
-                </div>
-                <div class="form-group">
-                    <label for="photo-y-slider">Vertical Shift (<span id="photo-y-val">0px</span>)</label>
-                    <input type="range" id="photo-y-slider" min="-350" max="350" step="5" value="0" oninput="onPhotoSliderChange()">
-                </div>
-            </div>
-
-            <hr>
-            <h2>Background, Sponsor &amp; Colors</h2>
-
-            <div class="form-group">
-                <label class="checkbox-label">
-                    <input type="checkbox" id="show-sponsor-checkbox" checked onchange="onSponsorCheckboxChange()">
-                    Include Sponsorship Details on Poster (uncheck to leave blank)
-                </label>
-            </div>
-
-            <div id="sponsor-controls-group">
-                <div class="row-grid">
-                    <div class="form-group">
-                        <label for="sponsor-label-input">Sponsor Banner Label</label>
-                        <input type="text" id="sponsor-label-input" value="PLAYER SPONSORSHIP" oninput="renderAnnouncementCanvas()">
-                    </div>
-                    <div class="form-group">
-                        <label for="sponsor-name-input">Sponsor Availability / Details</label>
-                        <input type="text" id="sponsor-name-input" value="AVAILABLE FOR SPONSORSHIP" oninput="renderAnnouncementCanvas()">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="sponsor-logo-file">Sponsor Company Logo (Right Side)</label>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                        <input type="file" id="sponsor-logo-file" accept="image/*" onchange="onSponsorLogoUploaded(this)">
-                        <button type="button" class="mini-btn" onclick="clearSponsorLogo()">✕</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row-grid">
-                <div class="form-group">
-                    <label for="bg-photo-file">Custom Background Image (Optional)</label>
+                    <label for="bg-photo-file">Match Action / Background Photo</label>
                     <div style="display:flex; gap:6px; align-items:center;">
                         <input type="file" id="bg-photo-file" accept="image/*" onchange="onBgPhotoUploaded(this)">
                         <button type="button" class="mini-btn" onclick="clearBgPhoto()">✕</button>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="accent-color-picker">Club Accent Color</label>
-                    <input type="color" id="accent-color-picker" value="#0d8c22" oninput="renderAnnouncementCanvas()">
+                    <label for="photo-opacity-slider">Photo Visibility (<span id="photo-opacity-val">38%</span>)</label>
+                    <input type="range" id="photo-opacity-slider" min="0.1" max="0.85" step="0.05" value="0.38" oninput="onStyleSliderChange()">
                 </div>
             </div>
 
             <div class="row-grid">
                 <div class="form-group">
-                    <label for="crest-bg-picker">Club Crest Circle Color</label>
-                    <input type="color" id="crest-bg-picker" value="#ffffff" oninput="renderAnnouncementCanvas()">
+                    <label for="accent-color-picker">Club Accent Color</label>
+                    <input type="color" id="accent-color-picker" value="#0d8c22" oninput="renderResultsCanvas()">
+                </div>
+                <div class="form-group">
+                    <label for="crest-bg-picker">Badge Circle Color</label>
+                    <input type="color" id="crest-bg-picker" value="#ffffff" oninput="renderResultsCanvas()">
                 </div>
             </div>
         </div>
 
-        <!-- Preview -->
+        <!-- Right Panel: Live Canvas Preview -->
         <div class="panel preview-panel">
-            <h2>Live Announcement Canvas (<span id="dims-label">1080×1080</span>)</h2>
+            <h2>Live Results Poster (<span id="dims-label">1080×1080</span>)</h2>
 
             <div class="format-bar" role="group" aria-label="Social Media Format Presets">
                 <button type="button" id="fmt-square" class="format-btn active" onclick="setFormat('SQUARE')">
@@ -477,14 +663,17 @@
                 </button>
             </div>
 
-            <canvas id="announcementCanvas" width="1080" height="1080"></canvas>
+            <canvas id="resultsCanvas" width="1080" height="1080"></canvas>
 
             <div class="export-row">
-                <button type="button" class="primary-btn" onclick="exportAnnouncementImage('image/png', 'png')">
-                    Download PNG
+                <button type="button" class="primary-btn" onclick="exportResultImage('image/png', 'png')">
+                    Download Poster PNG
                 </button>
-                <button type="button" class="secondary-btn" onclick="exportAnnouncementImage('image/jpeg', 'jpg')">
-                    Download JPG
+                <button type="button" class="secondary-btn" onclick="exportResultImage('image/jpeg', 'jpg')">
+                    Download Poster JPG
+                </button>
+                <button type="button" class="secondary-btn" onclick="downloadFixturesCSV()">
+                    Download Fixtures.csv
                 </button>
             </div>
         </div>
@@ -497,170 +686,690 @@
             STORY:    { width: 1080, height: 1920, btnId: 'fmt-story' }
         };
 
-        const ANNOUNCEMENT_PRESETS = {
-            DEBUT: {
-                kicker: 'CLUB ANNOUNCEMENT',
-                headline: 'CLUB DEBUT',
-                noteTemplate: (name) => `Congratulations to ${name} on making their debut for Waun Galaxy.`
-            },
-            SIGNING: {
-                kicker: 'OFFICIAL ANNOUNCEMENT',
-                headline: 'NEW SIGNING',
-                noteTemplate: (name) => `Delighted to welcome ${name} to Waun Galaxy ahead of the campaign.`
-            },
-            MILESTONE: {
-                kicker: 'CLUB MILESTONE',
-                headline: '50 APPEARANCES',
-                noteTemplate: (name) => `Congratulations to ${name} on reaching a landmark appearance for Waun Galaxy.`
-            },
-            CONTRACT: {
-                kicker: 'SQUAD NEWS',
-                headline: 'RE-SIGNED',
-                noteTemplate: (name) => `Pleased to confirm ${name} has committed to Waun Galaxy for the upcoming season.`
-            },
-            RETURN: {
-                kicker: 'SQUAD UPDATE',
-                headline: 'WELCOME BACK',
-                noteTemplate: (name) => `Great to see ${name} back in action in Waun Galaxy colours.`
-            }
+        const MONTH_NAMES = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+
+        const MONTH_LOOKUP = {
+            jan: 0, january: 0,
+            feb: 1, february: 1,
+            mar: 2, march: 2,
+            apr: 3, april: 3,
+            may: 4,
+            jun: 5, june: 5,
+            jul: 6, july: 6,
+            aug: 7, august: 7,
+            sep: 8, sept: 8, september: 8,
+            oct: 9, october: 9,
+            nov: 10, november: 10,
+            dec: 11, december: 11
         };
 
         let currentFormat = 'SQUARE';
+        let fixturesFileHandle = null;
+        let csvSeparator = ',';
+        let csvHeaders = ['Date', 'Team', 'Competition', 'Home Team', 'Home Score', 'Away Score', 'Away Team', 'Scorers', 'POTM', 'Venue', 'Status'];
+        let fixturesRows = [];
         let rosterPlayers = [];
 
-        const canvas = document.getElementById('announcementCanvas');
+        let currentScorers = [
+            { name: 'Jordan Evans', goals: 2 },
+            { name: 'Sam Rees', goals: 1 }
+        ];
+        let queuedPosterMatches = [];
+
+        const canvas = document.getElementById('resultsCanvas');
         const ctx = canvas.getContext('2d');
 
-        const clubLogoImg = new Image();
-        const playerPhotoImg = new Image();
+        const ourClubLogoImg = new Image();
+        const oppClubLogoImg = new Image();
+        const compLogoImg = new Image();
         const bgPhotoImg = new Image();
-        const sponsorLogoImg = new Image();
 
-        clubLogoImg.crossOrigin = "anonymous";
-        playerPhotoImg.crossOrigin = "anonymous";
+        ourClubLogoImg.crossOrigin = "anonymous";
+        oppClubLogoImg.crossOrigin = "anonymous";
+        compLogoImg.crossOrigin = "anonymous";
         bgPhotoImg.crossOrigin = "anonymous";
-        sponsorLogoImg.crossOrigin = "anonymous";
 
-        clubLogoImg.src = 'WaunG.png';
+        ourClubLogoImg.src = 'WaunG.png';
 
-        clubLogoImg.onload = () => renderAnnouncementCanvas();
-        clubLogoImg.onerror = () => renderAnnouncementCanvas();
-        playerPhotoImg.onload = () => renderAnnouncementCanvas();
-        playerPhotoImg.onerror = () => renderAnnouncementCanvas();
-        bgPhotoImg.onload = () => renderAnnouncementCanvas();
-        sponsorLogoImg.onload = () => renderAnnouncementCanvas();
+        ourClubLogoImg.onload = () => renderResultsCanvas();
+        ourClubLogoImg.onerror = () => renderResultsCanvas();
+        oppClubLogoImg.onload = () => renderResultsCanvas();
+        oppClubLogoImg.onerror = () => renderResultsCanvas();
+        compLogoImg.onload = () => renderResultsCanvas();
+        compLogoImg.onerror = () => renderResultsCanvas();
+        bgPhotoImg.onload = () => renderResultsCanvas();
 
-        function formatDisplayName(rawName) {
-            const trimmed = (rawName || '').trim();
-            if (!trimmed) return 'the player';
-            const firstWord = trimmed.split(/\s+/)[0];
-            return firstWord.charAt(0).toUpperCase() + firstWord.slice(1).toLowerCase();
-        }
+        function formatToDDMonthYYYY(rawValue) {
+            const trimmed = (rawValue || '').trim();
+            if (!trimmed) return '';
 
-        function onAnnouncementPresetChange() {
-            const presetKey = document.getElementById('preset-select').value;
-            const preset = ANNOUNCEMENT_PRESETS[presetKey];
-            if (!preset) {
-                renderAnnouncementCanvas();
-                return;
-            }
-
-            const playerName = document.getElementById('player-name-input').value;
-            document.getElementById('kicker-input').value = preset.kicker;
-            document.getElementById('headline-input').value = preset.headline;
-            document.getElementById('quote-input').value = preset.noteTemplate(formatDisplayName(playerName));
-            renderAnnouncementCanvas();
-        }
-
-        async function loadPlayerRosterCSV() {
-            try {
-                const response = await fetch('Player List.csv?v=' + new Date().getTime());
-                if (!response.ok) return;
-                const text = await response.text();
-                parsePlayerRosterCSV(text);
-                populatePlayerDropdown();
-            } catch (err) {
-                console.warn("Could not load Player List.csv:", err);
-            }
-        }
-
-        function parsePlayerRosterCSV(text) {
-            const cleanText = text.replace(/^\uFEFF/, "").replace(/\r/g, "");
-            const lines = cleanText.split('\n').filter(line => line.trim() !== '');
-            if (lines.length < 2) return;
-
-            const separator = cleanText.includes(';') ? ';' : ',';
-            const headers = lines[0].split(separator).map(h => h.trim().toLowerCase().replace(/[^a-z0-9 ]/g, ''));
-
-            let refIndex = headers.indexOf('ref');
-            let nameIndex = headers.indexOf('line up name');
-            let sponsorIndex = headers.indexOf('sponsor');
-
-            if (refIndex === -1) refIndex = 0;
-            if (nameIndex === -1) nameIndex = 1;
-
-            rosterPlayers = [];
-            for (let i = 1; i < lines.length; i++) {
-                const cols = lines[i].split(separator);
-                if (cols.length > Math.max(refIndex, nameIndex)) {
-                    const ref = cols[refIndex] ? cols[refIndex].trim() : '';
-                    const name = cols[nameIndex] ? cols[nameIndex].trim() : '';
-                    const sponsor = (sponsorIndex !== -1 && cols[sponsorIndex]) ? cols[sponsorIndex].trim() : '';
-                    if (ref || name) {
-                        rosterPlayers.push({ ref, name, sponsor });
-                    }
+            const wordMatch = trimmed.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+            if (wordMatch) {
+                const day = String(parseInt(wordMatch[1], 10)).padStart(2, '0');
+                const mKey = wordMatch[2].toLowerCase();
+                if (mKey in MONTH_LOOKUP) {
+                    const monthName = MONTH_NAMES[MONTH_LOOKUP[mKey]];
+                    return `${day} ${monthName} ${wordMatch[3]}`;
                 }
             }
 
-            rosterPlayers.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+            const isoMatch = trimmed.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+            if (isoMatch) {
+                const year = isoMatch[1];
+                const monthIdx = parseInt(isoMatch[2], 10) - 1;
+                const day = String(parseInt(isoMatch[3], 10)).padStart(2, '0');
+                if (monthIdx >= 0 && monthIdx < 12) {
+                    return `${day} ${MONTH_NAMES[monthIdx]} ${year}`;
+                }
+            }
+
+            const dmyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+            if (dmyMatch) {
+                const day = String(parseInt(dmyMatch[1], 10)).padStart(2, '0');
+                const monthIdx = parseInt(dmyMatch[2], 10) - 1;
+                let year = dmyMatch[3];
+                if (year.length === 2) year = (parseInt(year, 10) >= 70 ? '19' : '20') + year;
+                if (monthIdx >= 0 && monthIdx < 12) {
+                    return `${day} ${MONTH_NAMES[monthIdx]} ${year}`;
+                }
+            }
+
+            const parsed = new Date(trimmed);
+            if (!isNaN(parsed.getTime())) {
+                const day = String(parsed.getDate()).padStart(2, '0');
+                const monthName = MONTH_NAMES[parsed.getMonth()];
+                const year = parsed.getFullYear();
+                return `${day} ${monthName} ${year}`;
+            }
+
+            return trimmed;
         }
 
-        function populatePlayerDropdown() {
-            const select = document.getElementById('player-select');
-            select.innerHTML = '<option value="">-- Custom / Manual Player --</option>';
-            rosterPlayers.forEach(p => {
+        function formatMatchDateInput() {
+            const input = document.getElementById('match-date-input');
+            const formatted = formatToDDMonthYYYY(input.value);
+            if (formatted && formatted !== input.value) {
+                input.value = formatted;
+                syncLiveEditor();
+            }
+        }
+
+        function onOurBadgeChange() {
+            const val = document.getElementById('our-badge-select').value;
+            const pathRow = document.getElementById('our-badge-path-row');
+            pathRow.style.display = val === 'CUSTOM_PATH' ? 'block' : 'none';
+
+            if (val === 'CUSTOM_PATH') {
+                loadOurBadgePath();
+            } else if (val === 'UPLOADED') {
+                const fileInput = document.getElementById('our-badge-file');
+                if (fileInput.files && fileInput.files[0]) onOurBadgeFileUploaded(fileInput);
+            } else {
+                ourClubLogoImg.src = val;
+            }
+        }
+
+        function onOurBadgeFileUploaded(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('our-badge-select').value = 'UPLOADED';
+                    document.getElementById('our-badge-path-row').style.display = 'none';
+                    ourClubLogoImg.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function loadOurBadgePath() {
+            const p = document.getElementById('our-badge-path-input').value.trim();
+            if (p) ourClubLogoImg.src = p;
+        }
+
+        function resetOurBadge() {
+            document.getElementById('our-badge-select').value = 'WaunG.png';
+            document.getElementById('our-badge-file').value = '';
+            document.getElementById('our-badge-path-input').value = '';
+            document.getElementById('our-badge-path-row').style.display = 'none';
+            ourClubLogoImg.src = 'WaunG.png';
+            renderResultsCanvas();
+        }
+
+        function onOppBadgeFileUploaded(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('opp-badge-path-input').value = '';
+                    oppClubLogoImg.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function loadOppBadgePath() {
+            const p = document.getElementById('opp-badge-path-input').value.trim();
+            if (!p) return;
+            document.getElementById('opp-badge-file').value = '';
+            oppClubLogoImg.src = p;
+        }
+
+        function clearOppBadge() {
+            document.getElementById('opp-badge-file').value = '';
+            document.getElementById('opp-badge-path-input').value = '';
+            oppClubLogoImg.removeAttribute('src');
+            renderResultsCanvas();
+        }
+
+        function onCompLogoFileUploaded(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('comp-logo-path-input').value = '';
+                    compLogoImg.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function loadCompLogoPath() {
+            const p = document.getElementById('comp-logo-path-input').value.trim();
+            if (!p) return;
+            document.getElementById('comp-logo-file').value = '';
+            compLogoImg.src = p;
+        }
+
+        function clearCompLogo() {
+            document.getElementById('comp-logo-file').value = '';
+            document.getElementById('comp-logo-path-input').value = '';
+            compLogoImg.removeAttribute('src');
+            renderResultsCanvas();
+        }
+
+        function splitCSVLine(line, separator) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === separator && !inQuotes) {
+                    result.push(current);
+                    current = '';
+                } else {
+                    current += ch;
+                }
+            }
+            result.push(current);
+            return result.map(v => v.trim());
+        }
+
+        function escapeCSVValue(val, separator) {
+            const str = String(val ?? '');
+            if (str.includes('"') || str.includes(separator) || str.includes('\n') || str.includes('\r')) {
+                return `"${str.replace(/"/g, '""')}"`;
+            }
+            return str;
+        }
+
+        async function loadPlayersCSV() {
+            try {
+                const res = await fetch('Player List.csv?v=' + Date.now());
+                if (!res.ok) return;
+                const text = await res.text();
+                const clean = text.replace(/^\uFEFF/, '').replace(/\r/g, '');
+                const lines = clean.split('\n').filter(l => l.trim() !== '');
+                if (lines.length < 2) return;
+
+                const sep = clean.includes(';') ? ';' : ',';
+                const headers = splitCSVLine(lines[0], sep).map(h => h.toLowerCase().replace(/[^a-z0-9 ]/g, ''));
+                let refIdx = headers.indexOf('ref');
+                let nameIdx = headers.indexOf('line up name');
+                if (refIdx === -1) refIdx = 0;
+                if (nameIdx === -1) nameIdx = 1;
+
+                rosterPlayers = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = splitCSVLine(lines[i], sep);
+                    const ref = cols[refIdx] || '';
+                    const name = cols[nameIdx] || '';
+                    if (name) rosterPlayers.push({ ref, name });
+                }
+                rosterPlayers.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+
+                const scorerSel = document.getElementById('scorer-player-select');
+                const potmSel = document.getElementById('potm-select');
+                scorerSel.innerHTML = '<option value="">-- Pick Player --</option>';
+                potmSel.innerHTML = '<option value="">-- Pick from Roster --</option>';
+
+                rosterPlayers.forEach(p => {
+                    const o1 = document.createElement('option');
+                    o1.value = p.name;
+                    o1.textContent = p.ref ? `${p.name} (${p.ref})` : p.name;
+                    scorerSel.appendChild(o1);
+
+                    const o2 = document.createElement('option');
+                    o2.value = p.name;
+                    o2.textContent = p.ref ? `${p.name} (${p.ref})` : p.name;
+                    potmSel.appendChild(o2);
+                });
+            } catch (err) {
+                console.warn('Could not load Player List.csv:', err);
+            }
+        }
+
+        async function loadFixturesCSVFromFetch() {
+            try {
+                const res = await fetch('Fixtures.csv?v=' + Date.now());
+                if (!res.ok) return;
+                const text = await res.text();
+                parseFixturesCSV(text);
+            } catch (err) {
+                console.warn('Fixtures.csv not found via fetch yet:', err);
+            }
+        }
+
+        async function linkFixturesCSVFile() {
+            try {
+                const [handle] = await window.showOpenFilePicker({
+                    types: [{ description: 'CSV Files', accept: { 'text/csv': ['.csv'] } }],
+                    multiple: false
+                });
+                fixturesFileHandle = handle;
+                const file = await fixturesFileHandle.getFile();
+                const text = await file.text();
+                parseFixturesCSV(text);
+
+                document.getElementById('csvStatusDot').classList.add('linked');
+                document.getElementById('csvStatusText').textContent = `Linked: ${file.name}`;
+            } catch (err) {
+                console.warn('File link cancelled or unsupported:', err);
+            }
+        }
+
+        function findHeaderIndex(normHeaders, candidates) {
+            for (const c of candidates) {
+                const idx = normHeaders.indexOf(c);
+                if (idx !== -1) return idx;
+            }
+            for (const c of candidates) {
+                const idx = normHeaders.findIndex(h => h.includes(c));
+                if (idx !== -1) return idx;
+            }
+            return -1;
+        }
+
+        function parseFixturesCSV(text) {
+            const clean = text.replace(/^\uFEFF/, '').replace(/\r/g, '');
+            const lines = clean.split('\n').filter(l => l.trim() !== '');
+            if (!lines.length) return;
+
+            csvSeparator = clean.includes(';') ? ';' : ',';
+            csvHeaders = splitCSVLine(lines[0], csvSeparator);
+
+            const normCheck = csvHeaders.map(h => h.toLowerCase().replace(/[^a-z0-9 ]/g, ''));
+            if (findHeaderIndex(normCheck, ['scorers', 'goalscorers', 'goals']) === -1) {
+                csvHeaders.push('Scorers');
+            }
+            if (findHeaderIndex(normCheck, ['potm', 'motm', 'player of the match']) === -1) {
+                csvHeaders.push('POTM');
+            }
+
+            fixturesRows = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = splitCSVLine(lines[i], csvSeparator);
+                while (cols.length < csvHeaders.length) cols.push('');
+                fixturesRows.push(cols);
+            }
+
+            populateFixtureDropdown();
+        }
+
+        function getColumnMap() {
+            const norm = csvHeaders.map(h => h.toLowerCase().replace(/[^a-z0-9 ]/g, ''));
+            return {
+                date: findHeaderIndex(norm, ['date', 'match date', 'fixture date']),
+                team: findHeaderIndex(norm, ['team', 'squad', 'waun team', 'age group']),
+                comp: findHeaderIndex(norm, ['competition', 'comp', 'league', 'cup']),
+                homeTeam: findHeaderIndex(norm, ['home team', 'home', 'home side']),
+                homeScore: findHeaderIndex(norm, ['home score', 'home goals', 'fthg', 'hs', 'score home']),
+                awayScore: findHeaderIndex(norm, ['away score', 'away goals', 'ftag', 'as', 'score away']),
+                awayTeam: findHeaderIndex(norm, ['away team', 'away', 'away side', 'opposition', 'opponent']),
+                scorers: findHeaderIndex(norm, ['scorers', 'goalscorers', 'goals']),
+                potm: findHeaderIndex(norm, ['potm', 'motm', 'player of the match']),
+                venue: findHeaderIndex(norm, ['venue', 'ground', 'location', 'home away', 'ha']),
+                status: findHeaderIndex(norm, ['status', 'result', 'played'])
+            };
+        }
+
+        function inferTeamsFromRow(row, map) {
+            const squad = (map.team !== -1 ? row[map.team] : '') || 'Waun Galaxy';
+            let homeTeam = map.homeTeam !== -1 ? (row[map.homeTeam] || '') : '';
+            let awayTeam = map.awayTeam !== -1 ? (row[map.awayTeam] || '') : '';
+
+            // If CSV only has a single opponent/fixture column and home/away indicator
+            if (!homeTeam && !awayTeam) {
+                const venueVal = (map.venue !== -1 ? row[map.venue] : '').toLowerCase();
+                const oppCol = findHeaderIndex(
+                    csvHeaders.map(h => h.toLowerCase().replace(/[^a-z0-9 ]/g, '')),
+                    ['fixture', 'match', 'vs', 'opposition', 'opponent']
+                );
+                const rawOpp = oppCol !== -1 ? (row[oppCol] || '') : '';
+                if (rawOpp.includes(' vs ') || rawOpp.includes(' v ')) {
+                    const parts = rawOpp.split(/\s+(?:vs\.?|v\.?)\s+/i);
+                    homeTeam = parts[0] || squad;
+                    awayTeam = parts[1] || 'Opposition FC';
+                } else if (venueVal.startsWith('a') || venueVal.includes('away')) {
+                    homeTeam = rawOpp || 'Opposition FC';
+                    awayTeam = squad;
+                } else {
+                    homeTeam = squad;
+                    awayTeam = rawOpp || 'Opposition FC';
+                }
+            }
+
+            return {
+                squad,
+                homeTeam: homeTeam || 'Waun Galaxy',
+                awayTeam: awayTeam || 'Opposition FC'
+            };
+        }
+
+        function populateFixtureDropdown() {
+            const select = document.getElementById('fixture-select');
+            const prevVal = select.value;
+            select.innerHTML = '<option value="">-- Custom / Unlisted Match --</option>';
+
+            const map = getColumnMap();
+            fixturesRows.forEach((row, idx) => {
+                const dateStr = map.date !== -1 ? formatToDDMonthYYYY(row[map.date]) : '';
+                const inferred = inferTeamsFromRow(row, map);
+                const hs = map.homeScore !== -1 ? row[map.homeScore] : '';
+                const as = map.awayScore !== -1 ? row[map.awayScore] : '';
+                const scoreTag = (hs !== '' && as !== '') ? ` [${hs}-${as}]` : ' [Pending]';
+
                 const opt = document.createElement('option');
-                opt.value = p.ref;
-                opt.textContent = p.ref ? `${p.name} (${p.ref})` : p.name;
+                opt.value = String(idx);
+                opt.textContent = `${dateStr ? dateStr + ' • ' : ''}${inferred.homeTeam} vs ${inferred.awayTeam}${scoreTag}`;
                 select.appendChild(opt);
             });
+
+            if (prevVal !== '' && Number(prevVal) < fixturesRows.length) {
+                select.value = prevVal;
+            }
         }
 
-        function onRosterPlayerSelected() {
-            const selectedRef = document.getElementById('player-select').value;
-            if (!selectedRef) {
-                renderAnnouncementCanvas();
+        function parseScorersString(str) {
+            if (!str || !str.trim()) return [];
+            return str.split(',').map(token => {
+                const trimmed = token.trim();
+                const match = trimmed.match(/^(.*?)\s*\((\d+)\)$/);
+                if (match) {
+                    return { name: match[1].trim(), goals: parseInt(match[2], 10) || 1 };
+                }
+                return { name: trimmed, goals: 1 };
+            }).filter(s => s.name);
+        }
+
+        function formatScorersString(scorersList) {
+            return scorersList.map(s => s.goals > 1 ? `${s.name} (${s.goals})` : s.name).join(', ');
+        }
+
+        function formatScorerVerticalLine(s) {
+            return `⚽ ${s.name}${s.goals > 1 ? ` (${s.goals})` : ''}`;
+        }
+
+        function isOurTeamName(teamName) {
+            const t = (teamName || '').toLowerCase();
+            return t.includes('waun') || t.includes('galaxy');
+        }
+
+        function onFixtureSelected() {
+            const idxVal = document.getElementById('fixture-select').value;
+            if (idxVal === '') {
+                syncLiveEditor();
                 return;
             }
 
-            const player = rosterPlayers.find(p => p.ref === selectedRef);
-            if (!player) return;
+            const row = fixturesRows[Number(idxVal)];
+            if (!row) return;
+            const map = getColumnMap();
+            const inferred = inferTeamsFromRow(row, map);
 
-            document.getElementById('player-name-input').value = player.name;
-            document.getElementById('roster-ref-input').value = player.ref;
+            document.getElementById('match-date-input').value = map.date !== -1 ? formatToDDMonthYYYY(row[map.date] || '') : '';
+            document.getElementById('team-squad-input').value = inferred.squad;
+            document.getElementById('competition-input').value = map.comp !== -1 ? (row[map.comp] || '') : '';
+            document.getElementById('home-team-input').value = inferred.homeTeam;
+            document.getElementById('away-team-input').value = inferred.awayTeam;
+            document.getElementById('home-score-input').value = (map.homeScore !== -1 && row[map.homeScore] !== '') ? row[map.homeScore] : '0';
+            document.getElementById('away-score-input').value = (map.awayScore !== -1 && row[map.awayScore] !== '') ? row[map.awayScore] : '0';
+            document.getElementById('venue-input').value = map.venue !== -1 ? (row[map.venue] || '') : '';
+            document.getElementById('potm-input').value = map.potm !== -1 ? (row[map.potm] || '') : '';
 
-            const presetKey = document.getElementById('preset-select').value;
-            const preset = ANNOUNCEMENT_PRESETS[presetKey];
-            if (preset) {
-                document.getElementById('quote-input').value = preset.noteTemplate(formatDisplayName(player.name));
-            }
-
-            const sponsorInput = document.getElementById('sponsor-name-input');
-            if (player.sponsor && player.sponsor.toLowerCase() !== 'none') {
-                sponsorInput.value = player.sponsor;
-            } else {
-                sponsorInput.value = 'AVAILABLE FOR SPONSORSHIP';
-            }
-
-            document.getElementById('player-photo-file').value = '';
-            loadRosterPlayerPhoto();
-            renderAnnouncementCanvas();
+            currentScorers = map.scorers !== -1 ? parseScorersString(row[map.scorers]) : [];
+            renderScorerChips();
+            syncLiveEditor();
         }
 
-        function onSponsorCheckboxChange() {
-            const checked = document.getElementById('show-sponsor-checkbox').checked;
-            document.getElementById('sponsor-controls-group').style.display = checked ? 'block' : 'none';
-            renderAnnouncementCanvas();
+        function resetMatchForm() {
+            document.getElementById('fixture-select').value = '';
+            document.getElementById('home-team-input').value = 'Waun Galaxy';
+            document.getElementById('away-team-input').value = 'Opposition FC';
+            document.getElementById('home-score-input').value = '0';
+            document.getElementById('away-score-input').value = '0';
+            document.getElementById('potm-input').value = '';
+            document.getElementById('potm-select').value = '';
+            currentScorers = [];
+            renderScorerChips();
+            syncLiveEditor();
+        }
+
+        function onScorerDropdownChange() {
+            const picked = document.getElementById('scorer-player-select').value;
+            if (picked) {
+                document.getElementById('scorer-custom-input').value = picked;
+            }
+        }
+
+        function onPotmDropdownChange() {
+            const picked = document.getElementById('potm-select').value;
+            if (picked) {
+                document.getElementById('potm-input').value = picked;
+                syncLiveEditor();
+            }
+        }
+
+        function addScorerToMatch() {
+            const customVal = document.getElementById('scorer-custom-input').value.trim();
+            const selectVal = document.getElementById('scorer-player-select').value;
+            const name = customVal || selectVal;
+            const goals = Math.max(1, parseInt(document.getElementById('scorer-goals-input').value, 10) || 1);
+
+            if (!name) return;
+
+            const existing = currentScorers.find(s => s.name.toLowerCase() === name.toLowerCase());
+            if (existing) {
+                existing.goals += goals;
+            } else {
+                currentScorers.push({ name, goals });
+            }
+
+            document.getElementById('scorer-custom-input').value = '';
+            document.getElementById('scorer-player-select').value = '';
+            document.getElementById('scorer-goals-input').value = '1';
+
+            renderScorerChips();
+            syncLiveEditor();
+        }
+
+        function removeScorer(index) {
+            currentScorers.splice(index, 1);
+            renderScorerChips();
+            syncLiveEditor();
+        }
+
+        function renderScorerChips() {
+            const container = document.getElementById('scorer-chips-container');
+            container.innerHTML = '';
+            currentScorers.forEach((s, idx) => {
+                const chip = document.createElement('div');
+                chip.className = 'scorer-chip';
+                chip.innerHTML = `<span>${formatScorerVerticalLine(s)}</span><button type="button" title="Remove" onclick="removeScorer(${idx})">✕</button>`;
+                container.appendChild(chip);
+            });
+        }
+
+        function getMatchFromForm() {
+            const rawDate = document.getElementById('match-date-input').value.trim();
+            return {
+                date: formatToDDMonthYYYY(rawDate),
+                team: document.getElementById('team-squad-input').value.trim() || 'Waun Galaxy',
+                competition: document.getElementById('competition-input').value.trim(),
+                venue: document.getElementById('venue-input').value.trim(),
+                homeTeam: document.getElementById('home-team-input').value.trim() || 'Home Team',
+                awayTeam: document.getElementById('away-team-input').value.trim() || 'Away Team',
+                homeScore: parseInt(document.getElementById('home-score-input').value, 10) || 0,
+                awayScore: parseInt(document.getElementById('away-score-input').value, 10) || 0,
+                scorers: currentScorers.map(s => ({ ...s })),
+                potm: document.getElementById('potm-input').value.trim()
+            };
+        }
+
+        function serializeFixturesCSV() {
+            const headerLine = csvHeaders.map(h => escapeCSVValue(h, csvSeparator)).join(csvSeparator);
+            const dataLines = fixturesRows.map(row =>
+                csvHeaders.map((_, idx) => escapeCSVValue(row[idx] ?? '', csvSeparator)).join(csvSeparator)
+            );
+            return [headerLine, ...dataLines].join('\r\n') + '\r\n';
+        }
+
+        async function saveMatchToFixturesCSV() {
+            formatMatchDateInput();
+            const match = getMatchFromForm();
+            const map = getColumnMap();
+            const idxVal = document.getElementById('fixture-select').value;
+
+            let targetRow;
+            if (idxVal !== '' && fixturesRows[Number(idxVal)]) {
+                targetRow = fixturesRows[Number(idxVal)];
+            } else {
+                targetRow = new Array(csvHeaders.length).fill('');
+                fixturesRows.push(targetRow);
+                document.getElementById('fixture-select').value = String(fixturesRows.length - 1);
+            }
+
+            if (map.date !== -1) targetRow[map.date] = match.date;
+            if (map.team !== -1) targetRow[map.team] = match.team;
+            if (map.comp !== -1) targetRow[map.comp] = match.competition;
+            if (map.homeTeam !== -1) targetRow[map.homeTeam] = match.homeTeam;
+            if (map.homeScore !== -1) targetRow[map.homeScore] = String(match.homeScore);
+            if (map.awayScore !== -1) targetRow[map.awayScore] = String(match.awayScore);
+            if (map.awayTeam !== -1) targetRow[map.awayTeam] = match.awayTeam;
+            if (map.scorers !== -1) targetRow[map.scorers] = formatScorersString(match.scorers);
+            if (map.potm !== -1) targetRow[map.potm] = match.potm;
+            if (map.venue !== -1) targetRow[map.venue] = match.venue;
+            if (map.status !== -1) targetRow[map.status] = 'FT';
+
+            populateFixtureDropdown();
+
+            const csvOutput = serializeFixturesCSV();
+
+            if (fixturesFileHandle) {
+                try {
+                    const writable = await fixturesFileHandle.createWritable();
+                    await writable.write(csvOutput);
+                    await writable.close();
+                    alert('Fixtures.csv updated directly on disk!');
+                    return;
+                } catch (err) {
+                    console.error('Direct write failed, falling back to download:', err);
+                }
+            }
+
+            downloadFixturesCSV();
+        }
+
+        function downloadFixturesCSV() {
+            const csvOutput = serializeFixturesCSV();
+            const blob = new Blob([csvOutput], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'Fixtures.csv';
+            link.click();
+        }
+
+        function addCurrentMatchToPoster() {
+            const match = getMatchFromForm();
+            queuedPosterMatches.push(match);
+            if (queuedPosterMatches.length > 1) {
+                document.getElementById('kicker-input').value = 'CLUB ROUNDUP';
+                document.getElementById('headline-input').value = 'FULL TIME RESULTS';
+            }
+            renderPosterMatchList();
+            renderResultsCanvas();
+        }
+
+        function removeQueuedPosterMatch(index) {
+            queuedPosterMatches.splice(index, 1);
+            if (queuedPosterMatches.length <= 1) {
+                document.getElementById('kicker-input').value = 'FULL TIME RESULT';
+                document.getElementById('headline-input').value = 'FULL TIME';
+            }
+            renderPosterMatchList();
+            renderResultsCanvas();
+        }
+
+        function clearPosterMatches() {
+            queuedPosterMatches = [];
+            document.getElementById('kicker-input').value = 'FULL TIME RESULT';
+            document.getElementById('headline-input').value = 'FULL TIME';
+            renderPosterMatchList();
+            renderResultsCanvas();
+        }
+
+        function getActiveMatchesForPoster() {
+            return queuedPosterMatches.length > 0 ? queuedPosterMatches : [getMatchFromForm()];
+        }
+
+        function renderPosterMatchList() {
+            const container = document.getElementById('poster-match-list');
+            const matches = getActiveMatchesForPoster();
+            document.getElementById('poster-match-count').textContent = String(matches.length);
+
+            container.innerHTML = '';
+            matches.forEach((m, idx) => {
+                const isQueued = queuedPosterMatches.length > 0;
+                const scorersText = formatScorersString(m.scorers);
+                const card = document.createElement('div');
+                card.className = 'poster-match-card';
+                card.innerHTML = `
+                    <div class="poster-match-info">
+                        <strong>${m.homeTeam} ${m.homeScore} – ${m.awayScore} ${m.awayTeam}</strong>
+                        <span>${[m.competition, m.date].filter(Boolean).join(' • ')}${scorersText ? ' • ⚽ ' + scorersText : ''}</span>
+                    </div>
+                    <div class="poster-match-actions">
+                        ${isQueued
+                            ? `<button type="button" class="mini-btn danger" onclick="removeQueuedPosterMatch(${idx})">Remove</button>`
+                            : `<span style="font-size:0.75rem; color:#22c55e; font-weight:700;">Live Form</span>`
+                        }
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function syncLiveEditor() {
+            renderPosterMatchList();
+            renderResultsCanvas();
         }
 
         function setFormat(key) {
@@ -675,47 +1384,18 @@
                 if (btn) btn.classList.toggle('active', p.btnId === preset.btnId);
             });
 
-            renderAnnouncementCanvas();
+            renderResultsCanvas();
         }
 
-        function onPhotoSliderChange() {
-            document.getElementById('photo-zoom-val').textContent = `${Math.round(parseFloat(document.getElementById('photo-zoom-slider').value) * 100)}%`;
-            document.getElementById('photo-fade-val').textContent = `${Math.round(parseFloat(document.getElementById('photo-fade-slider').value) * 100)}%`;
-            document.getElementById('photo-x-val').textContent = `${document.getElementById('photo-x-slider').value}px`;
-            document.getElementById('photo-y-val').textContent = `${document.getElementById('photo-y-slider').value}px`;
-            renderAnnouncementCanvas();
-        }
-
-        function onPlayerPhotoUploaded(input) {
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = e => {
-                    playerPhotoImg.src = e.target.result;
-                };
-                reader.readAsDataURL(input.files[0]);
-            }
-        }
-
-        function clearPlayerPhoto() {
-            document.getElementById('player-photo-file').value = '';
-            playerPhotoImg.removeAttribute('src');
-            renderAnnouncementCanvas();
-        }
-
-        function loadRosterPlayerPhoto() {
-            const ref = document.getElementById('roster-ref-input').value.trim();
-            const variant = document.getElementById('roster-variant-select').value;
-            if (!ref) return;
-            const ext = variant === 'HS' ? 'png' : 'jpg';
-            playerPhotoImg.src = `Images/${encodeURIComponent(ref)}/${variant}.${ext}`;
+        function onStyleSliderChange() {
+            document.getElementById('photo-opacity-val').textContent = `${Math.round(parseFloat(document.getElementById('photo-opacity-slider').value) * 100)}%`;
+            renderResultsCanvas();
         }
 
         function onBgPhotoUploaded(input) {
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
-                reader.onload = e => {
-                    bgPhotoImg.src = e.target.result;
-                };
+                reader.onload = e => { bgPhotoImg.src = e.target.result; };
                 reader.readAsDataURL(input.files[0]);
             }
         }
@@ -723,336 +1403,530 @@
         function clearBgPhoto() {
             document.getElementById('bg-photo-file').value = '';
             bgPhotoImg.removeAttribute('src');
-            renderAnnouncementCanvas();
-        }
-
-        function onSponsorLogoUploaded(input) {
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = e => {
-                    sponsorLogoImg.src = e.target.result;
-                };
-                reader.readAsDataURL(input.files[0]);
-            }
-        }
-
-        function clearSponsorLogo() {
-            document.getElementById('sponsor-logo-file').value = '';
-            sponsorLogoImg.removeAttribute('src');
-            renderAnnouncementCanvas();
+            renderResultsCanvas();
         }
 
         function wrapAllLines(text, maxWidth) {
-            const paragraphs = (text || '').replace(/\r/g, '').split('\n');
+            const words = (text || '').trim().split(/\s+/).filter(Boolean);
+            if (!words.length) return [];
             const lines = [];
+            let current = words[0];
 
-            paragraphs.forEach(para => {
-                const words = para.trim().split(/\s+/).filter(Boolean);
-                if (!words.length) return;
-
-                let current = words[0];
-                for (let i = 1; i < words.length; i++) {
-                    const candidate = `${current} ${words[i]}`;
-                    if (ctx.measureText(candidate).width <= maxWidth) {
-                        current = candidate;
-                    } else {
-                        lines.push(current);
-                        current = words[i];
-                    }
+            for (let i = 1; i < words.length; i++) {
+                const candidate = `${current} ${words[i]}`;
+                if (ctx.measureText(candidate).width <= maxWidth) {
+                    current = candidate;
+                } else {
+                    lines.push(current);
+                    current = words[i];
                 }
-                lines.push(current);
-            });
-
+            }
+            lines.push(current);
             return lines;
         }
 
-        function renderAnnouncementCanvas() {
-            const W = canvas.width;
-            const H = canvas.height;
-            const isStory = currentFormat === 'STORY';
+        function drawRoundedRect(x, y, w, h, r) {
+            const rad = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + rad, y);
+            ctx.lineTo(x + w - rad, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+            ctx.lineTo(x + w, y + h - rad);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+            ctx.lineTo(x + rad, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+            ctx.lineTo(x, y + rad);
+            ctx.quadraticCurveTo(x, y, x + rad, y);
+            ctx.closePath();
+        }
 
-            const kicker = (document.getElementById('kicker-input').value || 'CLUB ANNOUNCEMENT').toUpperCase();
-            const headline = (document.getElementById('headline-input').value || 'CLUB DEBUT').toUpperCase();
-            const playerName = (document.getElementById('player-name-input').value || 'PLAYER NAME').toUpperCase();
-            const quote = (document.getElementById('quote-input').value || '').trim();
-
-            const showSponsor = document.getElementById('show-sponsor-checkbox').checked;
-            const sponsorLabel = (document.getElementById('sponsor-label-input').value || 'PLAYER SPONSORSHIP').toUpperCase();
-            const sponsorName = (document.getElementById('sponsor-name-input').value || '').toUpperCase();
-            const accent = document.getElementById('accent-color-picker').value || '#0d8c22';
-            const crestBg = document.getElementById('crest-bg-picker').value || '#ffffff';
-
-            const photoZoom = parseFloat(document.getElementById('photo-zoom-slider').value) || 1;
-            const photoFade = parseFloat(document.getElementById('photo-fade-slider').value) || 0.55;
-            const photoX = parseFloat(document.getElementById('photo-x-slider').value) || 0;
-            const photoY = parseFloat(document.getElementById('photo-y-slider').value) || 0;
-
-            const hasSponsorLogo = showSponsor && sponsorLogoImg.src && sponsorLogoImg.complete && sponsorLogoImg.naturalWidth > 0;
-            const hasSponsorContent = showSponsor && (Boolean(sponsorName) || hasSponsorLogo);
-            const bannerH = hasSponsorContent ? (isStory ? 185 : 155) : 0;
-            const mainH = H - bannerH;
-
-            ctx.clearRect(0, 0, W, H);
-
-            // Base dark pitch/slate canvas
-            ctx.fillStyle = '#090d16';
-            ctx.fillRect(0, 0, W, mainH);
-
-            if (bgPhotoImg.src && bgPhotoImg.complete && bgPhotoImg.naturalWidth > 0) {
-                const ratio = Math.max(W / bgPhotoImg.naturalWidth, mainH / bgPhotoImg.naturalHeight);
-                const dw = bgPhotoImg.naturalWidth * ratio;
-                const dh = bgPhotoImg.naturalHeight * ratio;
-                ctx.save();
-                ctx.globalAlpha = 0.35;
-                ctx.drawImage(bgPhotoImg, (W - dw) / 2, (mainH - dh) / 2, dw, dh);
-                ctx.restore();
-            }
-
-            // Player portrait / action photo on right side
-            const hasPlayerPhoto = playerPhotoImg.src && playerPhotoImg.complete && playerPhotoImg.naturalWidth > 0;
-            if (hasPlayerPhoto) {
-                const photoAreaW = W * 0.62;
-                const photoAreaX = W - photoAreaW;
-                const scale = Math.max(photoAreaW / playerPhotoImg.naturalWidth, mainH / playerPhotoImg.naturalHeight) * photoZoom;
-                const dw = playerPhotoImg.naturalWidth * scale;
-                const dh = playerPhotoImg.naturalHeight * scale;
-                const dx = photoAreaX + (photoAreaW - dw) / 2 + photoX;
-                const dy = (mainH - dh) / 2 + photoY;
-
-                ctx.save();
-                ctx.beginPath();
-                ctx.rect(photoAreaX, 0, photoAreaW, mainH);
-                ctx.clip();
-                ctx.drawImage(playerPhotoImg, dx, dy, dw, dh);
-                ctx.restore();
-
-                const grad = ctx.createLinearGradient(photoAreaX - 70, 0, photoAreaX + photoAreaW * photoFade, 0);
-                grad.addColorStop(0, '#090d16');
-                grad.addColorStop(0.55, 'rgba(9, 13, 22, 0.78)');
-                grad.addColorStop(1, 'rgba(9, 13, 22, 0.08)');
-                ctx.fillStyle = grad;
-                ctx.fillRect(photoAreaX - 70, 0, photoAreaW + 70, mainH);
-            }
-
-            // Top & bottom atmospheric vignette
-            const vGrad = ctx.createLinearGradient(0, 0, 0, mainH);
-            vGrad.addColorStop(0, 'rgba(9, 13, 22, 0.78)');
-            vGrad.addColorStop(0.45, 'rgba(9, 13, 22, 0.18)');
-            vGrad.addColorStop(1, 'rgba(9, 13, 22, 0.90)');
-            ctx.fillStyle = vGrad;
-            ctx.fillRect(0, 0, W, mainH);
-
-            // Top accent stripe
-            ctx.fillStyle = accent;
-            ctx.fillRect(0, 0, W, 16);
-
-            // Club badge in top-right circle
-            const padX = 64;
-            const crestSize = isStory ? 176 : 152;
-            const circleRadius = crestSize / 2 + 8;
-            const crestCx = W - padX - circleRadius;
-            const crestCy = (isStory ? 92 : 68) + circleRadius;
-
+        function drawBadgeCircle(img, cx, cy, radius, accent, crestBg, fallbackLabel) {
+            const innerR = Math.max(12, radius - 6);
             ctx.save();
             ctx.fillStyle = crestBg;
             ctx.beginPath();
-            ctx.arc(crestCx, crestCy, circleRadius, 0, Math.PI * 2);
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
             ctx.fill();
-            ctx.lineWidth = 5;
+            ctx.lineWidth = Math.max(3.5, Math.round(radius * 0.065));
             ctx.strokeStyle = accent;
             ctx.stroke();
 
             ctx.beginPath();
-            ctx.arc(crestCx, crestCy, crestSize / 2, 0, Math.PI * 2);
+            ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
             ctx.clip();
 
-            if (clubLogoImg.src && clubLogoImg.complete && clubLogoImg.naturalWidth > 0) {
-                const scale = Math.min(crestSize / clubLogoImg.naturalWidth, crestSize / clubLogoImg.naturalHeight);
-                const lw = clubLogoImg.naturalWidth * scale;
-                const lh = clubLogoImg.naturalHeight * scale;
-                ctx.drawImage(clubLogoImg, crestCx - lw / 2, crestCy - lh / 2, lw, lh);
+            if (img && img.src && img.complete && img.naturalWidth > 0) {
+                const diameter = innerR * 2;
+                const scale = Math.min(diameter / img.naturalWidth, diameter / img.naturalHeight);
+                const lw = img.naturalWidth * scale;
+                const lh = img.naturalHeight * scale;
+                ctx.drawImage(img, cx - lw / 2, cy - lh / 2, lw, lh);
             } else {
                 ctx.fillStyle = '#0f172a';
-                ctx.fillRect(crestCx - circleRadius, crestCy - circleRadius, circleRadius * 2, circleRadius * 2);
+                ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
                 ctx.fillStyle = '#ffffff';
-                ctx.font = '900 18px system-ui, sans-serif';
+                ctx.font = `900 ${Math.max(12, Math.round(radius * 0.25))}px system-ui, sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('WAUN', crestCx, crestCy - 10);
-                ctx.fillStyle = accent;
-                ctx.fillText('GALAXY', crestCx, crestCy + 12);
+                ctx.fillText(fallbackLabel || 'CLUB', cx, cy);
             }
             ctx.restore();
+        }
 
-            // Header kicker & headline on top-left
-            const topY = isStory ? 96 : 68;
-            const headerMaxW = W - padX * 2 - (circleRadius * 2 + 24);
+        function drawCompetitionLogoBox(x, y, maxW, maxH) {
+            if (!compLogoImg.src || !compLogoImg.complete || compLogoImg.naturalWidth <= 0) return null;
+            const scale = Math.min(maxW / compLogoImg.naturalWidth, maxH / compLogoImg.naturalHeight);
+            const dw = compLogoImg.naturalWidth * scale;
+            const dh = compLogoImg.naturalHeight * scale;
+            const dx = x + (maxW - dw) / 2;
+            const dy = y + (maxH - dh) / 2;
+
+            ctx.save();
+            drawRoundedRect(dx - 10, dy - 8, dw + 20, dh + 16, 12);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+            ctx.fill();
+            ctx.drawImage(compLogoImg, dx, dy, dw, dh);
+            ctx.restore();
+
+            return { x: dx - 10, y: dy - 8, w: dw + 20, h: dh + 16 };
+        }
+
+        function renderResultsCanvas() {
+            const W = canvas.width;
+            const H = canvas.height;
+            const isStory = currentFormat === 'STORY';
+
+            const kicker = (document.getElementById('kicker-input').value || 'FULL TIME RESULT').toUpperCase();
+            const headline = (document.getElementById('headline-input').value || 'FULL TIME').toUpperCase();
+            const accent = document.getElementById('accent-color-picker').value || '#0d8c22';
+            const crestBg = document.getElementById('crest-bg-picker').value || '#ffffff';
+            const photoOpacity = parseFloat(document.getElementById('photo-opacity-slider').value) || 0.38;
+
+            const matches = getActiveMatchesForPoster();
+            const matchCount = matches.length;
+
+            ctx.clearRect(0, 0, W, H);
+
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, W, H);
+
+            if (bgPhotoImg.src && bgPhotoImg.complete && bgPhotoImg.naturalWidth > 0) {
+                const ratio = Math.max(W / bgPhotoImg.naturalWidth, H / bgPhotoImg.naturalHeight);
+                const dw = bgPhotoImg.naturalWidth * ratio;
+                const dh = bgPhotoImg.naturalHeight * ratio;
+                ctx.save();
+                ctx.globalAlpha = photoOpacity;
+                ctx.drawImage(bgPhotoImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+                ctx.restore();
+            }
+
+            const vGrad = ctx.createLinearGradient(0, 0, 0, H);
+            vGrad.addColorStop(0, 'rgba(9, 13, 22, 0.85)');
+            vGrad.addColorStop(0.5, 'rgba(9, 13, 22, 0.56)');
+            vGrad.addColorStop(1, 'rgba(9, 13, 22, 0.92)');
+            ctx.fillStyle = vGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.fillStyle = accent;
+            ctx.fillRect(0, 0, W, 18);
+
+            // Larger header & badge proportions
+            const padX = matchCount >= 4 ? 40 : 52;
+            const compactHeader = matchCount >= 3;
+            const circleRadius = compactHeader ? (isStory ? 72 : 62) : (isStory ? 98 : 84);
+            const crestCx = W - padX - circleRadius;
+            const topY = compactHeader ? (isStory ? 38 : 30) : (isStory ? 72 : 48);
+            const crestCy = topY + circleRadius;
+
+            drawBadgeCircle(ourClubLogoImg, crestCx, crestCy, circleRadius, accent, crestBg, 'WAUN');
+
+            const headerMaxW = W - padX * 2 - (circleRadius * 2 + 28);
             ctx.textAlign = 'left';
             ctx.textBaseline = 'top';
 
             ctx.fillStyle = accent;
-            ctx.font = `900 ${isStory ? 30 : 26}px system-ui, sans-serif`;
+            ctx.font = `900 ${compactHeader ? 23 : (isStory ? 32 : 28)}px system-ui, sans-serif`;
             ctx.fillText(kicker, padX, topY, headerMaxW);
 
             ctx.fillStyle = '#ffffff';
-            let headlinePx = isStory ? 72 : 60;
+            let headlinePx = compactHeader ? (isStory ? 58 : 50) : (isStory ? 84 : 70);
             ctx.font = `italic 900 ${headlinePx}px system-ui, sans-serif`;
-            while (headlinePx > 38 && ctx.measureText(headline).width > headerMaxW) {
-                headlinePx -= 4;
+            while (headlinePx > 34 && ctx.measureText(headline).width > headerMaxW) {
+                headlinePx -= 3;
                 ctx.font = `italic 900 ${headlinePx}px system-ui, sans-serif`;
             }
-            ctx.fillText(headline, padX, topY + (isStory ? 42 : 36));
+            ctx.fillText(headline, padX, topY + (compactHeader ? 30 : (isStory ? 42 : 36)));
 
-            // Left-hand announcement block for Player Name & Note
-            const blockLeft = padX;
-            const leftColumnMaxW = hasPlayerPhoto ? Math.round(W * 0.56) : (W - padX * 2);
-            const bottomPadding = 36;
-            const maxBlockBottomY = mainH - bottomPadding;
+            const headerBottom = Math.max(crestCy + circleRadius, topY + (compactHeader ? 30 : 42) + headlinePx);
+            const footerHeight = 48;
+            const contentTop = headerBottom + (compactHeader ? 16 : 22);
+            const contentBottom = H - footerHeight;
+            const contentW = W - padX * 2;
+            const contentH = contentBottom - contentTop;
 
-            let nameFontPx = isStory ? 78 : 66;
-            let quoteFontPx = isStory ? 24 : 22;
-
-            ctx.font = `italic 900 ${nameFontPx}px system-ui, sans-serif`;
-            let nameLines = wrapAllLines(playerName, leftColumnMaxW);
-
-            ctx.font = `600 ${quoteFontPx}px system-ui, sans-serif`;
-            let quoteLines = quote ? wrapAllLines(quote, leftColumnMaxW) : [];
-
-            function measureBlockHeight(nPx, nLines, qPx, qLines) {
-                const nLineH = Math.round(nPx * 1.08);
-                const qLineH = Math.round(qPx * 1.32);
-                let h = 7 + 25;
-                h += nLines.length * nLineH;
-                if (qLines.length) {
-                    h += 14 + qLines.length * qLineH;
-                }
-                return { total: h, nLineH, qLineH };
+            if (matchCount === 1) {
+                drawSingleMatchLayout(matches[0], padX, contentTop, contentW, contentH, accent, crestBg, isStory);
+            } else {
+                drawMultiMatchLayout(matches, padX, contentTop, contentW, contentH, accent, crestBg, isStory);
             }
 
-            let metrics = measureBlockHeight(nameFontPx, nameLines, quoteFontPx, quoteLines);
-            const availableHeight = maxBlockBottomY - (topY + (isStory ? 132 : 112));
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '800 20px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('WAUNARLWYDD GALAXY AFC', W / 2, H - 14);
+        }
 
-            while (metrics.total > availableHeight && (nameFontPx > 42 || quoteFontPx > 17)) {
-                if (nameFontPx > 42) {
-                    nameFontPx -= 4;
-                    ctx.font = `italic 900 ${nameFontPx}px system-ui, sans-serif`;
-                    nameLines = wrapAllLines(playerName, leftColumnMaxW);
-                }
-                if (quote.length && quoteFontPx > 17) {
-                    quoteFontPx -= 1;
-                    ctx.font = `600 ${quoteFontPx}px system-ui, sans-serif`;
-                    quoteLines = wrapAllLines(quote, leftColumnMaxW);
-                }
-                metrics = measureBlockHeight(nameFontPx, nameLines, quoteFontPx, quoteLines);
+        function drawSingleMatchLayout(m, x, y, w, h, accent, crestBg, isStory) {
+            ctx.save();
+            drawRoundedRect(x, y, w, h, 24);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.stroke();
+
+            ctx.fillStyle = accent;
+            ctx.fillRect(x, y + 24, 10, h - 48);
+            ctx.restore();
+
+            const innerPadX = 32;
+            const innerW = w - innerPadX * 2;
+            let cursorY = y + Math.round(h * 0.035);
+
+            // Large competition logo + DD Month YYYY date & competition metadata
+            const formattedDate = formatToDDMonthYYYY(m.date);
+            const metaParts = [m.competition, formattedDate, m.venue].filter(Boolean).map(s => s.toUpperCase());
+            const compLogoBox = drawCompetitionLogoBox(x + w / 2 - 125, cursorY, 250, isStory ? 84 : 70);
+            if (compLogoBox) {
+                cursorY += compLogoBox.h + 14;
             }
 
-            const defaultStartY = isStory ? Math.round(mainH * 0.54) : Math.round(mainH * 0.48);
-            const cursorYStart = Math.max(
-                topY + (isStory ? 136 : 116),
-                Math.min(defaultStartY, maxBlockBottomY - metrics.total)
+            if (metaParts.length) {
+                ctx.fillStyle = accent;
+                ctx.font = `800 ${isStory ? 27 : 23}px system-ui, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText(metaParts.join('  •  '), x + w / 2, cursorY, innerW);
+                cursorY += isStory ? 52 : 42;
+            }
+
+            // Large scoreboard box + large club logos
+            const scoreBoxW = isStory ? 264 : 234;
+            const scoreBoxH = isStory ? 152 : 130;
+            const scoreBoxX = x + (w - scoreBoxW) / 2;
+            const scoreBoxY = cursorY;
+
+            drawRoundedRect(scoreBoxX, scoreBoxY, scoreBoxW, scoreBoxH, 18);
+            ctx.fillStyle = accent;
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `italic 900 ${isStory ? 84 : 72}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${m.homeScore} - ${m.awayScore}`, scoreBoxX + scoreBoxW / 2, scoreBoxY + scoreBoxH / 2 + 2);
+
+            const logoR = isStory ? 56 : 48;
+            const teamCenterY = scoreBoxY + scoreBoxH / 2;
+
+            // Home club badge & name
+            const homeLogoCx = x + innerPadX + logoR;
+            const homeIsUs = isOurTeamName(m.homeTeam);
+            drawBadgeCircle(
+                homeIsUs ? ourClubLogoImg : oppClubLogoImg,
+                homeLogoCx,
+                teamCenterY,
+                logoR,
+                accent,
+                crestBg,
+                homeIsUs ? 'WAUN' : 'OPP'
             );
 
-            // Soft left-side backdrop scrim
-            const scrimW = Math.min(W - 20, leftColumnMaxW + padX + 48);
-            const scrimTop = Math.max(0, cursorYStart - 28);
-            const scrimH = mainH - scrimTop;
-            const leftScrim = ctx.createLinearGradient(0, 0, scrimW, 0);
-            leftScrim.addColorStop(0, 'rgba(9, 13, 22, 0.78)');
-            leftScrim.addColorStop(0.75, 'rgba(9, 13, 22, 0.52)');
-            leftScrim.addColorStop(1, 'rgba(9, 13, 22, 0)');
-            ctx.fillStyle = leftScrim;
-            ctx.fillRect(0, scrimTop, scrimW, scrimH);
+            const homeNameRightX = scoreBoxX - 18;
+            const homeNameLeftX = homeLogoCx + logoR + 14;
+            const homeTextW = Math.max(70, homeNameRightX - homeNameLeftX);
 
-            let cursorY = cursorYStart;
+            const teamFontPx = isStory ? 36 : 31;
+            const teamLineH = teamFontPx + 7;
 
-            // Accent bar above player name
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'top';
-            ctx.fillStyle = accent;
-            ctx.fillRect(blockLeft, cursorY, 96, 7);
-            cursorY += 25;
-
-            // Player Name
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `italic 900 ${nameFontPx}px system-ui, sans-serif`;
-            nameLines.forEach(line => {
-                ctx.fillText(line, blockLeft, cursorY);
-                cursorY += metrics.nLineH;
+            ctx.fillStyle = homeIsUs ? '#86efac' : '#ffffff';
+            ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
+            ctx.textAlign = 'right';
+            const homeLines = wrapAllLines(m.homeTeam.toUpperCase(), homeTextW);
+            const homeStartY = teamCenterY - ((homeLines.length - 1) * teamLineH) / 2;
+            homeLines.forEach((line, idx) => {
+                ctx.fillText(line, homeNameRightX, homeStartY + idx * teamLineH, homeTextW);
             });
 
-            // Announcement Note / Details
-            if (quoteLines.length) {
-                cursorY += 14;
-                ctx.fillStyle = '#e2e8f0';
-                ctx.font = `600 ${quoteFontPx}px system-ui, sans-serif`;
-                quoteLines.forEach(line => {
-                    ctx.fillText(line, blockLeft, cursorY);
-                    cursorY += metrics.qLineH;
-                });
-            }
+            // Away club badge & name
+            const awayLogoCx = x + w - innerPadX - logoR;
+            const awayIsUs = isOurTeamName(m.awayTeam);
+            drawBadgeCircle(
+                awayIsUs ? ourClubLogoImg : oppClubLogoImg,
+                awayLogoCx,
+                teamCenterY,
+                logoR,
+                accent,
+                crestBg,
+                awayIsUs ? 'WAUN' : 'OPP'
+            );
 
-            // Bottom Sponsorship Banner
-            if (hasSponsorContent) {
-                const bannerY = H - bannerH;
-                ctx.fillStyle = '#05070c';
-                ctx.fillRect(0, bannerY, W, bannerH);
+            const awayNameLeftX = scoreBoxX + scoreBoxW + 18;
+            const awayNameRightX = awayLogoCx - logoR - 14;
+            const awayTextW = Math.max(70, awayNameRightX - awayNameLeftX);
 
-                ctx.fillStyle = accent;
-                ctx.fillRect(0, bannerY, W, 6);
+            ctx.fillStyle = awayIsUs ? '#86efac' : '#ffffff';
+            ctx.textAlign = 'left';
+            const awayLines = wrapAllLines(m.awayTeam.toUpperCase(), awayTextW);
+            const awayStartY = teamCenterY - ((awayLines.length - 1) * teamLineH) / 2;
+            awayLines.forEach((line, idx) => {
+                ctx.fillText(line, awayNameLeftX, awayStartY + idx * teamLineH, awayTextW);
+            });
 
-                let rightLogoW = 0;
-                const maxLogoW = 240;
-                const maxLogoH = bannerH - 36;
+            cursorY = scoreBoxY + scoreBoxH + Math.round(h * 0.042);
 
-                if (hasSponsorLogo) {
-                    const scale = Math.min(maxLogoW / sponsorLogoImg.naturalWidth, maxLogoH / sponsorLogoImg.naturalHeight);
-                    rightLogoW = sponsorLogoImg.naturalWidth * scale;
-                    const rightLogoH = sponsorLogoImg.naturalHeight * scale;
-                    const logoX = W - padX - rightLogoW;
-                    const logoY = bannerY + (bannerH - rightLogoH) / 2;
-                    ctx.drawImage(sponsorLogoImg, logoX, logoY, rightLogoW, rightLogoH);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x + innerPadX, cursorY);
+            ctx.lineTo(x + w - innerPadX, cursorY);
+            ctx.stroke();
+
+            cursorY += Math.round(h * 0.032);
+
+            // Goalscorers stacked vertically under our team column
+            const ourSide = homeIsUs ? 'home' : (awayIsUs ? 'away' : 'center');
+            const scorerAnchorX = ourSide === 'home'
+                ? (homeLogoCx + logoR + homeTextW / 2)
+                : (ourSide === 'away' ? (awayLogoCx - logoR - awayTextW / 2) : (x + w / 2));
+            const scorerColW = ourSide === 'center' ? innerW : Math.max(260, Math.max(homeTextW, awayTextW) + logoR * 2 + 24);
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = `800 ${isStory ? 24 : 20}px system-ui, sans-serif`;
+            ctx.fillText(`${m.team.toUpperCase()} SCORERS`, scorerAnchorX, cursorY, scorerColW);
+            cursorY += isStory ? 40 : 32;
+
+            const potmReserve = m.potm ? (isStory ? 92 : 76) : 20;
+            const maxScorerAreaH = (y + h - potmReserve) - cursorY;
+            const scorerList = m.scorers && m.scorers.length ? m.scorers.map(formatScorerVerticalLine) : ['No goals recorded'];
+            const sFontPx = scorerList.length > 6 ? (isStory ? 26 : 22) : (isStory ? 35 : 30);
+            const sLineH = Math.min(sFontPx + 12, Math.max(26, Math.floor(maxScorerAreaH / Math.max(1, scorerList.length))));
+
+            ctx.font = `700 ${sFontPx}px system-ui, sans-serif`;
+            ctx.fillStyle = m.scorers && m.scorers.length ? '#ffffff' : '#64748b';
+
+            scorerList.forEach((line, idx) => {
+                if (cursorY + sLineH <= y + h - potmReserve) {
+                    ctx.fillText(line, scorerAnchorX, cursorY + idx * sLineH, scorerColW);
                 }
+            });
 
-                const textAreaMaxW = W - padX * 2 - (hasSponsorLogo ? rightLogoW + 32 : 0);
-                ctx.textAlign = 'left';
+            if (m.potm) {
+                const potmY = y + h - (isStory ? 86 : 70);
+                const potmText = `★ PLAYER OF THE MATCH: ${m.potm.toUpperCase()}`;
+                ctx.font = `800 ${isStory ? 25 : 21}px system-ui, sans-serif`;
+                const pillW = Math.min(innerW - 20, ctx.measureText(potmText).width + 52);
+                const pillH = isStory ? 54 : 44;
+                const pillX = x + (w - pillW) / 2;
+
+                drawRoundedRect(pillX, potmY, pillW, pillH, 999);
+                ctx.fillStyle = 'rgba(13, 140, 34, 0.24)';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = accent;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-
-                if (sponsorName) {
-                    ctx.fillStyle = '#94a3b8';
-                    ctx.font = '800 18px system-ui, sans-serif';
-                    ctx.fillText(sponsorLabel, padX, bannerY + bannerH * 0.34);
-
-                    ctx.fillStyle = accent;
-                    ctx.font = '900 34px system-ui, sans-serif';
-                    const clippedSponsor = wrapAllLines(sponsorName, textAreaMaxW)[0] || sponsorName;
-                    ctx.fillText(clippedSponsor, padX, bannerY + bannerH * 0.66);
-                } else {
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = '800 24px system-ui, sans-serif';
-                    ctx.fillText(sponsorLabel, padX, bannerY + bannerH / 2);
-                }
+                ctx.fillText(potmText, x + w / 2, potmY + pillH / 2 + 1, pillW - 24);
             }
         }
 
-        function exportAnnouncementImage(mimeType, ext) {
-            renderAnnouncementCanvas();
-            const rawName = (document.getElementById('player-name-input').value || 'Player')
-                .trim()
-                .replace(/[^a-z0-9]+/gi, '_');
-            const rawHeadline = (document.getElementById('headline-input').value || 'Announcement')
-                .trim()
-                .replace(/[^a-z0-9]+/gi, '_');
+        function drawMultiMatchLayout(matches, x, y, w, h, accent, crestBg, isStory) {
+            const count = matches.length;
+            const useTwoCols = count >= 4 && w >= 900;
+            const cols = useTwoCols ? 2 : 1;
+            const rows = Math.ceil(count / cols);
+
+            const gapX = useTwoCols ? 20 : 0;
+            const gapY = rows >= 5 ? 12 : (rows >= 3 ? 16 : 22);
+
+            const cardW = useTwoCols ? Math.floor((w - gapX) / 2) : w;
+            const cardH = Math.floor((h - gapY * (rows - 1)) / rows);
+
+            matches.forEach((m, idx) => {
+                const r = Math.floor(idx / cols);
+                const c = idx % cols;
+                const isLastAloneInGrid = useTwoCols && (idx === count - 1) && (count % 2 === 1);
+                const actualW = isLastAloneInGrid ? w : cardW;
+                const cx = x + c * (cardW + gapX);
+                const cy = y + r * (cardH + gapY);
+
+                ctx.save();
+                drawRoundedRect(cx, cy, actualW, cardH, 18);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                ctx.stroke();
+
+                ctx.fillStyle = accent;
+                ctx.fillRect(cx, cy + 14, 8, Math.max(12, cardH - 28));
+                ctx.restore();
+
+                const innerPad = useTwoCols ? 18 : 24;
+                const innerW = actualW - innerPad * 2;
+                const topPad = Math.max(9, Math.round(cardH * 0.055));
+                const bottomPad = Math.max(9, Math.round(cardH * 0.055));
+
+                const formattedDate = formatToDDMonthYYYY(m.date);
+                const metaText = [m.team, m.competition, formattedDate].filter(Boolean).join('  •  ').toUpperCase();
+                const metaFontPx = cardH < 170 ? 15 : (useTwoCols ? 17 : 20);
+                ctx.fillStyle = accent;
+                ctx.font = `800 ${metaFontPx}px system-ui, sans-serif`;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'top';
+                ctx.fillText(metaText, cx + innerPad, cy + topPad, innerW - 68);
+
+                // Competition logo in top-right of each match row when available
+                drawCompetitionLogoBox(cx + actualW - innerPad - 64, cy + topPad - 3, 64, Math.min(42, metaFontPx + 16));
+
+                const headerLineH = metaFontPx + 10;
+                const bodyTop = cy + topPad + headerLineH;
+                const bodyBottom = cy + cardH - bottomPad;
+                const bodyH = Math.max(46, bodyBottom - bodyTop);
+
+                const sbW = useTwoCols ? 132 : (isStory ? 174 : 154);
+                const sbH = Math.min(72, Math.max(44, Math.round(bodyH * 0.54)));
+                const sbX = cx + (actualW - sbW) / 2;
+                const sbY = bodyTop + Math.round((bodyH - sbH) * 0.32);
+
+                drawRoundedRect(sbX, sbY, sbW, sbH, 12);
+                ctx.fillStyle = accent;
+                ctx.fill();
+
+                const scoreFontPx = Math.min(44, Math.max(25, Math.round(sbH * 0.65)));
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `italic 900 ${scoreFontPx}px system-ui, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${m.homeScore} - ${m.awayScore}`, sbX + sbW / 2, sbY + sbH / 2 + 1);
+
+                const miniLogoR = Math.min(30, Math.max(18, Math.round(sbH * 0.42)));
+                const teamTextY = sbY + sbH / 2;
+                const homeIsUs = isOurTeamName(m.homeTeam);
+                const awayIsUs = isOurTeamName(m.awayTeam);
+
+                const hBadgeCx = cx + innerPad + miniLogoR;
+                drawBadgeCircle(
+                    homeIsUs ? ourClubLogoImg : oppClubLogoImg,
+                    hBadgeCx,
+                    teamTextY,
+                    miniLogoR,
+                    accent,
+                    crestBg,
+                    homeIsUs ? 'WAUN' : 'OPP'
+                );
+
+                const homeNameRightX = sbX - 14;
+                const homeNameLeftX = hBadgeCx + miniLogoR + 10;
+                const homeSideW = Math.max(50, homeNameRightX - homeNameLeftX);
+
+                const aBadgeCx = cx + actualW - innerPad - miniLogoR;
+                drawBadgeCircle(
+                    awayIsUs ? ourClubLogoImg : oppClubLogoImg,
+                    aBadgeCx,
+                    teamTextY,
+                    miniLogoR,
+                    accent,
+                    crestBg,
+                    awayIsUs ? 'WAUN' : 'OPP'
+                );
+
+                const awayNameLeftX = sbX + sbW + 14;
+                const awayNameRightX = aBadgeCx - miniLogoR - 10;
+                const awaySideW = Math.max(50, awayNameRightX - awayNameLeftX);
+
+                const teamFontPx = useTwoCols ? (cardH < 175 ? 20 : 24) : (isStory ? 32 : 27);
+                ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
+
+                ctx.fillStyle = homeIsUs ? '#86efac' : '#ffffff';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(m.homeTeam.toUpperCase(), homeNameRightX, teamTextY, homeSideW);
+
+                ctx.fillStyle = awayIsUs ? '#86efac' : '#ffffff';
+                ctx.textAlign = 'left';
+                ctx.fillText(m.awayTeam.toUpperCase(), awayNameLeftX, teamTextY, awaySideW);
+
+                if (m.scorers && m.scorers.length > 0) {
+                    const verticalScorers = m.scorers.map(formatScorerVerticalLine);
+                    const scorerStartY = teamTextY + teamFontPx * 0.72;
+                    const availableScorerH = Math.max(0, bodyBottom - scorerStartY);
+                    const sFontPx = cardH < 175 ? 16 : (useTwoCols ? 18 : 21);
+                    const sLineH = Math.min(sFontPx + 5, Math.max(17, Math.floor(availableScorerH / verticalScorers.length)));
+
+                    ctx.font = `700 ${sFontPx}px system-ui, sans-serif`;
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.textBaseline = 'top';
+
+                    let colX = awayNameLeftX;
+                    let colAlign = 'left';
+                    let colMaxW = awaySideW;
+
+                    if (homeIsUs && !awayIsUs) {
+                        colX = homeNameRightX;
+                        colAlign = 'right';
+                        colMaxW = homeSideW;
+                    } else if (!homeIsUs && !awayIsUs) {
+                        colX = cx + actualW / 2;
+                        colAlign = 'center';
+                        colMaxW = innerW;
+                    }
+
+                    ctx.textAlign = colAlign;
+                    verticalScorers.forEach((line, sIdx) => {
+                        const ly = scorerStartY + sIdx * sLineH;
+                        if (ly + sLineH <= bodyBottom + 2) {
+                            ctx.fillText(line, colX, ly, colMaxW);
+                        }
+                    });
+                }
+
+                if (m.potm && cardH >= 150) {
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = `700 ${useTwoCols ? 15 : 17}px system-ui, sans-serif`;
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(`★ POTM: ${m.potm}`, cx + actualW - innerPad, bodyBottom, innerW * 0.5);
+                }
+            });
+        }
+
+        function exportResultImage(mimeType, ext) {
+            renderResultsCanvas();
+            const matches = getActiveMatchesForPoster();
+            const slug = matches.length === 1
+                ? `${matches[0].homeTeam}_vs_${matches[0].awayTeam}`.replace(/[^a-z0-9]+/gi, '_')
+                : `Waun_Galaxy_Results_${matches.length}_Matches`;
             const link = document.createElement('a');
-            link.download = `${rawName}_${rawHeadline}_${currentFormat.toLowerCase()}.${ext}`;
+            link.download = `${slug}_${currentFormat.toLowerCase()}.${ext}`;
             link.href = canvas.toDataURL(mimeType, 0.95);
             link.click();
         }
 
-        window.addEventListener('load', () => {
+        window.addEventListener('load', async () => {
             setFormat('SQUARE');
-            onPhotoSliderChange();
-            onSponsorCheckboxChange();
-            loadPlayerRosterCSV();
+            onStyleSliderChange();
+            renderScorerChips();
+            await loadPlayersCSV();
+            await loadFixturesCSVFromFetch();
+            renderPosterMatchList();
+            renderResultsCanvas();
         });
     </script>
 </body>
