@@ -477,8 +477,8 @@
 
             <div class="row-grid">
                 <div class="form-group">
-                    <label for="match-date-input">Match Date</label>
-                    <input type="text" id="match-date-input" placeholder="e.g. 05/12/2026" oninput="syncLiveEditor()">
+                    <label for="match-date-input">Match Date (DD Month YYYY)</label>
+                    <input type="text" id="match-date-input" value="05 December 2026" placeholder="e.g. 05 December 2026" onblur="formatMatchDateInput()" oninput="syncLiveEditor()">
                 </div>
                 <div class="form-group">
                     <label for="venue-input">Venue / Note (Optional)</label>
@@ -550,32 +550,63 @@
             <div id="poster-match-list" class="poster-match-list"></div>
 
             <hr>
-            <h2>3. Club Badge, Background &amp; Colors</h2>
+            <h2>3. Club Logos, Competition Logo &amp; Style</h2>
 
             <div class="row-grid">
                 <div class="form-group">
-                    <label for="badge-preset-select">Club Badge Selection</label>
-                    <select id="badge-preset-select" onchange="onBadgePresetChange()">
+                    <label for="our-badge-select">Waun Galaxy Badge</label>
+                    <select id="our-badge-select" onchange="onOurBadgeChange()">
                         <option value="WaunG.png">Waun Galaxy Crest (WaunG.png)</option>
                         <option value="Images/Other/WaunG.png">Images/Other/WaunG.png</option>
                         <option value="CUSTOM_PATH">Custom Path / URL...</option>
-                        <option value="UPLOADED">Uploaded Badge File</option>
+                        <option value="UPLOADED">Uploaded File</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="badge-file-input">Upload Custom Badge</label>
+                    <label for="our-badge-file">Upload Waun Galaxy Badge</label>
                     <div style="display:flex; gap:6px; align-items:center;">
-                        <input type="file" id="badge-file-input" accept="image/*" onchange="onBadgeFileUploaded(this)">
-                        <button type="button" class="mini-btn" onclick="resetBadgeToDefault()">↺</button>
+                        <input type="file" id="our-badge-file" accept="image/*" onchange="onOurBadgeFileUploaded(this)">
+                        <button type="button" class="mini-btn" onclick="resetOurBadge()">↺</button>
                     </div>
                 </div>
             </div>
 
-            <div id="custom-badge-path-row" class="form-group" style="display: none;">
-                <label for="badge-path-input">Badge File Path or URL</label>
-                <div style="display:flex; gap:6px; align-items:center;">
-                    <input type="text" id="badge-path-input" placeholder="e.g. Images/Badges/club.png" oninput="loadBadgeFromPath()">
-                    <button type="button" class="mini-btn" onclick="loadBadgeFromPath()">Load</button>
+            <div id="our-badge-path-row" class="form-group" style="display: none;">
+                <label for="our-badge-path-input">Waun Galaxy Badge Path / URL</label>
+                <input type="text" id="our-badge-path-input" placeholder="e.g. Images/Badges/WaunG.png" oninput="loadOurBadgePath()">
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="opp-badge-file">Opposition Club Logo</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="file" id="opp-badge-file" accept="image/*" onchange="onOppBadgeFileUploaded(this)">
+                        <button type="button" class="mini-btn" onclick="clearOppBadge()">✕</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="opp-badge-path-input">Or Opposition Logo Path / URL</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="text" id="opp-badge-path-input" placeholder="e.g. Images/Badges/opp.png" oninput="loadOppBadgePath()">
+                        <button type="button" class="mini-btn" onclick="loadOppBadgePath()">Load</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="comp-logo-file">Competition Logo</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="file" id="comp-logo-file" accept="image/*" onchange="onCompLogoFileUploaded(this)">
+                        <button type="button" class="mini-btn" onclick="clearCompLogo()">✕</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="comp-logo-path-input">Or Competition Logo Path / URL</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="text" id="comp-logo-path-input" placeholder="e.g. Images/Comps/league.png" oninput="loadCompLogoPath()">
+                        <button type="button" class="mini-btn" onclick="loadCompLogoPath()">Load</button>
+                    </div>
                 </div>
             </div>
 
@@ -610,7 +641,7 @@
                     <input type="color" id="accent-color-picker" value="#0d8c22" oninput="renderResultsCanvas()">
                 </div>
                 <div class="form-group">
-                    <label for="crest-bg-picker">Club Badge Circle Color</label>
+                    <label for="crest-bg-picker">Badge Circle Color</label>
                     <input type="color" id="crest-bg-picker" value="#ffffff" oninput="renderResultsCanvas()">
                 </div>
             </div>
@@ -655,6 +686,26 @@
             STORY:    { width: 1080, height: 1920, btnId: 'fmt-story' }
         };
 
+        const MONTH_NAMES = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+
+        const MONTH_LOOKUP = {
+            jan: 0, january: 0,
+            feb: 1, february: 1,
+            mar: 2, march: 2,
+            apr: 3, april: 3,
+            may: 4,
+            jun: 5, june: 5,
+            jul: 6, july: 6,
+            aug: 7, august: 7,
+            sep: 8, sept: 8, september: 8,
+            oct: 9, october: 9,
+            nov: 10, november: 10,
+            dec: 11, december: 11
+        };
+
         let currentFormat = 'SQUARE';
         let fixturesFileHandle = null;
         let csvSeparator = ',';
@@ -671,57 +722,175 @@
         const canvas = document.getElementById('resultsCanvas');
         const ctx = canvas.getContext('2d');
 
-        const clubLogoImg = new Image();
+        const ourClubLogoImg = new Image();
+        const oppClubLogoImg = new Image();
+        const compLogoImg = new Image();
         const bgPhotoImg = new Image();
-        clubLogoImg.crossOrigin = "anonymous";
-        bgPhotoImg.crossOrigin = "anonymous";
-        clubLogoImg.src = 'WaunG.png';
 
-        clubLogoImg.onload = () => renderResultsCanvas();
-        clubLogoImg.onerror = () => renderResultsCanvas();
+        ourClubLogoImg.crossOrigin = "anonymous";
+        oppClubLogoImg.crossOrigin = "anonymous";
+        compLogoImg.crossOrigin = "anonymous";
+        bgPhotoImg.crossOrigin = "anonymous";
+
+        ourClubLogoImg.src = 'WaunG.png';
+
+        ourClubLogoImg.onload = () => renderResultsCanvas();
+        ourClubLogoImg.onerror = () => renderResultsCanvas();
+        oppClubLogoImg.onload = () => renderResultsCanvas();
+        oppClubLogoImg.onerror = () => renderResultsCanvas();
+        compLogoImg.onload = () => renderResultsCanvas();
+        compLogoImg.onerror = () => renderResultsCanvas();
         bgPhotoImg.onload = () => renderResultsCanvas();
 
-        function onBadgePresetChange() {
-            const val = document.getElementById('badge-preset-select').value;
-            const pathRow = document.getElementById('custom-badge-path-row');
-            pathRow.style.display = val === 'CUSTOM_PATH' ? 'block' : 'none';
+        function formatToDDMonthYYYY(rawValue) {
+            const trimmed = (rawValue || '').trim();
+            if (!trimmed) return '';
 
-            if (val === 'CUSTOM_PATH') {
-                loadBadgeFromPath();
-            } else if (val === 'UPLOADED') {
-                const fileInput = document.getElementById('badge-file-input');
-                if (fileInput.files && fileInput.files[0]) {
-                    onBadgeFileUploaded(fileInput);
+            // Already in DD Month YYYY format
+            const wordMatch = trimmed.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+            if (wordMatch) {
+                const day = String(parseInt(wordMatch[1], 10)).padStart(2, '0');
+                const mKey = wordMatch[2].toLowerCase();
+                if (mKey in MONTH_LOOKUP) {
+                    const monthName = MONTH_NAMES[MONTH_LOOKUP[mKey]];
+                    return `${day} ${monthName} ${wordMatch[3]}`;
                 }
-            } else {
-                clubLogoImg.src = val;
+            }
+
+            // ISO YYYY-MM-DD
+            const isoMatch = trimmed.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+            if (isoMatch) {
+                const year = isoMatch[1];
+                const monthIdx = parseInt(isoMatch[2], 10) - 1;
+                const day = String(parseInt(isoMatch[3], 10)).padStart(2, '0');
+                if (monthIdx >= 0 && monthIdx < 12) {
+                    return `${day} ${MONTH_NAMES[monthIdx]} ${year}`;
+                }
+            }
+
+            // UK/Slash/Dash DD/MM/YYYY or DD-MM-YYYY
+            const dmyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+            if (dmyMatch) {
+                const day = String(parseInt(dmyMatch[1], 10)).padStart(2, '0');
+                const monthIdx = parseInt(dmyMatch[2], 10) - 1;
+                let year = dmyMatch[3];
+                if (year.length === 2) year = (parseInt(year, 10) >= 70 ? '19' : '20') + year;
+                if (monthIdx >= 0 && monthIdx < 12) {
+                    return `${day} ${MONTH_NAMES[monthIdx]} ${year}`;
+                }
+            }
+
+            const parsed = new Date(trimmed);
+            if (!isNaN(parsed.getTime())) {
+                const day = String(parsed.getDate()).padStart(2, '0');
+                const monthName = MONTH_NAMES[parsed.getMonth()];
+                const year = parsed.getFullYear();
+                return `${day} ${monthName} ${year}`;
+            }
+
+            return trimmed;
+        }
+
+        function formatMatchDateInput() {
+            const input = document.getElementById('match-date-input');
+            const formatted = formatToDDMonthYYYY(input.value);
+            if (formatted && formatted !== input.value) {
+                input.value = formatted;
+                syncLiveEditor();
             }
         }
 
-        function onBadgeFileUploaded(input) {
+        // Our Club Badge handlers
+        function onOurBadgeChange() {
+            const val = document.getElementById('our-badge-select').value;
+            const pathRow = document.getElementById('our-badge-path-row');
+            pathRow.style.display = val === 'CUSTOM_PATH' ? 'block' : 'none';
+
+            if (val === 'CUSTOM_PATH') {
+                loadOurBadgePath();
+            } else if (val === 'UPLOADED') {
+                const fileInput = document.getElementById('our-badge-file');
+                if (fileInput.files && fileInput.files[0]) onOurBadgeFileUploaded(fileInput);
+            } else {
+                ourClubLogoImg.src = val;
+            }
+        }
+
+        function onOurBadgeFileUploaded(input) {
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
                 reader.onload = e => {
-                    document.getElementById('badge-preset-select').value = 'UPLOADED';
-                    document.getElementById('custom-badge-path-row').style.display = 'none';
-                    clubLogoImg.src = e.target.result;
+                    document.getElementById('our-badge-select').value = 'UPLOADED';
+                    document.getElementById('our-badge-path-row').style.display = 'none';
+                    ourClubLogoImg.src = e.target.result;
                 };
                 reader.readAsDataURL(input.files[0]);
             }
         }
 
-        function loadBadgeFromPath() {
-            const customPath = document.getElementById('badge-path-input').value.trim();
-            if (!customPath) return;
-            clubLogoImg.src = customPath;
+        function loadOurBadgePath() {
+            const p = document.getElementById('our-badge-path-input').value.trim();
+            if (p) ourClubLogoImg.src = p;
         }
 
-        function resetBadgeToDefault() {
-            document.getElementById('badge-preset-select').value = 'WaunG.png';
-            document.getElementById('badge-file-input').value = '';
-            document.getElementById('badge-path-input').value = '';
-            document.getElementById('custom-badge-path-row').style.display = 'none';
-            clubLogoImg.src = 'WaunG.png';
+        function resetOurBadge() {
+            document.getElementById('our-badge-select').value = 'WaunG.png';
+            document.getElementById('our-badge-file').value = '';
+            document.getElementById('our-badge-path-input').value = '';
+            document.getElementById('our-badge-path-row').style.display = 'none';
+            ourClubLogoImg.src = 'WaunG.png';
+            renderResultsCanvas();
+        }
+
+        // Opposition Club Logo handlers
+        function onOppBadgeFileUploaded(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('opp-badge-path-input').value = '';
+                    oppClubLogoImg.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function loadOppBadgePath() {
+            const p = document.getElementById('opp-badge-path-input').value.trim();
+            if (!p) return;
+            document.getElementById('opp-badge-file').value = '';
+            oppClubLogoImg.src = p;
+        }
+
+        function clearOppBadge() {
+            document.getElementById('opp-badge-file').value = '';
+            document.getElementById('opp-badge-path-input').value = '';
+            oppClubLogoImg.removeAttribute('src');
+            renderResultsCanvas();
+        }
+
+        // Competition Logo handlers
+        function onCompLogoFileUploaded(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('comp-logo-path-input').value = '';
+                    compLogoImg.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function loadCompLogoPath() {
+            const p = document.getElementById('comp-logo-path-input').value.trim();
+            if (!p) return;
+            document.getElementById('comp-logo-file').value = '';
+            compLogoImg.src = p;
+        }
+
+        function clearCompLogo() {
+            document.getElementById('comp-logo-file').value = '';
+            document.getElementById('comp-logo-path-input').value = '';
+            compLogoImg.removeAttribute('src');
             renderResultsCanvas();
         }
 
@@ -891,7 +1060,7 @@
 
             const map = getColumnMap();
             fixturesRows.forEach((row, idx) => {
-                const dateStr = map.date !== -1 ? row[map.date] : '';
+                const dateStr = map.date !== -1 ? formatToDDMonthYYYY(row[map.date]) : '';
                 const homeStr = map.homeTeam !== -1 ? row[map.homeTeam] : 'Home';
                 const awayStr = map.awayTeam !== -1 ? row[map.awayTeam] : 'Away';
                 const hs = map.homeScore !== -1 ? row[map.homeScore] : '';
@@ -945,7 +1114,7 @@
             if (!row) return;
             const map = getColumnMap();
 
-            document.getElementById('match-date-input').value = map.date !== -1 ? (row[map.date] || '') : '';
+            document.getElementById('match-date-input').value = map.date !== -1 ? formatToDDMonthYYYY(row[map.date] || '') : '';
             document.getElementById('team-squad-input').value = map.team !== -1 ? (row[map.team] || 'Waun Galaxy') : 'Waun Galaxy';
             document.getElementById('competition-input').value = map.comp !== -1 ? (row[map.comp] || '') : '';
             document.getElementById('home-team-input').value = map.homeTeam !== -1 ? (row[map.homeTeam] || '') : '';
@@ -1029,8 +1198,9 @@
         }
 
         function getMatchFromForm() {
+            const rawDate = document.getElementById('match-date-input').value.trim();
             return {
-                date: document.getElementById('match-date-input').value.trim(),
+                date: formatToDDMonthYYYY(rawDate),
                 team: document.getElementById('team-squad-input').value.trim() || 'Waun Galaxy',
                 competition: document.getElementById('competition-input').value.trim(),
                 venue: document.getElementById('venue-input').value.trim(),
@@ -1052,6 +1222,7 @@
         }
 
         async function saveMatchToFixturesCSV() {
+            formatMatchDateInput();
             const match = getMatchFromForm();
             const map = getColumnMap();
             const idxVal = document.getElementById('fixture-select').value;
@@ -1152,7 +1323,7 @@
                 card.innerHTML = `
                     <div class="poster-match-info">
                         <strong>${m.homeTeam} ${m.homeScore} – ${m.awayScore} ${m.awayTeam}</strong>
-                        <span>${m.competition || m.team}${scorersText ? ' • ⚽ ' + scorersText : ''}</span>
+                        <span>${[m.competition, m.date].filter(Boolean).join(' • ')}${scorersText ? ' • ⚽ ' + scorersText : ''}</span>
                     </div>
                     <div class="poster-match-actions">
                         ${isQueued
@@ -1238,14 +1409,14 @@
             ctx.closePath();
         }
 
-        function drawClubBadgeCircle(cx, cy, radius, accent, crestBg) {
-            const innerR = Math.max(12, radius - 6);
+        function drawBadgeCircle(img, cx, cy, radius, accent, crestBg, fallbackLabel) {
+            const innerR = Math.max(10, radius - 5);
             ctx.save();
             ctx.fillStyle = crestBg;
             ctx.beginPath();
             ctx.arc(cx, cy, radius, 0, Math.PI * 2);
             ctx.fill();
-            ctx.lineWidth = Math.max(3, Math.round(radius * 0.06));
+            ctx.lineWidth = Math.max(2.5, Math.round(radius * 0.06));
             ctx.strokeStyle = accent;
             ctx.stroke();
 
@@ -1253,24 +1424,47 @@
             ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
             ctx.clip();
 
-            if (clubLogoImg.src && clubLogoImg.complete && clubLogoImg.naturalWidth > 0) {
+            if (img && img.src && img.complete && img.naturalWidth > 0) {
                 const diameter = innerR * 2;
-                const scale = Math.min(diameter / clubLogoImg.naturalWidth, diameter / clubLogoImg.naturalHeight);
-                const lw = clubLogoImg.naturalWidth * scale;
-                const lh = clubLogoImg.naturalHeight * scale;
-                ctx.drawImage(clubLogoImg, cx - lw / 2, cy - lh / 2, lw, lh);
+                const scale = Math.min(diameter / img.naturalWidth, diameter / img.naturalHeight);
+                const lw = img.naturalWidth * scale;
+                const lh = img.naturalHeight * scale;
+                ctx.drawImage(img, cx - lw / 2, cy - lh / 2, lw, lh);
             } else {
                 ctx.fillStyle = '#0f172a';
                 ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
                 ctx.fillStyle = '#ffffff';
-                ctx.font = `900 ${Math.max(12, Math.round(radius * 0.22))}px system-ui, sans-serif`;
+                ctx.font = `900 ${Math.max(10, Math.round(radius * 0.24))}px system-ui, sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('WAUN', cx, cy - radius * 0.14);
-                ctx.fillStyle = accent;
-                ctx.fillText('GALAXY', cx, cy + radius * 0.16);
+                ctx.fillText(fallbackLabel || 'CLUB', cx, cy);
             }
             ctx.restore();
+        }
+
+        function drawCompetitionLogoBox(x, y, maxW, maxH) {
+            if (!compLogoImg.src || !compLogoImg.complete || compLogoImg.naturalWidth <= 0) return null;
+            const scale = Math.min(maxW / compLogoImg.naturalWidth, maxH / compLogoImg.naturalHeight);
+            const dw = compLogoImg.naturalWidth * scale;
+            const dh = compLogoImg.naturalHeight * scale;
+            const dx = x + (maxW - dw) / 2;
+            const dy = y + (maxH - dh) / 2;
+
+            ctx.save();
+            drawRoundedRect(dx - 8, dy - 6, dw + 16, dh + 12, 10);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.fill();
+            ctx.drawImage(compLogoImg, dx, dy, dw, dh);
+            ctx.restore();
+
+            return { x: dx - 8, y: dy - 6, w: dw + 16, h: dh + 12 };
+        }
+
+        function getTeamLogoImage(teamName) {
+            if (isOurTeamName(teamName)) {
+                return ourClubLogoImg.src && ourClubLogoImg.complete && ourClubLogoImg.naturalWidth > 0 ? ourClubLogoImg : null;
+            }
+            return oppClubLogoImg.src && oppClubLogoImg.complete && oppClubLogoImg.naturalWidth > 0 ? oppClubLogoImg : null;
         }
 
         function renderResultsCanvas() {
@@ -1289,11 +1483,9 @@
 
             ctx.clearRect(0, 0, W, H);
 
-            // Base dark canvas
             ctx.fillStyle = '#090d16';
             ctx.fillRect(0, 0, W, H);
 
-            // Background action photo
             if (bgPhotoImg.src && bgPhotoImg.complete && bgPhotoImg.naturalWidth > 0) {
                 const ratio = Math.max(W / bgPhotoImg.naturalWidth, H / bgPhotoImg.naturalHeight);
                 const dw = bgPhotoImg.naturalWidth * ratio;
@@ -1304,7 +1496,6 @@
                 ctx.restore();
             }
 
-            // Atmospheric overlay
             const vGrad = ctx.createLinearGradient(0, 0, 0, H);
             vGrad.addColorStop(0, 'rgba(9, 13, 22, 0.85)');
             vGrad.addColorStop(0.5, 'rgba(9, 13, 22, 0.56)');
@@ -1312,51 +1503,48 @@
             ctx.fillStyle = vGrad;
             ctx.fillRect(0, 0, W, H);
 
-            // Top accent stripe
             ctx.fillStyle = accent;
             ctx.fillRect(0, 0, W, 16);
 
-            // Header scales slightly for dense multi-match posters so cards get maximum vertical space
             const padX = matchCount >= 4 ? 44 : 60;
             const compactHeader = matchCount >= 3;
-            const circleRadius = compactHeader ? (isStory ? 62 : 54) : (isStory ? 86 : 74);
+            const circleRadius = compactHeader ? (isStory ? 58 : 50) : (isStory ? 80 : 68);
             const crestCx = W - padX - circleRadius;
-            const topY = compactHeader ? (isStory ? 44 : 34) : (isStory ? 84 : 58);
+            const topY = compactHeader ? (isStory ? 42 : 32) : (isStory ? 78 : 54);
             const crestCy = topY + circleRadius;
 
-            drawClubBadgeCircle(crestCx, crestCy, circleRadius, accent, crestBg);
+            drawBadgeCircle(ourClubLogoImg, crestCx, crestCy, circleRadius, accent, crestBg, 'WAUN');
 
             const headerMaxW = W - padX * 2 - (circleRadius * 2 + 24);
             ctx.textAlign = 'left';
             ctx.textBaseline = 'top';
 
             ctx.fillStyle = accent;
-            ctx.font = `900 ${compactHeader ? 20 : (isStory ? 28 : 24)}px system-ui, sans-serif`;
+            ctx.font = `900 ${compactHeader ? 19 : (isStory ? 26 : 22)}px system-ui, sans-serif`;
             ctx.fillText(kicker, padX, topY, headerMaxW);
 
             ctx.fillStyle = '#ffffff';
-            let headlinePx = compactHeader ? (isStory ? 50 : 44) : (isStory ? 72 : 60);
+            let headlinePx = compactHeader ? (isStory ? 48 : 42) : (isStory ? 68 : 56);
             ctx.font = `italic 900 ${headlinePx}px system-ui, sans-serif`;
-            while (headlinePx > 32 && ctx.measureText(headline).width > headerMaxW) {
+            while (headlinePx > 30 && ctx.measureText(headline).width > headerMaxW) {
                 headlinePx -= 3;
                 ctx.font = `italic 900 ${headlinePx}px system-ui, sans-serif`;
             }
-            ctx.fillText(headline, padX, topY + (compactHeader ? 26 : (isStory ? 38 : 32)));
+            ctx.fillText(headline, padX, topY + (compactHeader ? 24 : (isStory ? 34 : 28)));
 
-            const headerBottom = Math.max(crestCy + circleRadius, topY + (compactHeader ? 26 : 38) + headlinePx);
+            const headerBottom = Math.max(crestCy + circleRadius, topY + (compactHeader ? 24 : 34) + headlinePx);
             const footerHeight = 46;
-            const contentTop = headerBottom + (compactHeader ? 18 : 26);
+            const contentTop = headerBottom + (compactHeader ? 16 : 24);
             const contentBottom = H - footerHeight;
             const contentW = W - padX * 2;
             const contentH = contentBottom - contentTop;
 
             if (matchCount === 1) {
-                drawSingleMatchLayout(matches[0], padX, contentTop, contentW, contentH, accent, isStory);
+                drawSingleMatchLayout(matches[0], padX, contentTop, contentW, contentH, accent, crestBg, isStory);
             } else {
-                drawMultiMatchLayout(matches, padX, contentTop, contentW, contentH, accent, isStory);
+                drawMultiMatchLayout(matches, padX, contentTop, contentW, contentH, accent, crestBg, isStory);
             }
 
-            // Bottom club footer
             ctx.fillStyle = '#94a3b8';
             ctx.font = '800 17px system-ui, sans-serif';
             ctx.textAlign = 'center';
@@ -1364,7 +1552,7 @@
             ctx.fillText('WAUNARLWYDD GALAXY AFC', W / 2, H - 16);
         }
 
-        function drawSingleMatchLayout(m, x, y, w, h, accent, isStory) {
+        function drawSingleMatchLayout(m, x, y, w, h, accent, crestBg, isStory) {
             ctx.save();
             drawRoundedRect(x, y, w, h, 22);
             ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
@@ -1377,24 +1565,30 @@
             ctx.fillRect(x, y + 24, 9, h - 48);
             ctx.restore();
 
-            const innerPadX = 40;
+            const innerPadX = 36;
             const innerW = w - innerPadX * 2;
-            let cursorY = y + Math.round(h * 0.045);
+            let cursorY = y + Math.round(h * 0.04);
 
-            // Competition / Date / Venue line
-            const metaParts = [m.competition, m.date, m.venue].filter(Boolean).map(s => s.toUpperCase());
+            // Competition logo + formatted DD Month YYYY date & competition metadata
+            const formattedDate = formatToDDMonthYYYY(m.date);
+            const metaParts = [m.competition, formattedDate, m.venue].filter(Boolean).map(s => s.toUpperCase());
+            const compLogoBox = drawCompetitionLogoBox(x + w / 2 - 90, cursorY, 180, isStory ? 64 : 52);
+            if (compLogoBox) {
+                cursorY += compLogoBox.h + 12;
+            }
+
             if (metaParts.length) {
                 ctx.fillStyle = accent;
-                ctx.font = `800 ${isStory ? 24 : 20}px system-ui, sans-serif`;
+                ctx.font = `800 ${isStory ? 23 : 19}px system-ui, sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'top';
                 ctx.fillText(metaParts.join('  •  '), x + w / 2, cursorY, innerW);
-                cursorY += isStory ? 52 : 42;
+                cursorY += isStory ? 46 : 36;
             }
 
-            // Scoreboard row: Home Team | Score Box | Away Team
-            const scoreBoxW = isStory ? 236 : 206;
-            const scoreBoxH = isStory ? 132 : 112;
+            // Scoreboard row: Home Logo + Home Name | Score Box | Away Name + Away Logo
+            const scoreBoxW = isStory ? 220 : 194;
+            const scoreBoxH = isStory ? 124 : 104;
             const scoreBoxX = x + (w - scoreBoxW) / 2;
             const scoreBoxY = cursorY;
 
@@ -1403,36 +1597,69 @@
             ctx.fill();
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = `italic 900 ${isStory ? 72 : 62}px system-ui, sans-serif`;
+            ctx.font = `italic 900 ${isStory ? 68 : 58}px system-ui, sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(`${m.homeScore} - ${m.awayScore}`, scoreBoxX + scoreBoxW / 2, scoreBoxY + scoreBoxH / 2 + 2);
 
-            const teamColW = Math.max(120, (innerW - scoreBoxW) / 2 - 20);
+            const logoR = isStory ? 44 : 38;
             const teamCenterY = scoreBoxY + scoreBoxH / 2;
-            const teamFontPx = isStory ? 34 : 29;
-            const teamLineH = teamFontPx + 7;
 
-            // Home team
-            ctx.fillStyle = isOurTeamName(m.homeTeam) ? '#86efac' : '#ffffff';
+            // Home club badge & name
+            const homeLogoCx = x + innerPadX + logoR;
+            const homeIsUs = isOurTeamName(m.homeTeam);
+            drawBadgeCircle(
+                homeIsUs ? ourClubLogoImg : oppClubLogoImg,
+                homeLogoCx,
+                teamCenterY,
+                logoR,
+                accent,
+                crestBg,
+                homeIsUs ? 'WAUN' : 'OPP'
+            );
+
+            const homeNameRightX = scoreBoxX - 18;
+            const homeNameLeftX = homeLogoCx + logoR + 14;
+            const homeTextW = Math.max(80, homeNameRightX - homeNameLeftX);
+
+            const teamFontPx = isStory ? 30 : 25;
+            const teamLineH = teamFontPx + 6;
+
+            ctx.fillStyle = homeIsUs ? '#86efac' : '#ffffff';
             ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
             ctx.textAlign = 'right';
-            const homeLines = wrapAllLines(m.homeTeam.toUpperCase(), teamColW);
+            const homeLines = wrapAllLines(m.homeTeam.toUpperCase(), homeTextW);
             const homeStartY = teamCenterY - ((homeLines.length - 1) * teamLineH) / 2;
             homeLines.forEach((line, idx) => {
-                ctx.fillText(line, scoreBoxX - 22, homeStartY + idx * teamLineH);
+                ctx.fillText(line, homeNameRightX, homeStartY + idx * teamLineH, homeTextW);
             });
 
-            // Away team
-            ctx.fillStyle = isOurTeamName(m.awayTeam) ? '#86efac' : '#ffffff';
+            // Away club badge & name
+            const awayLogoCx = x + w - innerPadX - logoR;
+            const awayIsUs = isOurTeamName(m.awayTeam);
+            drawBadgeCircle(
+                awayIsUs ? ourClubLogoImg : oppClubLogoImg,
+                awayLogoCx,
+                teamCenterY,
+                logoR,
+                accent,
+                crestBg,
+                awayIsUs ? 'WAUN' : 'OPP'
+            );
+
+            const awayNameLeftX = scoreBoxX + scoreBoxW + 18;
+            const awayNameRightX = awayLogoCx - logoR - 14;
+            const awayTextW = Math.max(80, awayNameRightX - awayNameLeftX);
+
+            ctx.fillStyle = awayIsUs ? '#86efac' : '#ffffff';
             ctx.textAlign = 'left';
-            const awayLines = wrapAllLines(m.awayTeam.toUpperCase(), teamColW);
+            const awayLines = wrapAllLines(m.awayTeam.toUpperCase(), awayTextW);
             const awayStartY = teamCenterY - ((awayLines.length - 1) * teamLineH) / 2;
             awayLines.forEach((line, idx) => {
-                ctx.fillText(line, scoreBoxX + scoreBoxW + 22, awayStartY + idx * teamLineH);
+                ctx.fillText(line, awayNameLeftX, awayStartY + idx * teamLineH, awayTextW);
             });
 
-            cursorY = scoreBoxY + scoreBoxH + Math.round(h * 0.05);
+            cursorY = scoreBoxY + scoreBoxH + Math.round(h * 0.045);
 
             // Divider
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
@@ -1442,27 +1669,27 @@
             ctx.lineTo(x + w - innerPadX, cursorY);
             ctx.stroke();
 
-            cursorY += Math.round(h * 0.04);
+            cursorY += Math.round(h * 0.035);
 
             // Goalscorers stacked vertically under our team column (or centered if neither side matches)
-            const ourSide = isOurTeamName(m.homeTeam) ? 'home' : (isOurTeamName(m.awayTeam) ? 'away' : 'center');
+            const ourSide = homeIsUs ? 'home' : (awayIsUs ? 'away' : 'center');
             const scorerAnchorX = ourSide === 'home'
-                ? (x + innerPadX + teamColW / 2)
-                : (ourSide === 'away' ? (x + w - innerPadX - teamColW / 2) : (x + w / 2));
-            const scorerColW = ourSide === 'center' ? innerW : Math.max(240, teamColW + 40);
+                ? (homeLogoCx + logoR + homeTextW / 2)
+                : (ourSide === 'away' ? (awayLogoCx - logoR - awayTextW / 2) : (x + w / 2));
+            const scorerColW = ourSide === 'center' ? innerW : Math.max(240, Math.max(homeTextW, awayTextW) + logoR * 2 + 24);
 
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
             ctx.fillStyle = '#94a3b8';
-            ctx.font = `800 ${isStory ? 21 : 18}px system-ui, sans-serif`;
+            ctx.font = `800 ${isStory ? 20 : 17}px system-ui, sans-serif`;
             ctx.fillText(`${m.team.toUpperCase()} SCORERS`, scorerAnchorX, cursorY, scorerColW);
-            cursorY += isStory ? 36 : 30;
+            cursorY += isStory ? 34 : 28;
 
-            const potmReserve = m.potm ? (isStory ? 84 : 68) : 20;
+            const potmReserve = m.potm ? (isStory ? 80 : 64) : 18;
             const maxScorerAreaH = (y + h - potmReserve) - cursorY;
             const scorerList = m.scorers && m.scorers.length ? m.scorers.map(formatScorerVerticalLine) : ['No goals recorded'];
-            const sFontPx = scorerList.length > 6 ? (isStory ? 23 : 20) : (isStory ? 29 : 25);
-            const sLineH = Math.min(sFontPx + 11, Math.max(24, Math.floor(maxScorerAreaH / Math.max(1, scorerList.length))));
+            const sFontPx = scorerList.length > 6 ? (isStory ? 22 : 19) : (isStory ? 28 : 24);
+            const sLineH = Math.min(sFontPx + 10, Math.max(22, Math.floor(maxScorerAreaH / Math.max(1, scorerList.length))));
 
             ctx.font = `700 ${sFontPx}px system-ui, sans-serif`;
             ctx.fillStyle = m.scorers && m.scorers.length ? '#ffffff' : '#64748b';
@@ -1473,13 +1700,12 @@
                 }
             });
 
-            // Player of the Match pill
             if (m.potm) {
-                const potmY = y + h - (isStory ? 80 : 64);
+                const potmY = y + h - (isStory ? 76 : 60);
                 const potmText = `★ PLAYER OF THE MATCH: ${m.potm.toUpperCase()}`;
-                ctx.font = `800 ${isStory ? 22 : 18}px system-ui, sans-serif`;
+                ctx.font = `800 ${isStory ? 21 : 18}px system-ui, sans-serif`;
                 const pillW = Math.min(innerW - 20, ctx.measureText(potmText).width + 46);
-                const pillH = isStory ? 48 : 40;
+                const pillH = isStory ? 46 : 38;
                 const pillX = x + (w - pillW) / 2;
 
                 drawRoundedRect(pillX, potmY, pillW, pillH, 999);
@@ -1496,9 +1722,8 @@
             }
         }
 
-        function drawMultiMatchLayout(matches, x, y, w, h, accent, isStory) {
+        function drawMultiMatchLayout(matches, x, y, w, h, accent, crestBg, isStory) {
             const count = matches.length;
-            // Use a 2-column grid when 4+ matches are shown and width allows generous space
             const useTwoCols = count >= 4 && w >= 880;
             const cols = useTwoCols ? 2 : 1;
             const rows = Math.ceil(count / cols);
@@ -1507,7 +1732,6 @@
             const gapY = rows >= 5 ? 12 : (rows >= 3 ? 16 : 22);
 
             const cardW = useTwoCols ? Math.floor((w - gapX) / 2) : w;
-            // Maximise height to fill the full available poster height
             const cardH = Math.floor((h - gapY * (rows - 1)) / rows);
 
             matches.forEach((m, idx) => {
@@ -1530,83 +1754,113 @@
                 ctx.fillRect(cx, cy + 14, 7, Math.max(12, cardH - 28));
                 ctx.restore();
 
-                const innerPad = useTwoCols ? 20 : 28;
+                const innerPad = useTwoCols ? 18 : 24;
                 const innerW = actualW - innerPad * 2;
-                const topPad = Math.max(10, Math.round(cardH * 0.06));
-                const bottomPad = Math.max(10, Math.round(cardH * 0.06));
+                const topPad = Math.max(9, Math.round(cardH * 0.055));
+                const bottomPad = Math.max(9, Math.round(cardH * 0.055));
 
-                // Meta header (Squad / Competition / Date)
-                const metaText = [m.team, m.competition, m.date].filter(Boolean).join('  •  ').toUpperCase();
-                const metaFontPx = cardH < 170 ? 14 : (useTwoCols ? 16 : 18);
+                const formattedDate = formatToDDMonthYYYY(m.date);
+                const metaText = [m.team, m.competition, formattedDate].filter(Boolean).join('  •  ').toUpperCase();
+                const metaFontPx = cardH < 170 ? 13 : (useTwoCols ? 15 : 17);
                 ctx.fillStyle = accent;
                 ctx.font = `800 ${metaFontPx}px system-ui, sans-serif`;
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'top';
-                ctx.fillText(metaText, cx + innerPad, cy + topPad, innerW);
+                ctx.fillText(metaText, cx + innerPad, cy + topPad, innerW - 56);
+
+                // Competition logo in top-right of each match row when available
+                drawCompetitionLogoBox(cx + actualW - innerPad - 52, cy + topPad - 2, 52, Math.min(34, metaFontPx + 12));
 
                 const headerLineH = metaFontPx + 8;
                 const bodyTop = cy + topPad + headerLineH;
                 const bodyBottom = cy + cardH - bottomPad;
                 const bodyH = Math.max(44, bodyBottom - bodyTop);
 
-                // Score badge centered in the match block
-                const sbW = useTwoCols ? 116 : (isStory ? 156 : 138);
-                const sbH = Math.min(64, Math.max(40, Math.round(bodyH * 0.52)));
+                const sbW = useTwoCols ? 112 : (isStory ? 148 : 132);
+                const sbH = Math.min(60, Math.max(38, Math.round(bodyH * 0.50)));
                 const sbX = cx + (actualW - sbW) / 2;
-                const sbY = bodyTop + Math.round((bodyH - sbH) * 0.35);
+                const sbY = bodyTop + Math.round((bodyH - sbH) * 0.34);
 
                 drawRoundedRect(sbX, sbY, sbW, sbH, 10);
                 ctx.fillStyle = accent;
                 ctx.fill();
 
-                const scoreFontPx = Math.min(38, Math.max(22, Math.round(sbH * 0.62)));
+                const scoreFontPx = Math.min(36, Math.max(21, Math.round(sbH * 0.62)));
                 ctx.fillStyle = '#ffffff';
                 ctx.font = `italic 900 ${scoreFontPx}px system-ui, sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(`${m.homeScore} - ${m.awayScore}`, sbX + sbW / 2, sbY + sbH / 2 + 1);
 
-                const sideW = Math.max(70, (actualW - sbW) / 2 - innerPad - 12);
-                const teamFontPx = useTwoCols ? (cardH < 175 ? 18 : 21) : (isStory ? 28 : 24);
-                ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
-
-                // Home team + vertical scorers underneath if home is Waun Galaxy
+                const miniLogoR = Math.min(22, Math.max(14, Math.round(sbH * 0.34)));
+                const teamTextY = sbY + sbH / 2;
                 const homeIsUs = isOurTeamName(m.homeTeam);
                 const awayIsUs = isOurTeamName(m.awayTeam);
-                const teamTextY = sbY + sbH / 2;
+
+                // Home badge & team
+                const hBadgeCx = cx + innerPad + miniLogoR;
+                drawBadgeCircle(
+                    homeIsUs ? ourClubLogoImg : oppClubLogoImg,
+                    hBadgeCx,
+                    teamTextY,
+                    miniLogoR,
+                    accent,
+                    crestBg,
+                    homeIsUs ? 'W' : 'O'
+                );
+
+                const homeNameRightX = sbX - 12;
+                const homeNameLeftX = hBadgeCx + miniLogoR + 8;
+                const homeSideW = Math.max(50, homeNameRightX - homeNameLeftX);
+
+                // Away badge & team
+                const aBadgeCx = cx + actualW - innerPad - miniLogoR;
+                drawBadgeCircle(
+                    awayIsUs ? ourClubLogoImg : oppClubLogoImg,
+                    aBadgeCx,
+                    teamTextY,
+                    miniLogoR,
+                    accent,
+                    crestBg,
+                    awayIsUs ? 'W' : 'O'
+                );
+
+                const awayNameLeftX = sbX + sbW + 12;
+                const awayNameRightX = aBadgeCx - miniLogoR - 8;
+                const awaySideW = Math.max(50, awayNameRightX - awayNameLeftX);
+
+                const teamFontPx = useTwoCols ? (cardH < 175 ? 17 : 20) : (isStory ? 26 : 22);
+                ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
 
                 ctx.fillStyle = homeIsUs ? '#86efac' : '#ffffff';
                 ctx.textAlign = 'right';
                 ctx.textBaseline = 'middle';
-                const homeAnchorX = sbX - 14;
-                ctx.fillText(m.homeTeam.toUpperCase(), homeAnchorX, teamTextY, sideW);
+                ctx.fillText(m.homeTeam.toUpperCase(), homeNameRightX, teamTextY, homeSideW);
 
-                // Away team + vertical scorers underneath if away is Waun Galaxy
                 ctx.fillStyle = awayIsUs ? '#86efac' : '#ffffff';
                 ctx.textAlign = 'left';
-                const awayAnchorX = sbX + sbW + 14;
-                ctx.fillText(m.awayTeam.toUpperCase(), awayAnchorX, teamTextY, sideW);
+                ctx.fillText(m.awayTeam.toUpperCase(), awayNameLeftX, teamTextY, awaySideW);
 
-                // Vertical goalscorers underneath our team's name
+                // Goalscorers stacked vertically underneath our team's name
                 if (m.scorers && m.scorers.length > 0) {
                     const verticalScorers = m.scorers.map(formatScorerVerticalLine);
-                    const scorerStartY = teamTextY + teamFontPx * 0.68;
+                    const scorerStartY = teamTextY + teamFontPx * 0.66;
                     const availableScorerH = Math.max(0, bodyBottom - scorerStartY);
-                    const sFontPx = cardH < 175 ? 14 : (useTwoCols ? 16 : 18);
-                    const sLineH = Math.min(sFontPx + 4, Math.max(15, Math.floor(availableScorerH / verticalScorers.length)));
+                    const sFontPx = cardH < 175 ? 13 : (useTwoCols ? 15 : 17);
+                    const sLineH = Math.min(sFontPx + 4, Math.max(14, Math.floor(availableScorerH / verticalScorers.length)));
 
                     ctx.font = `700 ${sFontPx}px system-ui, sans-serif`;
                     ctx.fillStyle = '#e2e8f0';
                     ctx.textBaseline = 'top';
 
-                    let colX = awayAnchorX;
+                    let colX = awayNameLeftX;
                     let colAlign = 'left';
-                    let colMaxW = sideW;
+                    let colMaxW = awaySideW;
 
                     if (homeIsUs && !awayIsUs) {
-                        colX = homeAnchorX;
+                        colX = homeNameRightX;
                         colAlign = 'right';
-                        colMaxW = sideW;
+                        colMaxW = homeSideW;
                     } else if (!homeIsUs && !awayIsUs) {
                         colX = cx + actualW / 2;
                         colAlign = 'center';
@@ -1622,13 +1876,12 @@
                     });
                 }
 
-                // Optional POTM badge on bottom-right when space allows
                 if (m.potm && cardH >= 150) {
                     ctx.fillStyle = '#94a3b8';
                     ctx.font = `700 ${useTwoCols ? 13 : 15}px system-ui, sans-serif`;
                     ctx.textAlign = 'right';
                     ctx.textBaseline = 'bottom';
-                    ctx.fillText(`★ POTM: ${m.potm}`, cx + actualW - innerPad, bodyBottom, innerW * 0.55);
+                    ctx.fillText(`★ POTM: ${m.potm}`, cx + actualW - innerPad, bodyBottom, innerW * 0.5);
                 }
             });
         }
