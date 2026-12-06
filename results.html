@@ -591,7 +591,7 @@
                 <button type="button" class="mini-btn danger" onclick="clearPosterMatches()">Back to Single Card</button>
             </h2>
             <p style="font-size: 0.8rem; color: #94a3b8; margin: -8px 0 10px 0;">
-                Single match: wraps a fitted card tightly around the match details and centers it cleanly. Multiple matches: scales cards to fill the poster.
+                Single match: wraps a fitted card tightly around the match details and centers it cleanly. Multiple matches: sizes cards to fit their content and centers them vertically.
             </p>
             <div id="poster-match-list" class="poster-match-list"></div>
 
@@ -1565,9 +1565,9 @@
         function drawMatchCompLogo(compSrc, x, y, maxW, maxH) {
             const img = getCachedImage(compSrc);
             if (!img) return null;
-            const padBox = 6;
-            const innerMaxW = Math.max(12, maxW - padBox * 2);
-            const innerMaxH = Math.max(12, maxH - padBox * 2);
+            const padBox = 5;
+            const innerMaxW = Math.max(10, maxW - padBox * 2);
+            const innerMaxH = Math.max(10, maxH - padBox * 2);
             const scale = Math.min(innerMaxW / img.naturalWidth, innerMaxH / img.naturalHeight);
             const dw = img.naturalWidth * scale;
             const dh = img.naturalHeight * scale;
@@ -1577,7 +1577,7 @@
             const dy = y + (maxH - boxH) / 2;
 
             ctx.save();
-            drawRoundedRect(dx, dy, boxW, boxH, 10);
+            drawRoundedRect(dx, dy, boxW, boxH, 9);
             ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
             ctx.fill();
             ctx.drawImage(img, dx + padBox, dy + padBox, dw, dh);
@@ -1732,7 +1732,6 @@
             const potmReserveH = m.potm ? (isStory ? 66 : 56) : 0;
             const sectionGap = isStory ? 28 : 22;
 
-            // Compute fixed non-scorer vertical height and adapt scorer line height to fit cleanly without clipping
             const fixedAboveScorers =
                 topPad +
                 compLogoH + compLogoGap +
@@ -1876,6 +1875,70 @@
             }
         }
 
+        function computeMultiMatchCardSpec(m, actualW, maxRowH, count, useTwoCols, isStory) {
+            const innerPad = useTwoCols ? 16 : 22;
+            const innerW = actualW - innerPad * 2;
+            const topPad = count <= 2 ? 14 : (count === 3 ? 11 : 9);
+            const bottomPad = count <= 2 ? 14 : (count === 3 ? 11 : 9);
+
+            const hasCompLogo = Boolean(m.compLogoSrc);
+            const compLogoSlotW = hasCompLogo ? (useTwoCols ? 64 : (count === 2 ? 92 : 76)) : 0;
+            const compLogoSlotH = hasCompLogo ? (useTwoCols ? 34 : (count === 2 ? 48 : 38)) : 0;
+
+            const metaFontPx = useTwoCols ? (count >= 6 ? 14 : 16) : (count === 2 ? 20 : 18);
+            const headerLineH = Math.max(metaFontPx + 8, compLogoSlotH + 2);
+
+            const sbW = useTwoCols ? 112 : (count === 2 ? (isStory ? 166 : 150) : (isStory ? 152 : 136));
+            const sbH = useTwoCols ? (count >= 6 ? 40 : 46) : (count === 2 ? 58 : 48);
+            const scoreFontPx = Math.max(20, Math.round(sbH * 0.62));
+
+            const maxBadgeByRow = Math.max(14, Math.floor((sbW > 0 ? ((actualW - innerPad * 2 - sbW) / 2 - 44) : 28) / 2));
+            const desiredLogoR = useTwoCols
+                ? (count >= 6 ? 21 : 25)
+                : (count === 2 ? (isStory ? 36 : 32) : (isStory ? 30 : 27));
+            const miniLogoR = Math.min(desiredLogoR, maxBadgeByRow);
+
+            const teamFontPx = useTwoCols
+                ? (count >= 6 ? 17 : 20)
+                : (count === 2 ? (isStory ? 29 : 26) : (isStory ? 26 : 23));
+
+            const scorerLines = (m.scorers && m.scorers.length) ? m.scorers.map(formatScorerVerticalLine) : [];
+            const sFontPx = useTwoCols
+                ? (count >= 6 ? 14 : 16)
+                : (count === 2 ? (isStory ? 21 : 19) : (isStory ? 19 : 17));
+            const sLineH = sFontPx + 4;
+            const scorersH = scorerLines.length > 0 ? (scorerLines.length * sLineH + 6) : 0;
+
+            const potmFontPx = useTwoCols ? 14 : 16;
+            const potmH = m.potm ? (potmFontPx + 8) : 0;
+
+            const rowCoreH = Math.max(sbH, miniLogoR * 2, teamFontPx + 6);
+            const naturalH = topPad + headerLineH + 4 + rowCoreH + scorersH + potmH + bottomPad;
+
+            return {
+                cardH: Math.min(maxRowH, naturalH),
+                innerPad,
+                innerW,
+                topPad,
+                bottomPad,
+                compLogoSlotW,
+                compLogoSlotH,
+                metaFontPx,
+                headerLineH,
+                sbW,
+                sbH,
+                scoreFontPx,
+                miniLogoR,
+                teamFontPx,
+                scorerLines,
+                sFontPx,
+                sLineH,
+                scorersH,
+                potmFontPx,
+                potmH
+            };
+        }
+
         function drawMultiMatchCards(matches, x, y, w, h, accent, crestBg, ourImg, isStory) {
             const count = matches.length;
             const useTwoCols = count >= 4 && w >= 900;
@@ -1883,160 +1946,178 @@
             const rows = Math.ceil(count / cols);
 
             const gapX = useTwoCols ? 20 : 0;
-            const gapY = rows >= 5 ? 12 : (rows >= 3 ? 16 : 20);
+            const gapY = rows >= 5 ? 12 : (rows >= 3 ? 16 : 22);
 
-            const cardW = useTwoCols ? Math.floor((w - gapX) / 2) : w;
-            const cardH = Math.floor((h - gapY * (rows - 1)) / rows);
+            const maxRowH = Math.max(96, Math.floor((h - gapY * (rows - 1)) / rows));
+            const colW = useTwoCols ? Math.floor((w - gapX) / 2) : w;
 
-            matches.forEach((m, idx) => {
-                const r = Math.floor(idx / cols);
-                const c = idx % cols;
-                const isLastAloneInGrid = useTwoCols && (idx === count - 1) && (count % 2 === 1);
-                const actualW = isLastAloneInGrid ? w : cardW;
-                const cx = x + c * (cardW + gapX);
-                const cy = y + r * (cardH + gapY);
+            const rowSpecs = [];
+            for (let r = 0; r < rows; r++) {
+                let rowMaxCardH = 0;
+                const items = [];
+                for (let c = 0; c < cols; c++) {
+                    const idx = r * cols + c;
+                    if (idx >= count) break;
+                    const isLastAloneInGrid = useTwoCols && (idx === count - 1) && (count % 2 === 1);
+                    const actualW = isLastAloneInGrid ? w : colW;
+                    const cx = isLastAloneInGrid ? x : (x + c * (colW + gapX));
+                    const spec = computeMultiMatchCardSpec(matches[idx], actualW, maxRowH, count, useTwoCols, isStory);
+                    rowMaxCardH = Math.max(rowMaxCardH, spec.cardH);
+                    items.push({ match: matches[idx], idx, cx, actualW, spec });
+                }
+                rowSpecs.push({ items, height: rowMaxCardH });
+            }
 
-                const oppImg = resolveMatchOppLogo(m);
+            const totalStackH = rowSpecs.reduce((acc, rs) => acc + rs.height, 0) + gapY * Math.max(0, rows - 1);
+            let cursorY = y + Math.max(0, Math.round((h - totalStackH) / 2));
 
-                ctx.save();
-                drawRoundedRect(cx, cy, actualW, cardH, 18);
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-                ctx.fill();
-                ctx.lineWidth = 2;
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-                ctx.stroke();
+            rowSpecs.forEach(rs => {
+                const cy = cursorY;
+                const cardH = rs.height;
 
-                ctx.fillStyle = accent;
-                ctx.fillRect(cx, cy + 14, 8, Math.max(12, cardH - 28));
-                ctx.restore();
+                rs.items.forEach(({ match: m, cx, actualW, spec }) => {
+                    const oppImg = resolveMatchOppLogo(m);
 
-                const innerPad = useTwoCols ? 16 : 22;
-                const innerW = actualW - innerPad * 2;
-                const topPad = Math.max(8, Math.round(cardH * 0.05));
-                const bottomPad = Math.max(8, Math.round(cardH * 0.05));
+                    ctx.save();
+                    drawRoundedRect(cx, cy, actualW, cardH, 18);
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                    ctx.stroke();
 
-                // Reserve top-right slot strictly for competition logo so meta text never touches it
-                const compLogoSlotW = m.compLogoSrc ? (useTwoCols ? 68 : 84) : 0;
-                const compLogoSlotH = m.compLogoSrc ? Math.min(42, Math.max(24, Math.round(cardH * 0.22))) : 0;
+                    ctx.fillStyle = accent;
+                    ctx.fillRect(cx, cy + 14, 8, Math.max(12, cardH - 28));
+                    ctx.restore();
 
-                const formattedDate = formatToDDMonthYYYY(m.date);
-                const metaText = [m.team, m.competition, formattedDate].filter(Boolean).join('  •  ').toUpperCase();
-                const metaFontPx = cardH < 170 ? 14 : (useTwoCols ? 16 : 19);
-                ctx.fillStyle = accent;
-                ctx.font = `800 ${metaFontPx}px system-ui, sans-serif`;
-                ctx.textAlign = 'left';
-                ctx.textBaseline = 'top';
-                const metaMaxW = Math.max(60, innerW - (compLogoSlotW ? compLogoSlotW + 12 : 0));
-                ctx.fillText(metaText, cx + innerPad, cy + topPad, metaMaxW);
-
-                if (compLogoSlotW > 0) {
-                    drawMatchCompLogo(
-                        m.compLogoSrc,
-                        cx + actualW - innerPad - compLogoSlotW,
-                        cy + topPad - 2,
+                    const {
+                        innerPad,
+                        innerW,
+                        topPad,
+                        bottomPad,
                         compLogoSlotW,
-                        compLogoSlotH
-                    );
-                }
+                        compLogoSlotH,
+                        metaFontPx,
+                        headerLineH,
+                        sbW,
+                        sbH,
+                        scoreFontPx,
+                        miniLogoR,
+                        teamFontPx,
+                        scorerLines,
+                        sFontPx,
+                        sLineH,
+                        potmFontPx,
+                        potmH
+                    } = spec;
 
-                const headerLineH = Math.max(metaFontPx + 10, compLogoSlotH + 4);
-                const bodyTop = cy + topPad + headerLineH;
-                const bodyBottom = cy + cardH - bottomPad;
-                const bodyH = Math.max(44, bodyBottom - bodyTop);
-
-                // Clamp score box and badge radii so team names always keep breathing room
-                const sbW = useTwoCols ? 114 : (isStory ? 156 : 138);
-                const sbH = Math.min(62, Math.max(38, Math.round(bodyH * 0.42)));
-                const sbX = cx + (actualW - sbW) / 2;
-                const sbY = bodyTop + 2;
-
-                drawRoundedRect(sbX, sbY, sbW, sbH, 12);
-                ctx.fillStyle = accent;
-                ctx.fill();
-
-                const scoreFontPx = Math.min(38, Math.max(22, Math.round(sbH * 0.62)));
-                ctx.fillStyle = '#ffffff';
-                ctx.font = `italic 900 ${scoreFontPx}px system-ui, sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(`${m.homeScore} - ${m.awayScore}`, sbX + sbW / 2, sbY + sbH / 2 + 1);
-
-                const maxBadgeByRow = Math.max(14, Math.floor((sbX - (cx + innerPad) - 68) / 2));
-                const miniLogoR = Math.min(30, maxBadgeByRow, Math.max(16, Math.round(sbH * 0.44)));
-                const teamTextY = sbY + sbH / 2;
-                let homeIsUs = isOurTeamName(m.homeTeam);
-                let awayIsUs = isOurTeamName(m.awayTeam);
-                if (!homeIsUs && !awayIsUs) {
-                    homeIsUs = true;
-                }
-
-                const hBadgeCx = cx + innerPad + miniLogoR;
-                drawBadgeCircle(homeIsUs ? ourImg : oppImg, hBadgeCx, teamTextY, miniLogoR, accent, crestBg, homeIsUs ? 'WAUN' : 'OPP');
-
-                const homeNameRightX = sbX - 10;
-                const homeNameLeftX = hBadgeCx + miniLogoR + 8;
-                const homeSideW = Math.max(40, homeNameRightX - homeNameLeftX);
-
-                const aBadgeCx = cx + actualW - innerPad - miniLogoR;
-                drawBadgeCircle(awayIsUs ? ourImg : oppImg, aBadgeCx, teamTextY, miniLogoR, accent, crestBg, awayIsUs ? 'WAUN' : 'OPP');
-
-                const awayNameLeftX = sbX + sbW + 10;
-                const awayNameRightX = aBadgeCx - miniLogoR - 8;
-                const awaySideW = Math.max(40, awayNameRightX - awayNameLeftX);
-
-                const teamFontPx = useTwoCols ? (cardH < 175 ? 17 : 21) : (isStory ? 28 : 24);
-                ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
-
-                ctx.fillStyle = homeIsUs ? '#86efac' : '#ffffff';
-                ctx.textAlign = 'right';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(m.homeTeam.toUpperCase(), homeNameRightX, teamTextY, homeSideW);
-
-                ctx.fillStyle = awayIsUs ? '#86efac' : '#ffffff';
-                ctx.textAlign = 'left';
-                ctx.fillText(m.awayTeam.toUpperCase(), awayNameLeftX, teamTextY, awaySideW);
-
-                if (m.scorers && m.scorers.length > 0) {
-                    const verticalScorers = m.scorers.map(formatScorerVerticalLine);
-                    const scorerStartY = Math.max(sbY + sbH + 6, teamTextY + Math.max(miniLogoR, teamFontPx * 0.72) + 6);
-                    const availableScorerH = Math.max(0, bodyBottom - scorerStartY);
-                    const sFontPx = cardH < 175 ? 14 : (useTwoCols ? 16 : 19);
-                    const sLineH = Math.min(sFontPx + 4, Math.max(15, Math.floor(availableScorerH / verticalScorers.length)));
-
-                    ctx.font = `700 ${sFontPx}px system-ui, sans-serif`;
-                    ctx.fillStyle = '#e2e8f0';
+                    const formattedDate = formatToDDMonthYYYY(m.date);
+                    const metaText = [m.team, m.competition, formattedDate].filter(Boolean).join('  •  ').toUpperCase();
+                    ctx.fillStyle = accent;
+                    ctx.font = `800 ${metaFontPx}px system-ui, sans-serif`;
+                    ctx.textAlign = 'left';
                     ctx.textBaseline = 'top';
+                    const metaMaxW = Math.max(60, innerW - (compLogoSlotW ? compLogoSlotW + 12 : 0));
+                    ctx.fillText(metaText, cx + innerPad, cy + topPad, metaMaxW);
 
-                    let colX = awayNameLeftX;
-                    let colAlign = 'left';
-                    let colMaxW = awaySideW;
-
-                    if (homeIsUs && !awayIsUs) {
-                        colX = homeNameRightX;
-                        colAlign = 'right';
-                        colMaxW = homeSideW;
-                    } else if (!homeIsUs && !awayIsUs) {
-                        colX = cx + actualW / 2;
-                        colAlign = 'center';
-                        colMaxW = innerW;
+                    if (compLogoSlotW > 0) {
+                        drawMatchCompLogo(
+                            m.compLogoSrc,
+                            cx + actualW - innerPad - compLogoSlotW,
+                            cy + topPad - 2,
+                            compLogoSlotW,
+                            compLogoSlotH
+                        );
                     }
 
-                    ctx.textAlign = colAlign;
-                    verticalScorers.forEach((line, sIdx) => {
-                        const ly = scorerStartY + sIdx * sLineH;
-                        if (ly + sLineH <= bodyBottom + 2) {
-                            ctx.fillText(line, colX, ly, colMaxW);
-                        }
-                    });
-                }
+                    const bodyTop = cy + topPad + headerLineH + 4;
+                    const bodyBottom = cy + cardH - bottomPad;
 
-                if (m.potm && cardH >= 150) {
-                    ctx.fillStyle = '#94a3b8';
-                    ctx.font = `700 ${useTwoCols ? 14 : 16}px system-ui, sans-serif`;
+                    const sbX = cx + (actualW - sbW) / 2;
+                    const sbY = bodyTop;
+
+                    drawRoundedRect(sbX, sbY, sbW, sbH, 12);
+                    ctx.fillStyle = accent;
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `italic 900 ${scoreFontPx}px system-ui, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(`${m.homeScore} - ${m.awayScore}`, sbX + sbW / 2, sbY + sbH / 2 + 1);
+
+                    const teamTextY = sbY + sbH / 2;
+                    let homeIsUs = isOurTeamName(m.homeTeam);
+                    let awayIsUs = isOurTeamName(m.awayTeam);
+                    if (!homeIsUs && !awayIsUs) {
+                        homeIsUs = true;
+                    }
+
+                    const hBadgeCx = cx + innerPad + miniLogoR;
+                    drawBadgeCircle(homeIsUs ? ourImg : oppImg, hBadgeCx, teamTextY, miniLogoR, accent, crestBg, homeIsUs ? 'WAUN' : 'OPP');
+
+                    const homeNameRightX = sbX - 10;
+                    const homeNameLeftX = hBadgeCx + miniLogoR + 8;
+                    const homeSideW = Math.max(40, homeNameRightX - homeNameLeftX);
+
+                    const aBadgeCx = cx + actualW - innerPad - miniLogoR;
+                    drawBadgeCircle(awayIsUs ? ourImg : oppImg, aBadgeCx, teamTextY, miniLogoR, accent, crestBg, awayIsUs ? 'WAUN' : 'OPP');
+
+                    const awayNameLeftX = sbX + sbW + 10;
+                    const awayNameRightX = aBadgeCx - miniLogoR - 8;
+                    const awaySideW = Math.max(40, awayNameRightX - awayNameLeftX);
+
+                    ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
+                    ctx.fillStyle = homeIsUs ? '#86efac' : '#ffffff';
                     ctx.textAlign = 'right';
-                    ctx.textBaseline = 'bottom';
-                    ctx.fillText(`★ POTM: ${m.potm}`, cx + actualW - innerPad, bodyBottom, innerW * 0.45);
-                }
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(m.homeTeam.toUpperCase(), homeNameRightX, teamTextY, homeSideW);
+
+                    ctx.fillStyle = awayIsUs ? '#86efac' : '#ffffff';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(m.awayTeam.toUpperCase(), awayNameLeftX, teamTextY, awaySideW);
+
+                    if (scorerLines.length > 0) {
+                        const scorerStartY = Math.max(sbY + sbH, teamTextY + miniLogoR) + 6;
+                        const maxScorerBottom = bodyBottom - potmH;
+
+                        ctx.font = `700 ${sFontPx}px system-ui, sans-serif`;
+                        ctx.fillStyle = '#e2e8f0';
+                        ctx.textBaseline = 'top';
+
+                        let colX = awayNameLeftX;
+                        let colAlign = 'left';
+                        let colMaxW = awaySideW;
+
+                        if (homeIsUs && !awayIsUs) {
+                            colX = homeNameRightX;
+                            colAlign = 'right';
+                            colMaxW = homeSideW;
+                        } else if (!homeIsUs && !awayIsUs) {
+                            colX = cx + actualW / 2;
+                            colAlign = 'center';
+                            colMaxW = innerW;
+                        }
+
+                        ctx.textAlign = colAlign;
+                        scorerLines.forEach((line, sIdx) => {
+                            const ly = scorerStartY + sIdx * sLineH;
+                            if (ly + sFontPx <= maxScorerBottom + 2) {
+                                ctx.fillText(line, colX, ly, colMaxW);
+                            }
+                        });
+                    }
+
+                    if (m.potm) {
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.font = `700 ${potmFontPx}px system-ui, sans-serif`;
+                        ctx.textAlign = 'right';
+                        ctx.textBaseline = 'bottom';
+                        ctx.fillText(`★ POTM: ${m.potm}`, cx + actualW - innerPad, bodyBottom, innerW * 0.45);
+                    }
+                });
+
+                cursorY += cardH + gapY;
             });
         }
 
