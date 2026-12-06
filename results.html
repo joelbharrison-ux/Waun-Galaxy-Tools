@@ -430,6 +430,12 @@
             border-top: 1px solid var(--border);
             margin: 18px 0;
         }
+
+        .crest-status-note {
+            font-size: 0.76rem;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
     </style>
 </head>
 <body>
@@ -594,13 +600,16 @@
 
             <div class="row-grid">
                 <div class="form-group">
-                    <label for="our-badge-select">Waun Galaxy Crest (Poster Header)</label>
+                    <label for="our-badge-select">Waun Galaxy Crest (Header &amp; Scorecard)</label>
                     <select id="our-badge-select" onchange="onOurBadgeChange()">
                         <option value="WaunG.png">Waun Galaxy Crest (WaunG.png)</option>
                         <option value="Images/Other/WaunG.png">Images/Other/WaunG.png</option>
+                        <option value="Images/WaunG.png">Images/WaunG.png</option>
+                        <option value="Images/Badges/WaunG.png">Images/Badges/WaunG.png</option>
                         <option value="CUSTOM_PATH">Custom Path / URL...</option>
                         <option value="UPLOADED">Uploaded File</option>
                     </select>
+                    <div id="crestStatusNote" class="crest-status-note">Checking crest path...</div>
                 </div>
                 <div class="form-group">
                     <label for="our-badge-file">Upload Waun Galaxy Crest</label>
@@ -712,6 +721,13 @@
             dec: 11, december: 11
         };
 
+        const DEFAULT_CREST_PATHS = [
+            'WaunG.png',
+            'Images/Other/WaunG.png',
+            'Images/WaunG.png',
+            'Images/Badges/WaunG.png'
+        ];
+
         let currentFormat = 'SQUARE';
         let fixturesFileHandle = null;
         let csvSeparator = ',';
@@ -734,12 +750,50 @@
 
         const ourClubLogoImg = new Image();
         const bgPhotoImg = new Image();
-        ourClubLogoImg.crossOrigin = "anonymous";
-        bgPhotoImg.crossOrigin = "anonymous";
-        ourClubLogoImg.src = 'WaunG.png';
+        let fallbackCrestIndex = 0;
+        let allowFallbackCrests = true;
 
-        ourClubLogoImg.onload = () => renderResultsCanvas();
-        ourClubLogoImg.onerror = () => renderResultsCanvas();
+        function setImageSourceSafely(img, src) {
+            if (!src) {
+                img.removeAttribute('src');
+                return;
+            }
+            const isRemote = /^https?:\/\//i.test(src);
+            if (isRemote) {
+                img.crossOrigin = 'anonymous';
+            } else {
+                img.removeAttribute('crossOrigin');
+            }
+            img.src = src;
+        }
+
+        function updateCrestStatusNote(text, isOk) {
+            const el = document.getElementById('crestStatusNote');
+            if (!el) return;
+            el.textContent = text;
+            el.style.color = isOk ? '#86efac' : '#f87171';
+        }
+
+        ourClubLogoImg.onload = () => {
+            updateCrestStatusNote(`Loaded crest: ${ourClubLogoImg.currentSrc || ourClubLogoImg.src}`, true);
+            renderResultsCanvas();
+        };
+
+        ourClubLogoImg.onerror = () => {
+            if (allowFallbackCrests && fallbackCrestIndex + 1 < DEFAULT_CREST_PATHS.length) {
+                fallbackCrestIndex++;
+                const nextPath = DEFAULT_CREST_PATHS[fallbackCrestIndex];
+                const sel = document.getElementById('our-badge-select');
+                if (sel && Array.from(sel.options).some(o => o.value === nextPath)) {
+                    sel.value = nextPath;
+                }
+                setImageSourceSafely(ourClubLogoImg, nextPath);
+                return;
+            }
+            updateCrestStatusNote('Crest image not found — select or upload WaunG.png', false);
+            renderResultsCanvas();
+        };
+
         bgPhotoImg.onload = () => renderResultsCanvas();
 
         function getCachedImage(src) {
@@ -749,7 +803,9 @@
                 return (img.complete && img.naturalWidth > 0) ? img : null;
             }
             const img = new Image();
-            img.crossOrigin = "anonymous";
+            if (/^https?:\/\//i.test(src)) {
+                img.crossOrigin = 'anonymous';
+            }
             img.onload = () => renderResultsCanvas();
             img.onerror = () => renderResultsCanvas();
             img.src = src;
@@ -817,12 +873,15 @@
             pathRow.style.display = val === 'CUSTOM_PATH' ? 'block' : 'none';
 
             if (val === 'CUSTOM_PATH') {
+                allowFallbackCrests = false;
                 loadOurBadgePath();
             } else if (val === 'UPLOADED') {
+                allowFallbackCrests = false;
                 const fileInput = document.getElementById('our-badge-file');
                 if (fileInput.files && fileInput.files[0]) onOurBadgeFileUploaded(fileInput);
             } else {
-                ourClubLogoImg.src = val;
+                allowFallbackCrests = false;
+                setImageSourceSafely(ourClubLogoImg, val);
             }
         }
 
@@ -830,9 +889,10 @@
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
                 reader.onload = e => {
+                    allowFallbackCrests = false;
                     document.getElementById('our-badge-select').value = 'UPLOADED';
                     document.getElementById('our-badge-path-row').style.display = 'none';
-                    ourClubLogoImg.src = e.target.result;
+                    setImageSourceSafely(ourClubLogoImg, e.target.result);
                 };
                 reader.readAsDataURL(input.files[0]);
             }
@@ -840,7 +900,8 @@
 
         function loadOurBadgePath() {
             const p = document.getElementById('our-badge-path-input').value.trim();
-            if (p) ourClubLogoImg.src = p;
+            allowFallbackCrests = false;
+            if (p) setImageSourceSafely(ourClubLogoImg, p);
         }
 
         function resetOurBadge() {
@@ -848,7 +909,9 @@
             document.getElementById('our-badge-file').value = '';
             document.getElementById('our-badge-path-input').value = '';
             document.getElementById('our-badge-path-row').style.display = 'none';
-            ourClubLogoImg.src = 'WaunG.png';
+            fallbackCrestIndex = 0;
+            allowFallbackCrests = true;
+            setImageSourceSafely(ourClubLogoImg, DEFAULT_CREST_PATHS[0]);
             renderResultsCanvas();
         }
 
@@ -1016,7 +1079,6 @@
             }
         }
 
-        // Exact header matching first so e.g. "opposition" never matches "opposition score"
         function findHeaderIndex(normHeaders, exactCandidates) {
             for (const c of exactCandidates) {
                 const idx = normHeaders.indexOf(c);
@@ -1272,7 +1334,6 @@
             return [headerLine, ...dataLines].join('\r\n') + '\r\n';
         }
 
-        // Saves only score, scorers, POTM, and status—never amending Date, Time, Opponent, Venue, Team, or Competition on existing rows
         async function saveMatchToFixturesCSV() {
             const match = getMatchFromForm();
             const map = getColumnMap();
@@ -1423,7 +1484,7 @@
         function onBgPhotoUploaded(input) {
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
-                reader.onload = e => { bgPhotoImg.src = e.target.result; };
+                reader.onload = e => { setImageSourceSafely(bgPhotoImg, e.target.result); };
                 reader.readAsDataURL(input.files[0]);
             }
         }
@@ -1524,6 +1585,12 @@
             return getCachedImage(match.oppLogoSrc);
         }
 
+        function getOurClubLogoReady() {
+            return (ourClubLogoImg.src && ourClubLogoImg.complete && ourClubLogoImg.naturalWidth > 0)
+                ? ourClubLogoImg
+                : null;
+        }
+
         function renderResultsCanvas() {
             const W = canvas.width;
             const H = canvas.height;
@@ -1563,7 +1630,6 @@
             ctx.fillStyle = accent;
             ctx.fillRect(0, 0, W, 18);
 
-            // Larger header crest
             const padX = matchCount >= 4 ? 36 : 48;
             const compactHeader = matchCount >= 3;
             const circleRadius = compactHeader ? (isStory ? 84 : 74) : (isStory ? 114 : 98);
@@ -1571,7 +1637,7 @@
             const topY = compactHeader ? (isStory ? 34 : 26) : (isStory ? 62 : 42);
             const crestCy = topY + circleRadius;
 
-            const ourImg = (ourClubLogoImg.src && ourClubLogoImg.complete && ourClubLogoImg.naturalWidth > 0) ? ourClubLogoImg : null;
+            const ourImg = getOurClubLogoReady();
             drawBadgeCircle(ourImg, crestCx, crestCy, circleRadius, accent, crestBg, 'WAUN');
 
             const headerMaxW = W - padX * 2 - (circleRadius * 2 + 28);
@@ -1628,13 +1694,16 @@
 
             const scoreBoxW = isStory ? 268 : 238;
             const scoreBoxH = isStory ? 152 : 130;
-            // Larger club logos on single match card
             const logoR = isStory ? 68 : 58;
             const teamFontPx = isStory ? 35 : 30;
             const teamLineH = teamFontPx + 7;
 
-            const homeIsUs = isOurTeamName(m.homeTeam);
-            const awayIsUs = isOurTeamName(m.awayTeam);
+            let homeIsUs = isOurTeamName(m.homeTeam);
+            let awayIsUs = isOurTeamName(m.awayTeam);
+            if (!homeIsUs && !awayIsUs) {
+                homeIsUs = true;
+            }
+
             const homeNameRightX = (w / 2) - (scoreBoxW / 2) - 18;
             const homeNameLeftX = innerPadX + logoR * 2 + 14;
             const homeTextW = Math.max(70, homeNameRightX - homeNameLeftX);
@@ -1739,7 +1808,6 @@
                 ctx.fillText(line, x + awayNameLeftX, awayStartY + idx * teamLineH, awayTextW);
             });
 
-            // Always start scorers cleanly AFTER the scoreboard row finishes
             const scoreboardBottomY = Math.max(scoreBoxY + scoreBoxH, cursorY + scoreboardRowH);
             cursorY = scoreboardBottomY + sectionGap;
 
@@ -1842,7 +1910,6 @@
                 ctx.textBaseline = 'top';
                 ctx.fillText(metaText, cx + innerPad, cy + topPad, innerW - 88);
 
-                // Larger competition logo in top-right of each card
                 drawMatchCompLogo(m.compLogoSrc, cx + actualW - innerPad - 82, cy + topPad - 4, 82, Math.min(54, metaFontPx + 24));
 
                 const headerLineH = metaFontPx + 12;
@@ -1866,11 +1933,13 @@
                 ctx.textBaseline = 'middle';
                 ctx.fillText(`${m.homeScore} - ${m.awayScore}`, sbX + sbW / 2, sbY + sbH / 2 + 1);
 
-                // Larger club logos on multi-match cards
                 const miniLogoR = Math.min(38, Math.max(22, Math.round(sbH * 0.54)));
                 const teamTextY = sbY + sbH / 2;
-                const homeIsUs = isOurTeamName(m.homeTeam);
-                const awayIsUs = isOurTeamName(m.awayTeam);
+                let homeIsUs = isOurTeamName(m.homeTeam);
+                let awayIsUs = isOurTeamName(m.awayTeam);
+                if (!homeIsUs && !awayIsUs) {
+                    homeIsUs = true;
+                }
 
                 const hBadgeCx = cx + innerPad + miniLogoR;
                 drawBadgeCircle(homeIsUs ? ourImg : oppImg, hBadgeCx, teamTextY, miniLogoR, accent, crestBg, homeIsUs ? 'WAUN' : 'OPP');
@@ -1898,7 +1967,6 @@
                 ctx.textAlign = 'left';
                 ctx.fillText(m.awayTeam.toUpperCase(), awayNameLeftX, teamTextY, awaySideW);
 
-                // Scorers start strictly below the scoreboard row so they never overlap the score box
                 if (m.scorers && m.scorers.length > 0) {
                     const verticalScorers = m.scorers.map(formatScorerVerticalLine);
                     const scorerStartY = Math.max(sbY + sbH + 8, teamTextY + Math.max(miniLogoR, teamFontPx * 0.75) + 6);
@@ -1959,6 +2027,9 @@
             setFormat('SQUARE');
             onStyleSliderChange();
             renderScorerChips();
+            fallbackCrestIndex = 0;
+            allowFallbackCrests = true;
+            setImageSourceSafely(ourClubLogoImg, DEFAULT_CREST_PATHS[0]);
             await loadPlayersCSV();
             await loadFixturesCSVFromFetch();
             renderPosterMatchList();
