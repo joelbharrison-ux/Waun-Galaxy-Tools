@@ -1118,7 +1118,7 @@
                 return vsW + oppW;
             };
 
-            while (oppSize > 26 && measureMatchupWidth(oppSize, vsSize) > maxWidth) {
+            while (oppSize > 18 && measureMatchupWidth(oppSize, vsSize) > maxWidth) {
                 oppSize -= 1;
                 vsSize = Math.round(oppSize * 0.62);
             }
@@ -1270,7 +1270,7 @@
             ctx.fillText(headerKicker || "CLUB SCHEDULE", headerLeftX, topMargin + 4);
 
             ctx.fillStyle = textColor;
-            ctx.font = `black italic 900 ${headlineFontSize}px system-ui, sans-serif`;
+            ctx.font = `italic 900 ${headlineFontSize}px system-ui, sans-serif`;
             ctx.letterSpacing = "0px";
             ctx.fillText(headerTitle || "UPCOMING FIXTURES", headerLeftX, topMargin + 4 + kickerFontSize + 8);
 
@@ -1304,7 +1304,6 @@
 
             const count = selectedFixtures.length;
             const gap = isStory ? 18 : (count >= 6 ? 10 : 14);
-            // Increased height caps so fewer games utilize vertical canvas space generously
             const maxCardCap = isStory ? 285 : (isPortrait ? 245 : 215);
             const rawCardH = (availableHeight - (gap * (count - 1))) / count;
             const cardH = Math.min(rawCardH, maxCardCap);
@@ -1312,14 +1311,13 @@
             const totalStackH = (cardH * count) + (gap * (count - 1));
             let currentY = listStartY + Math.max(0, (availableHeight - totalStackH) / 2);
 
-            // Proportional font sizing that fills card height without overlapping
             const padV = clamp(Math.round(cardH * 0.085), 7, 16);
             const teamFontSize = clamp(Math.round(cardH * 0.165), 22, 32);
             const baseOppFontSize = clamp(Math.round(cardH * 0.315), 34, 58);
             const dateTimeFontSize = clamp(Math.round(cardH * 0.16), 21, 30);
             const metaFontSize = clamp(Math.round(cardH * 0.125), 16, 23);
 
-            // Precompute per-card layout metrics so multiple games share the smallest opponent font size
+            // Compute fitted size per fixture and share the smallest opponent font across multi-game posters
             const cardMetrics = selectedFixtures.map(fix => {
                 const customImg = perCardCompImgs[fix.id];
                 const hasCustomLogo = customImg && customImg.getAttribute('src') && customImg.complete && customImg.naturalWidth !== 0;
@@ -1355,12 +1353,13 @@
                 };
             });
 
-            let sharedOppSize = null;
-            let sharedVsSize = null;
-            if (cardMetrics.length > 1) {
-                sharedOppSize = Math.min(...cardMetrics.map(m => m.oppSize));
-                sharedVsSize = Math.round(sharedOppSize * 0.62);
-            }
+            const useSharedOpponentSize = cardMetrics.length > 1;
+            const sharedOppSize = useSharedOpponentSize
+                ? Math.min(...cardMetrics.map(m => m.oppSize))
+                : null;
+            const sharedVsSize = sharedOppSize !== null
+                ? Math.round(sharedOppSize * 0.62)
+                : null;
 
             cardMetrics.forEach(item => {
                 const {
@@ -1384,7 +1383,6 @@
                 ctx.fillStyle = brandingColor;
                 ctx.fillRect(contentX, currentY + 8, 8, cardH - 16);
 
-                // Vertical zone centers so top, middle, and bottom lines fill the card evenly
                 const topCenterY = currentY + padV + (teamFontSize * 0.52);
                 const bottomCenterY = currentY + cardH - padV - (metaFontSize * 0.52);
                 const midCenterY = (topCenterY + bottomCenterY) / 2 + 1;
@@ -1396,7 +1394,7 @@
                 ctx.font = `900 ${teamFontSize}px system-ui, sans-serif`;
                 ctx.fillText(truncateText(ctx, fix.team.toUpperCase(), leftTextMaxWidth), padLeft, topCenterY);
 
-                // 2. Center Left: Prominent Opponent Name (with styled "VS" prefix + consistent multi-game sizing)
+                // 2. Center Left: Prominent Opponent Name (with styled "VS" prefix)
                 ctx.textAlign = "left";
                 ctx.textBaseline = "middle";
                 ctx.font = `800 ${vsSize}px system-ui, sans-serif`;
