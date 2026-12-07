@@ -1106,6 +1106,26 @@
             return Math.max(min, Math.min(max, val));
         }
 
+        function computeFittedOpponentSizes(oppNameText, baseOppFontSize, maxWidth) {
+            let oppSize = baseOppFontSize;
+            let vsSize = Math.round(oppSize * 0.62);
+
+            const measureMatchupWidth = (oSize, vSize) => {
+                ctx.font = `800 ${vSize}px system-ui, sans-serif`;
+                const vsW = ctx.measureText("VS ").width;
+                ctx.font = `italic 900 ${oSize}px system-ui, sans-serif`;
+                const oppW = ctx.measureText(oppNameText).width;
+                return vsW + oppW;
+            };
+
+            while (oppSize > 26 && measureMatchupWidth(oppSize, vsSize) > maxWidth) {
+                oppSize -= 1;
+                vsSize = Math.round(oppSize * 0.62);
+            }
+
+            return { oppSize, vsSize };
+        }
+
         function updateCanvasPreview() {
             const headerKicker = document.getElementById('header-kicker-input').value.toUpperCase();
             const headerTitle = document.getElementById('header-title-input').value.toUpperCase();
@@ -1299,14 +1319,8 @@
             const dateTimeFontSize = clamp(Math.round(cardH * 0.16), 21, 30);
             const metaFontSize = clamp(Math.round(cardH * 0.125), 16, 23);
 
-            selectedFixtures.forEach(fix => {
-                ctx.fillStyle = `rgba(15, 23, 42, ${cardAlpha})`;
-                drawRoundedRect(ctx, contentX, currentY, contentWidth, cardH, 10);
-                ctx.fill();
-
-                ctx.fillStyle = brandingColor;
-                ctx.fillRect(contentX, currentY + 8, 8, cardH - 16);
-
+            // Precompute per-card layout metrics so multiple games share the smallest opponent font size
+            const cardMetrics = selectedFixtures.map(fix => {
                 const customImg = perCardCompImgs[fix.id];
                 const hasCustomLogo = customImg && customImg.getAttribute('src') && customImg.complete && customImg.naturalWidth !== 0;
                 const hasDefaultLogo = defaultCompLogoImg.getAttribute('src') && defaultCompLogoImg.complete && defaultCompLogoImg.naturalWidth !== 0;
@@ -1324,6 +1338,52 @@
                 const dateTimeWidth = ctx.measureText(dateTimeLabel).width;
                 const leftTextMaxWidth = Math.max(160, (padRight - padLeft) - dateTimeWidth - 22);
 
+                const oppNameText = (fix.opponent || "TBC").toUpperCase();
+                const fitted = computeFittedOpponentSizes(oppNameText, baseOppFontSize, leftTextMaxWidth);
+
+                return {
+                    fix,
+                    activeCompImg,
+                    logoSize,
+                    padLeft,
+                    padRight,
+                    dateTimeLabel,
+                    leftTextMaxWidth,
+                    oppNameText,
+                    oppSize: fitted.oppSize,
+                    vsSize: fitted.vsSize
+                };
+            });
+
+            let sharedOppSize = null;
+            let sharedVsSize = null;
+            if (cardMetrics.length > 1) {
+                sharedOppSize = Math.min(...cardMetrics.map(m => m.oppSize));
+                sharedVsSize = Math.round(sharedOppSize * 0.62);
+            }
+
+            cardMetrics.forEach(item => {
+                const {
+                    fix,
+                    activeCompImg,
+                    logoSize,
+                    padLeft,
+                    padRight,
+                    dateTimeLabel,
+                    leftTextMaxWidth,
+                    oppNameText
+                } = item;
+
+                const oppSize = sharedOppSize !== null ? sharedOppSize : item.oppSize;
+                const vsSize = sharedVsSize !== null ? sharedVsSize : item.vsSize;
+
+                ctx.fillStyle = `rgba(15, 23, 42, ${cardAlpha})`;
+                drawRoundedRect(ctx, contentX, currentY, contentWidth, cardH, 10);
+                ctx.fill();
+
+                ctx.fillStyle = brandingColor;
+                ctx.fillRect(contentX, currentY + 8, 8, cardH - 16);
+
                 // Vertical zone centers so top, middle, and bottom lines fill the card evenly
                 const topCenterY = currentY + padV + (teamFontSize * 0.52);
                 const bottomCenterY = currentY + cardH - padV - (metaFontSize * 0.52);
@@ -1336,24 +1396,7 @@
                 ctx.font = `900 ${teamFontSize}px system-ui, sans-serif`;
                 ctx.fillText(truncateText(ctx, fix.team.toUpperCase(), leftTextMaxWidth), padLeft, topCenterY);
 
-                // 2. Center Left: Prominent Opponent Name (with styled "VS" prefix + auto-fit)
-                const oppNameText = (fix.opponent || "TBC").toUpperCase();
-                let oppSize = baseOppFontSize;
-                let vsSize = Math.round(oppSize * 0.62);
-
-                const measureMatchupWidth = (oSize, vSize) => {
-                    ctx.font = `800 ${vSize}px system-ui, sans-serif`;
-                    const vsW = ctx.measureText("VS ").width;
-                    ctx.font = `italic 900 ${oSize}px system-ui, sans-serif`;
-                    const oppW = ctx.measureText(oppNameText).width;
-                    return vsW + oppW;
-                };
-
-                while (oppSize > 26 && measureMatchupWidth(oppSize, vsSize) > leftTextMaxWidth) {
-                    oppSize -= 1;
-                    vsSize = Math.round(oppSize * 0.62);
-                }
-
+                // 2. Center Left: Prominent Opponent Name (with styled "VS" prefix + consistent multi-game sizing)
                 ctx.textAlign = "left";
                 ctx.textBaseline = "middle";
                 ctx.font = `800 ${vsSize}px system-ui, sans-serif`;
