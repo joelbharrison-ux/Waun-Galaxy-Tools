@@ -464,7 +464,7 @@
             </h2>
 
             <div class="form-group">
-                <label for="fixture-select">Select Fixture from Fixtures.csv (Autofills Teams &amp; Details)</label>
+                <label for="fixture-select">Select Fixture from Fixtures.csv (Date Order • Autofills Details)</label>
                 <select id="fixture-select" onchange="onFixtureSelected()">
                     <option value="">-- Custom / Unlisted Match --</option>
                 </select>
@@ -487,26 +487,26 @@
                     <input type="text" id="match-date-input" value="05 December 2026" placeholder="e.g. 05 December 2026" onblur="formatMatchDateInput()" oninput="syncLiveEditor()">
                 </div>
                 <div class="form-group">
-                    <label for="venue-input">Venue / Note (Optional)</label>
-                    <input type="text" id="venue-input" placeholder="e.g. Home or Away / Ground" oninput="syncLiveEditor()">
+                    <label for="venue-input">Venue (Waunarlwydd Park / Elba = 1st, Else = 2nd)</label>
+                    <input type="text" id="venue-input" placeholder="e.g. Waunarlwydd Park, Elba, or Away Ground" oninput="syncLiveEditor()">
                 </div>
             </div>
 
             <div class="score-grid form-group">
                 <div>
-                    <label for="home-team-input">Left Team (Home / Opp)</label>
+                    <label for="home-team-input">1st Team (Left)</label>
                     <input type="text" id="home-team-input" value="Waun Galaxy" oninput="syncLiveEditor()">
                 </div>
                 <div>
-                    <label for="home-score-input">Left Score</label>
+                    <label for="home-score-input">1st Score</label>
                     <input type="number" id="home-score-input" min="0" value="3" oninput="syncLiveEditor()">
                 </div>
                 <div>
-                    <label for="away-score-input">Right Score</label>
+                    <label for="away-score-input">2nd Score</label>
                     <input type="number" id="away-score-input" min="0" value="1" oninput="syncLiveEditor()">
                 </div>
                 <div>
-                    <label for="away-team-input">Right Team (Away / Opp)</label>
+                    <label for="away-team-input">2nd Team (Right)</label>
                     <input type="text" id="away-team-input" value="Opposition FC" oninput="syncLiveEditor()">
                 </div>
             </div>
@@ -813,45 +813,49 @@
             return null;
         }
 
-        function formatToDDMonthYYYY(rawValue) {
+        function parseDateObject(rawValue) {
             const trimmed = (rawValue || '').trim();
-            if (!trimmed) return '';
+            if (!trimmed) return null;
 
             const wordMatch = trimmed.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
             if (wordMatch) {
-                const day = String(parseInt(wordMatch[1], 10)).padStart(2, '0');
+                const day = parseInt(wordMatch[1], 10);
                 const mKey = wordMatch[2].toLowerCase();
+                const year = parseInt(wordMatch[3], 10);
                 if (mKey in MONTH_LOOKUP) {
-                    return `${day} ${MONTH_NAMES[MONTH_LOOKUP[mKey]]} ${wordMatch[3]}`;
+                    return new Date(year, MONTH_LOOKUP[mKey], day);
                 }
             }
 
             const isoMatch = trimmed.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
             if (isoMatch) {
-                const year = isoMatch[1];
-                const monthIdx = parseInt(isoMatch[2], 10) - 1;
-                const day = String(parseInt(isoMatch[3], 10)).padStart(2, '0');
-                if (monthIdx >= 0 && monthIdx < 12) {
-                    return `${day} ${MONTH_NAMES[monthIdx]} ${year}`;
-                }
+                return new Date(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
             }
 
             const dmyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
             if (dmyMatch) {
-                const day = String(parseInt(dmyMatch[1], 10)).padStart(2, '0');
+                const day = parseInt(dmyMatch[1], 10);
                 const monthIdx = parseInt(dmyMatch[2], 10) - 1;
-                let year = dmyMatch[3];
-                if (year.length === 2) year = (parseInt(year, 10) >= 70 ? '19' : '20') + year;
+                let year = parseInt(dmyMatch[3], 10);
+                if (dmyMatch[3].length === 2) year = (year >= 70 ? 1900 : 2000) + year;
                 if (monthIdx >= 0 && monthIdx < 12) {
-                    return `${day} ${MONTH_NAMES[monthIdx]} ${year}`;
+                    return new Date(year, monthIdx, day);
                 }
             }
 
             const parsed = new Date(trimmed);
-            if (!isNaN(parsed.getTime())) {
-                const day = String(parsed.getDate()).padStart(2, '0');
-                const monthName = MONTH_NAMES[parsed.getMonth()];
-                const year = parsed.getFullYear();
+            return isNaN(parsed.getTime()) ? null : parsed;
+        }
+
+        function formatToDDMonthYYYY(rawValue) {
+            const trimmed = (rawValue || '').trim();
+            if (!trimmed) return '';
+
+            const dateObj = parseDateObject(trimmed);
+            if (dateObj && !isNaN(dateObj.getTime())) {
+                const day = String(dateObj.getDate()).padStart(2, '0');
+                const monthName = MONTH_NAMES[dateObj.getMonth()];
+                const year = dateObj.getFullYear();
                 return `${day} ${monthName} ${year}`;
             }
 
@@ -1121,8 +1125,8 @@
                 team: findHeaderIndex(norm, ['team', 'squad', 'waun team', 'age group']),
                 comp: findHeaderIndex(norm, ['competition', 'comp', 'league', 'cup']),
                 homeTeam: findHeaderIndex(norm, ['home team', 'home', 'home side']),
-                homeScore: findHeaderIndex(norm, ['home score', 'home goals', 'fthg', 'hs', 'score home', 'waun score', 'our score']),
-                awayScore: findHeaderIndex(norm, ['away score', 'away goals', 'opposition score', 'opponent score', 'ftag', 'as', 'score away', 'opp score']),
+                homeScore: findHeaderIndex(norm, ['home score', 'home goals', 'fthg', 'hs', 'score home']),
+                awayScore: findHeaderIndex(norm, ['away score', 'away goals', 'ftag', 'as', 'score away']),
                 awayTeam: findHeaderIndex(norm, ['away team', 'away', 'away side', 'opposition', 'opponent', 'opposition team', 'opponent team']),
                 scorers: findHeaderIndex(norm, ['scorers', 'goalscorers', 'goals']),
                 potm: findHeaderIndex(norm, ['potm', 'motm', 'player of the match']),
@@ -1149,64 +1153,72 @@
             );
         }
 
-        function isAwayFixture(match) {
-            const v = (match.venue || '').toLowerCase().trim();
-            if (v === 'a' || v === 'away' || v.startsWith('away') || v.includes('(a)') || v.includes('away ')) {
-                return true;
-            }
-            return isOurTeamName(match.homeTeam) && !isOurTeamName(match.awayTeam);
+        // Failsafe: if venue is 'Waunarlwydd Park' or 'Elba', we are home (shown 1st); otherwise we are shown 2nd
+        function isHomeByVenueFailsafe(venue) {
+            const v = (venue || '').toLowerCase();
+            return v.includes('waunarlwydd park') || v.includes('elba');
         }
 
         function orientMatchForDisplay(m) {
-            const hs = parseInt(m.homeScore, 10) || 0;
-            const as = parseInt(m.awayScore, 10) || 0;
-            const away = isAwayFixture({ ...m, homeScore: hs, awayScore: as });
+            const rawHomeScore = parseInt(m.homeScore, 10) || 0;
+            const rawAwayScore = parseInt(m.awayScore, 10) || 0;
+            const squadLabel = (m.team || 'Waun Galaxy').trim() || 'Waun Galaxy';
 
-            if (away && isOurTeamName(m.homeTeam) && !isOurTeamName(m.awayTeam)) {
+            let oppLabel = '';
+            if (isOurTeamName(m.homeTeam) && !isOurTeamName(m.awayTeam)) {
+                oppLabel = m.awayTeam;
+            } else if (isOurTeamName(m.awayTeam) && !isOurTeamName(m.homeTeam)) {
+                oppLabel = m.homeTeam;
+            } else {
+                oppLabel = m.awayTeam || m.homeTeam || 'Opposition FC';
+            }
+
+            if (isHomeByVenueFailsafe(m.venue)) {
                 return {
                     ...m,
-                    homeTeam: m.awayTeam,
-                    awayTeam: m.homeTeam,
-                    homeScore: as,
-                    awayScore: hs
+                    team: squadLabel,
+                    homeTeam: squadLabel,
+                    awayTeam: oppLabel,
+                    homeScore: rawHomeScore,
+                    awayScore: rawAwayScore,
+                    ourIsFirst: true
                 };
             }
 
+            // Not at Waunarlwydd Park or Elba: show us 2nd (right), matching home/away score columns
             return {
                 ...m,
-                homeScore: hs,
-                awayScore: as
+                team: squadLabel,
+                homeTeam: oppLabel,
+                awayTeam: squadLabel,
+                homeScore: rawHomeScore,
+                awayScore: rawAwayScore,
+                ourIsFirst: false
             };
         }
 
         function inferTeamsFromRow(row, map) {
             const squad = (map.team !== -1 ? row[map.team] : '') || 'Waun Galaxy';
-            const haVal = ((map.homeAway !== -1 ? row[map.homeAway] : '') || (map.venue !== -1 ? row[map.venue] : '')).toLowerCase();
-            const isAway = haVal === 'a' || haVal === 'away' || haVal.startsWith('away') || haVal.includes('(a)');
+            const venue = map.venue !== -1 ? (row[map.venue] || '') : '';
+            const csvHomeTeam = map.homeTeam !== -1 ? (row[map.homeTeam] || '') : '';
+            const csvAwayTeam = map.awayTeam !== -1 ? (row[map.awayTeam] || '') : '';
 
-            let homeTeam = map.homeTeam !== -1 ? (row[map.homeTeam] || '') : '';
-            let awayTeam = map.awayTeam !== -1 ? (row[map.awayTeam] || '') : '';
-
-            if (!homeTeam && !awayTeam) {
-                if (isAway) {
-                    homeTeam = 'Opposition FC';
-                    awayTeam = squad;
-                } else {
-                    homeTeam = squad;
-                    awayTeam = 'Opposition FC';
-                }
-            } else if (homeTeam && !awayTeam) {
-                awayTeam = 'Opposition FC';
-            } else if (!homeTeam && awayTeam) {
-                homeTeam = squad;
+            let opp = '';
+            if (csvHomeTeam && !isOurTeamName(csvHomeTeam)) {
+                opp = csvHomeTeam;
+            } else if (csvAwayTeam && !isOurTeamName(csvAwayTeam)) {
+                opp = csvAwayTeam;
+            } else {
+                opp = csvAwayTeam || csvHomeTeam || 'Opposition FC';
             }
 
             const oriented = orientMatchForDisplay({
-                homeTeam,
-                awayTeam,
+                team: squad,
+                homeTeam: isHomeByVenueFailsafe(venue) ? squad : opp,
+                awayTeam: isHomeByVenueFailsafe(venue) ? opp : squad,
                 homeScore: map.homeScore !== -1 ? row[map.homeScore] : 0,
                 awayScore: map.awayScore !== -1 ? row[map.awayScore] : 0,
-                venue: map.venue !== -1 ? (row[map.venue] || '') : ''
+                venue
             });
 
             return {
@@ -1224,7 +1236,19 @@
             select.innerHTML = '<option value="">-- Custom / Unlisted Match --</option>';
 
             const map = getColumnMap();
-            fixturesRows.forEach((row, idx) => {
+            const entries = fixturesRows.map((row, idx) => {
+                const rawDate = map.date !== -1 ? (row[map.date] || '') : '';
+                const dateObj = parseDateObject(rawDate);
+                const sortTime = dateObj && !isNaN(dateObj.getTime()) ? dateObj.getTime() : Number.MAX_SAFE_INTEGER;
+                return { row, idx, sortTime };
+            });
+
+            entries.sort((a, b) => {
+                if (a.sortTime !== b.sortTime) return a.sortTime - b.sortTime;
+                return a.idx - b.idx;
+            });
+
+            entries.forEach(({ row, idx }) => {
                 const dateStr = map.date !== -1 ? formatToDDMonthYYYY(row[map.date]) : '';
                 const inferred = inferTeamsFromRow(row, map);
                 const rawHs = map.homeScore !== -1 ? row[map.homeScore] : '';
@@ -1761,11 +1785,8 @@
             const teamFontPx = isStory ? 34 : 29;
             const teamLineH = teamFontPx + 6;
 
-            let homeIsUs = isOurTeamName(m.homeTeam);
-            let awayIsUs = isOurTeamName(m.awayTeam);
-            if (!homeIsUs && !awayIsUs) {
-                awayIsUs = true;
-            }
+            const homeIsUs = Boolean(m.ourIsFirst);
+            const awayIsUs = !homeIsUs;
 
             const homeNameRightX = (w / 2) - (scoreBoxW / 2) - 18;
             const homeNameLeftX = innerPadX + logoR * 2 + 14;
@@ -1891,11 +1912,10 @@
             ctx.lineTo(x + w - innerPadX, cursorY - Math.round(sectionGap * 0.5));
             ctx.stroke();
 
-            const ourSide = homeIsUs ? 'home' : (awayIsUs ? 'away' : 'center');
-            const scorerAnchorX = ourSide === 'home'
+            const scorerAnchorX = homeIsUs
                 ? (x + (homeNameLeftX + homeNameRightX) / 2)
-                : (ourSide === 'away' ? (x + (awayNameLeftX + awayNameRightX) / 2) : (x + w / 2));
-            const scorerColW = ourSide === 'center' ? innerW : Math.max(260, Math.max(homeTextW, awayTextW) + logoR * 2 + 24);
+                : (x + (awayNameLeftX + awayNameRightX) / 2);
+            const scorerColW = Math.max(260, Math.max(homeTextW, awayTextW) + logoR * 2 + 24);
 
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
@@ -1942,7 +1962,6 @@
             const gapX = useTwoCols ? 20 : 0;
             const gapY = rows >= 5 ? 12 : (rows >= 3 ? 16 : 20);
 
-            // Use all available vertical space while keeping every card uniform in height
             const uniformCardH = Math.max(96, Math.floor((h - gapY * (rows - 1)) / rows));
             const totalStackH = uniformCardH * rows + gapY * Math.max(0, rows - 1);
             let cursorY = y + Math.max(0, Math.round((h - totalStackH) / 2));
@@ -2008,7 +2027,6 @@
 
                     const bodyBottom = cy + cardH - bottomPad;
 
-                    // Align club badges vertically with the center of the card
                     const badgeCenterY = cy + Math.round(cardH / 2);
                     const sbW = useTwoCols
                         ? Math.max(116, Math.min(144, Math.round(actualW * 0.23)))
@@ -2034,11 +2052,8 @@
                         : Math.round(cardH * 0.15);
                     const miniLogoR = Math.max(16, Math.min(desiredLogoR, maxBadgeByRow, Math.floor(cardH * 0.26)));
 
-                    let homeIsUs = isOurTeamName(m.homeTeam);
-                    let awayIsUs = isOurTeamName(m.awayTeam);
-                    if (!homeIsUs && !awayIsUs) {
-                        awayIsUs = true;
-                    }
+                    const homeIsUs = Boolean(m.ourIsFirst);
+                    const awayIsUs = !homeIsUs;
 
                     const hBadgeCx = cx + innerPad + miniLogoR;
                     drawBadgeCircle(homeIsUs ? ourImg : oppImg, hBadgeCx, badgeCenterY, miniLogoR, accent, crestBg, homeIsUs ? 'WAUN' : 'OPP');
@@ -2094,14 +2109,10 @@
                         let colAlign = 'left';
                         let colMaxW = awaySideW;
 
-                        if (homeIsUs && !awayIsUs) {
+                        if (homeIsUs) {
                             colX = homeNameRightX;
                             colAlign = 'right';
                             colMaxW = homeSideW;
-                        } else if (!homeIsUs && !awayIsUs) {
-                            colX = cx + actualW / 2;
-                            colAlign = 'center';
-                            colMaxW = innerW;
                         }
 
                         ctx.textAlign = colAlign;
