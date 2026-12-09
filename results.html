@@ -1969,8 +1969,8 @@
         }
 
         function drawFourSquareMatchCards(matches, x, y, w, h, accent, crestBg, ourImg, isStory) {
-            const gapX = 20;
-            const gapY = 20;
+            const gapX = 18;
+            const gapY = 18;
             const colW = Math.floor((w - gapX) / 2);
             const rowH = Math.floor((h - gapY) / 2);
 
@@ -1993,9 +1993,9 @@
                 ctx.fillRect(cx, cy + 14, 7, Math.max(12, rowH - 28));
                 ctx.restore();
 
-                const pad = 18;
+                const pad = 16;
                 const innerW = colW - pad * 2;
-                const metaFontPx = 19;
+                const metaFontPx = 21;
                 const formattedDate = formatToDDMonthYYYY(m.date);
                 const metaLine = [m.team, m.competition, formattedDate].filter(Boolean).join(' • ').toUpperCase();
 
@@ -2005,52 +2005,46 @@
                 ctx.textBaseline = 'top';
                 ctx.fillText(metaLine, cx + colW / 2, cy + pad, innerW);
 
-                const headerBottom = cy + pad + metaFontPx + 12;
-                const potmH = m.potm ? 22 : 0;
+                const headerBottom = cy + pad + metaFontPx + 10;
+                const potmH = m.potm ? 24 : 0;
                 const bottomLimit = cy + rowH - pad - potmH;
 
                 const scorerList = m.scorers && m.scorers.length ? m.scorers.map(formatScorerVerticalLine) : [];
                 const hasScorers = scorerList.length > 0;
 
-                const sbW = 132;
-                const sbH = 56;
+                // Larger top matchup section
+                const matchupBandH = hasScorers
+                    ? Math.max(152, Math.round((bottomLimit - headerBottom) * 0.54))
+                    : Math.max(152, bottomLimit - headerBottom);
+                const matchupBottomY = headerBottom + matchupBandH;
+
+                const sbW = 138;
+                const sbH = 62;
                 const sbX = cx + Math.round((colW - sbW) / 2);
+                const sbY = headerBottom + 6;
 
-                const leftColCenterX = cx + pad + Math.round((sbX - 12 - (cx + pad)) / 2);
-                const leftColW = Math.max(60, sbX - 12 - (cx + pad));
+                const leftColCenterX = cx + pad + Math.round((sbX - 10 - (cx + pad)) / 2);
+                const leftColW = Math.max(66, sbX - 10 - (cx + pad));
 
-                const rightColCenterX = sbX + sbW + 12 + Math.round((cx + colW - pad - (sbX + sbW + 12)) / 2);
-                const rightColW = Math.max(60, cx + colW - pad - (sbX + sbW + 12));
+                const rightColCenterX = sbX + sbW + 10 + Math.round((cx + colW - pad - (sbX + sbW + 10)) / 2);
+                const rightColW = Math.max(66, cx + colW - pad - (sbX + sbW + 10));
 
-                const teamFontPx = 18;
-                const teamLineH = 21;
-                const sqLogoR = 26;
-                const nameToLogoGap = 8;
+                const teamFontPx = 21;
+                const teamLineH = 24;
+                const sqLogoR = 34;
 
                 ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
                 const leftLines = wrapAllLines(m.homeTeam.toUpperCase(), leftColW).slice(0, 2);
                 const rightLines = wrapAllLines(m.awayTeam.toUpperCase(), rightColW).slice(0, 2);
 
-                const leftNameBlockH = Math.max(teamLineH, leftLines.length * teamLineH);
-                const rightNameBlockH = Math.max(teamLineH, rightLines.length * teamLineH);
-                const sideStackH = Math.max(
-                    leftNameBlockH + nameToLogoGap + sqLogoR * 2,
-                    rightNameBlockH + nameToLogoGap + sqLogoR * 2
-                );
-
-                const matchupBandH = hasScorers
-                    ? Math.max(sideStackH + 8, Math.min(156, Math.round((bottomLimit - headerBottom) * 0.48)))
-                    : Math.max(sideStackH + 12, bottomLimit - headerBottom);
-
-                const sbY = headerBottom + 8;
-                const stackTopY = sbY;
+                const stackTopY = headerBottom + 4;
 
                 drawRoundedRect(sbX, sbY, sbW, sbH, 12);
                 ctx.fillStyle = accent;
                 ctx.fill();
 
                 ctx.fillStyle = '#ffffff';
-                ctx.font = 'italic 900 32px system-ui, sans-serif';
+                ctx.font = 'italic 900 36px system-ui, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(`${m.homeScore} - ${m.awayScore}`, sbX + sbW / 2, sbY + sbH / 2 + 1);
@@ -2058,7 +2052,7 @@
                 const homeIsUs = Boolean(m.ourIsFirst);
                 const awayIsUs = !homeIsUs;
 
-                // Left side: team name on top, club logo below
+                // Left side: team name at top, club logo aligned to bottom of matchup section
                 ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
                 ctx.fillStyle = homeIsUs ? '#86efac' : '#ffffff';
                 ctx.textAlign = 'center';
@@ -2066,10 +2060,13 @@
                 leftLines.forEach((line, lIdx) => {
                     ctx.fillText(line, leftColCenterX, stackTopY + lIdx * teamLineH, leftColW);
                 });
-                const leftLogoCy = stackTopY + leftLines.length * teamLineH + nameToLogoGap + sqLogoR;
+                const leftLogoCy = Math.max(
+                    stackTopY + leftLines.length * teamLineH + 6 + sqLogoR,
+                    matchupBottomY - sqLogoR - 2
+                );
                 drawBadgeCircle(homeIsUs ? ourImg : oppImg, leftColCenterX, leftLogoCy, sqLogoR, accent, crestBg, homeIsUs ? 'WAUN' : 'OPP');
 
-                // Right side: team name on top, club logo below
+                // Right side: team name at top, club logo aligned to bottom of matchup section
                 ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
                 ctx.fillStyle = awayIsUs ? '#86efac' : '#ffffff';
                 ctx.textAlign = 'center';
@@ -2077,14 +2074,17 @@
                 rightLines.forEach((line, lIdx) => {
                     ctx.fillText(line, rightColCenterX, stackTopY + lIdx * teamLineH, rightColW);
                 });
-                const rightLogoCy = stackTopY + rightLines.length * teamLineH + nameToLogoGap + sqLogoR;
+                const rightLogoCy = Math.max(
+                    stackTopY + rightLines.length * teamLineH + 6 + sqLogoR,
+                    matchupBottomY - sqLogoR - 2
+                );
                 drawBadgeCircle(awayIsUs ? ourImg : oppImg, rightColCenterX, rightLogoCy, sqLogoR, accent, crestBg, awayIsUs ? 'WAUN' : 'OPP');
 
-                const matchupBottomY = Math.max(sbY + sbH, leftLogoCy + sqLogoR, rightLogoCy + sqLogoR, headerBottom + matchupBandH);
+                const actualMatchupBottomY = Math.max(matchupBottomY, leftLogoCy + sqLogoR, rightLogoCy + sqLogoR);
 
                 if (hasScorers) {
-                    const dividerY = matchupBottomY + 6;
-                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+                    const dividerY = actualMatchupBottomY + 6;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
                     ctx.lineWidth = 1.5;
                     ctx.beginPath();
                     ctx.moveTo(cx + pad, dividerY);
@@ -2094,16 +2094,15 @@
                     const scorerAreaTop = dividerY + 8;
                     const scorerAreaH = Math.max(24, bottomLimit - scorerAreaTop);
 
-                    let sFontPx = scorerList.length <= 3 ? 24 : (scorerList.length <= 5 ? 22 : 20);
+                    let sFontPx = scorerList.length <= 3 ? 26 : (scorerList.length <= 5 ? 24 : 22);
                     let sLineH = Math.floor(scorerAreaH / scorerList.length);
                     if (sLineH > sFontPx + 6) {
                         sLineH = sFontPx + 6;
                     } else if (sLineH < sFontPx + 2) {
-                        sFontPx = Math.max(15, sLineH - 2);
+                        sFontPx = Math.max(16, sLineH - 2);
                     }
-                    sLineH = Math.max(17, sLineH);
+                    sLineH = Math.max(18, sLineH);
 
-                    // Align scorers fully left when we are home, fully right when we are away
                     const scorerColAlign = homeIsUs ? 'left' : 'right';
                     const scorerColX = homeIsUs ? (cx + pad) : (cx + colW - pad);
 
@@ -2122,7 +2121,7 @@
 
                 if (m.potm) {
                     ctx.fillStyle = '#94a3b8';
-                    ctx.font = '700 15px system-ui, sans-serif';
+                    ctx.font = '700 17px system-ui, sans-serif';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'bottom';
                     ctx.fillText(`★ POTM: ${m.potm}`, cx + colW / 2, cy + rowH - 10, innerW);
