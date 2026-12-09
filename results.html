@@ -2014,8 +2014,8 @@
 
                 // Larger top matchup section
                 const matchupBandH = hasScorers
-                    ? Math.max(152, Math.round((bottomLimit - headerBottom) * 0.54))
-                    : Math.max(152, bottomLimit - headerBottom);
+                    ? Math.max(158, Math.round((bottomLimit - headerBottom) * 0.56))
+                    : Math.max(158, bottomLimit - headerBottom);
                 const matchupBottomY = headerBottom + matchupBandH;
 
                 const sbW = 138;
@@ -2031,7 +2031,6 @@
 
                 const teamFontPx = 21;
                 const teamLineH = 24;
-                const sqLogoR = 34;
 
                 ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
                 const leftLines = wrapAllLines(m.homeTeam.toUpperCase(), leftColW).slice(0, 2);
@@ -2052,7 +2051,7 @@
                 const homeIsUs = Boolean(m.ourIsFirst);
                 const awayIsUs = !homeIsUs;
 
-                // Left side: team name at top, club logo aligned to bottom of matchup section
+                // Left side: team name at top, club logo enlarged to fill available space at bottom
                 ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
                 ctx.fillStyle = homeIsUs ? '#86efac' : '#ffffff';
                 ctx.textAlign = 'center';
@@ -2060,13 +2059,13 @@
                 leftLines.forEach((line, lIdx) => {
                     ctx.fillText(line, leftColCenterX, stackTopY + lIdx * teamLineH, leftColW);
                 });
-                const leftLogoCy = Math.max(
-                    stackTopY + leftLines.length * teamLineH + 6 + sqLogoR,
-                    matchupBottomY - sqLogoR - 2
-                );
-                drawBadgeCircle(homeIsUs ? ourImg : oppImg, leftColCenterX, leftLogoCy, sqLogoR, accent, crestBg, homeIsUs ? 'WAUN' : 'OPP');
+                const leftNameBottom = stackTopY + leftLines.length * teamLineH + 6;
+                const leftAvailH = Math.max(68, matchupBottomY - 2 - leftNameBottom);
+                const leftLogoR = Math.max(34, Math.min(Math.floor(leftColW * 0.48), Math.floor(leftAvailH / 2)));
+                const leftLogoCy = Math.max(leftNameBottom + leftLogoR, matchupBottomY - 2 - leftLogoR);
+                drawBadgeCircle(homeIsUs ? ourImg : oppImg, leftColCenterX, leftLogoCy, leftLogoR, accent, crestBg, homeIsUs ? 'WAUN' : 'OPP');
 
-                // Right side: team name at top, club logo aligned to bottom of matchup section
+                // Right side: team name at top, club logo enlarged to fill available space at bottom
                 ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
                 ctx.fillStyle = awayIsUs ? '#86efac' : '#ffffff';
                 ctx.textAlign = 'center';
@@ -2074,13 +2073,13 @@
                 rightLines.forEach((line, lIdx) => {
                     ctx.fillText(line, rightColCenterX, stackTopY + lIdx * teamLineH, rightColW);
                 });
-                const rightLogoCy = Math.max(
-                    stackTopY + rightLines.length * teamLineH + 6 + sqLogoR,
-                    matchupBottomY - sqLogoR - 2
-                );
-                drawBadgeCircle(awayIsUs ? ourImg : oppImg, rightColCenterX, rightLogoCy, sqLogoR, accent, crestBg, awayIsUs ? 'WAUN' : 'OPP');
+                const rightNameBottom = stackTopY + rightLines.length * teamLineH + 6;
+                const rightAvailH = Math.max(68, matchupBottomY - 2 - rightNameBottom);
+                const rightLogoR = Math.max(34, Math.min(Math.floor(rightColW * 0.48), Math.floor(rightAvailH / 2)));
+                const rightLogoCy = Math.max(rightNameBottom + rightLogoR, matchupBottomY - 2 - rightLogoR);
+                drawBadgeCircle(awayIsUs ? ourImg : oppImg, rightColCenterX, rightLogoCy, rightLogoR, accent, crestBg, awayIsUs ? 'WAUN' : 'OPP');
 
-                const actualMatchupBottomY = Math.max(matchupBottomY, leftLogoCy + sqLogoR, rightLogoCy + sqLogoR);
+                const actualMatchupBottomY = Math.max(matchupBottomY, leftLogoCy + leftLogoR, rightLogoCy + rightLogoR);
 
                 if (hasScorers) {
                     const dividerY = actualMatchupBottomY + 6;
