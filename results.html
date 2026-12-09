@@ -1995,7 +1995,7 @@
 
                 const pad = 18;
                 const innerW = colW - pad * 2;
-                const metaFontPx = 15;
+                const metaFontPx = 19;
                 const formattedDate = formatToDDMonthYYYY(m.date);
                 const metaLine = [m.team, m.competition, formattedDate].filter(Boolean).join(' • ').toUpperCase();
 
@@ -2005,7 +2005,7 @@
                 ctx.textBaseline = 'top';
                 ctx.fillText(metaLine, cx + colW / 2, cy + pad, innerW);
 
-                const headerBottom = cy + pad + metaFontPx + 10;
+                const headerBottom = cy + pad + metaFontPx + 12;
                 const potmH = m.potm ? 22 : 0;
                 const bottomLimit = cy + rowH - pad - potmH;
 
@@ -2042,7 +2042,7 @@
                     ? Math.max(sideStackH + 8, Math.min(156, Math.round((bottomLimit - headerBottom) * 0.48)))
                     : Math.max(sideStackH + 12, bottomLimit - headerBottom);
 
-                const sbY = headerBottom + 10;
+                const sbY = headerBottom + 8;
                 const stackTopY = sbY;
 
                 drawRoundedRect(sbX, sbY, sbW, sbH, 12);
@@ -2094,7 +2094,6 @@
                     const scorerAreaTop = dividerY + 8;
                     const scorerAreaH = Math.max(24, bottomLimit - scorerAreaTop);
 
-                    // Generous base font size without shrinking when horizontal space runs out
                     let sFontPx = scorerList.length <= 3 ? 24 : (scorerList.length <= 5 ? 22 : 20);
                     let sLineH = Math.floor(scorerAreaH / scorerList.length);
                     if (sLineH > sFontPx + 6) {
@@ -2104,12 +2103,9 @@
                     }
                     sLineH = Math.max(17, sLineH);
 
-                    // Shift right when we are home (1st), left when we are away (2nd), keeping alignment
-                    const shiftPx = 28;
-                    const scorerColAlign = homeIsUs ? 'right' : 'left';
-                    const scorerColX = homeIsUs
-                        ? Math.min(cx + colW - pad, sbX + sbW + shiftPx)
-                        : Math.max(cx + pad, sbX - shiftPx);
+                    // Align scorers fully left when we are home, fully right when we are away
+                    const scorerColAlign = homeIsUs ? 'left' : 'right';
+                    const scorerColX = homeIsUs ? (cx + pad) : (cx + colW - pad);
 
                     ctx.font = `700 ${sFontPx}px system-ui, sans-serif`;
                     ctx.fillStyle = '#f1f5f9';
