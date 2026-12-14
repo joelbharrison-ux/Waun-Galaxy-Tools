@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset=‘UTF-8’>
+    <meta name="viewport" content=“width=device-width, initial-scale=1.0”>
     <title>Waun Galaxy - Results &amp; Scorers Studio</title>
     <style>
         :root {
@@ -461,7 +461,7 @@
     <div class="header-bar">
         <div>
             <h1>Waun Galaxy Pro Media Engine</h1>
-            <div class="badge">Full-Time Results &amp; Scorers Studio</div>
+            <div class="badge">Full-time results &amp; Scorers Studio</div>
         </div>
         <div class="header-actions">
             <div class="status-pill">
@@ -482,9 +482,9 @@
             </h2>
 
             <div class="form-group">
-                <label for="fixture-select">Select Fixture from Fixtures.csv (Date Order • Autofills Details)</label>
+                <label for="fixture-select">Select Fixture from Fixtures.csv(Date Order • Autofills Details)</label>
                 <select id="fixture-select" onchange="onFixtureSelected()">
-                    <option value="">-- Custom / Unlisted Match --</option>
+                    <option value="">- Custom / Unlisted Match --</option>
                 </select>
             </div>
 
@@ -1777,33 +1777,29 @@
             if (!logos.length) return;
 
             ctx.save();
-            drawRoundedRect(x, y, w, h, 14);
+            drawRoundedRect(x, y, w, h, 16);
             ctx.fillStyle = '#ffffff';
             ctx.fill();
             ctx.restore();
 
             const count = logos.length;
-            const innerPadX = 18;
-            const gap = 18;
+            const innerPadX = 22;
+            const innerPadY = 10;
+            const gap = 22;
             const usableW = Math.max(40, w - innerPadX * 2);
+            const usableH = Math.max(24, h - innerPadY * 2);
             const slotW = Math.floor((usableW - gap * (count - 1)) / count);
-            const padBox = 8;
 
             logos.forEach((img, idx) => {
                 const slotX = x + innerPadX + idx * (slotW + gap);
-                const innerMaxW = Math.max(16, slotW - padBox * 2);
-                const innerMaxH = Math.max(16, h - padBox * 2);
-                const scale = Math.min(innerMaxW / img.naturalWidth, innerMaxH / img.naturalHeight);
+                const scale = Math.min(slotW / img.naturalWidth, usableH / img.naturalHeight);
                 const dw = img.naturalWidth * scale;
                 const dh = img.naturalHeight * scale;
-
-                const boxW = Math.min(slotW, dw + padBox * 2);
-                const boxH = Math.min(h, dh + padBox * 2);
-                const boxX = slotX + (slotW - boxW) / 2;
-                const boxY = y + (h - boxH) / 2;
+                const drawX = slotX + (slotW - dw) / 2;
+                const drawY = y + (h - dh) / 2;
 
                 ctx.save();
-                ctx.drawImage(img, boxX + (boxW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
+                ctx.drawImage(img, drawX, drawY, dw, dh);
                 ctx.restore();
             });
         }
@@ -1900,8 +1896,8 @@
             const textHeaderBottom = headlineTopY + headlineLines.length * headlineLineH;
             const headerBottom = Math.max(crestCy + circleRadius, textHeaderBottom);
             const clubTextHeight = 36;
-            const sponsorStripH = hasSponsors ? (isStory ? 112 : 84) : 0;
-            const sponsorStripGap = hasSponsors ? 14 : 0;
+            const sponsorStripH = hasSponsors ? (isStory ? 148 : 112) : 0;
+            const sponsorStripGap = hasSponsors ? 16 : 0;
             const bottomReserved = clubTextHeight + sponsorStripH + sponsorStripGap;
 
             const contentTop = headerBottom + (isStory ? 26 : (compactHeader ? 12 : 22));
@@ -2463,7 +2459,9 @@
 
                     if (m.scorers && m.scorers.length > 0) {
                         const verticalScorers = m.scorers.map(formatScorerVerticalLine);
-                        const scorerStartY = badgeCenterY + teamBlockHalfH + 8;
+                        const scorerStartY = isStory
+                            ? (badgeCenterY + miniLogoR + 10)
+                            : (badgeCenterY + teamBlockHalfH + 8);
                         const potmFontPx = Math.max(13, Math.min(18, Math.round(cardH * 0.062)));
                         const potmReserve = m.potm ? (potmFontPx + 6) : 0;
                         const maxScorerBottom = bodyBottom - potmReserve;
@@ -2487,7 +2485,11 @@
                         let colAlign = 'left';
                         let colMaxW = awaySideW;
 
-                        if (homeIsUs) {
+                        if (isStory) {
+                            colX = cx + innerPad;
+                            colAlign = 'left';
+                            colMaxW = m.potm ? Math.max(160, innerW * 0.64) : innerW;
+                        } else if (homeIsUs) {
                             colX = homeNameRightX;
                             colAlign = 'right';
                             colMaxW = homeSideW;
