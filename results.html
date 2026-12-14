@@ -199,6 +199,24 @@
             gap: 12px;
         }
 
+        .sponsor-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .sponsor-card-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
         .score-grid {
             display: grid;
             grid-template-columns: 1.4fr 0.6fr 0.6fr 1.4fr;
@@ -660,6 +678,45 @@
                     <input type="color" id="crest-bg-picker" value="#ffffff" oninput="renderResultsCanvas()">
                 </div>
             </div>
+
+            <hr>
+            <h2><span>5. Bottom Sponsor Logos (Up to 3)</span></h2>
+            <p style="font-size: 0.78rem; color: #94a3b8; margin: -8px 0 12px 0;">
+                Add up to 3 sponsor logos displayed along the bottom strip of the poster.
+            </p>
+
+            <div class="sponsor-card">
+                <div class="sponsor-card-title">
+                    <span>Sponsor Logo 1</span>
+                    <button type="button" class="mini-btn" onclick="clearSponsorLogo(0)">Clear</button>
+                </div>
+                <div class="row-grid">
+                    <input type="file" id="sponsor-file-0" accept="image/*" onchange="onSponsorFileUploaded(0, this)">
+                    <input type="text" id="sponsor-path-0" placeholder="Or image path / URL (e.g. Images/Sponsors/s1.png)" oninput="onSponsorPathChanged(0)">
+                </div>
+            </div>
+
+            <div class="sponsor-card">
+                <div class="sponsor-card-title">
+                    <span>Sponsor Logo 2</span>
+                    <button type="button" class="mini-btn" onclick="clearSponsorLogo(1)">Clear</button>
+                </div>
+                <div class="row-grid">
+                    <input type="file" id="sponsor-file-1" accept="image/*" onchange="onSponsorFileUploaded(1, this)">
+                    <input type="text" id="sponsor-path-1" placeholder="Or image path / URL (e.g. Images/Sponsors/s2.png)" oninput="onSponsorPathChanged(1)">
+                </div>
+            </div>
+
+            <div class="sponsor-card">
+                <div class="sponsor-card-title">
+                    <span>Sponsor Logo 3</span>
+                    <button type="button" class="mini-btn" onclick="clearSponsorLogo(2)">Clear</button>
+                </div>
+                <div class="row-grid">
+                    <input type="file" id="sponsor-file-2" accept="image/*" onchange="onSponsorFileUploaded(2, this)">
+                    <input type="text" id="sponsor-path-2" placeholder="Or image path / URL (e.g. Images/Sponsors/s3.png)" oninput="onSponsorPathChanged(2)">
+                </div>
+            </div>
         </div>
 
         <!-- Right Panel: Live Canvas Preview -->
@@ -737,6 +794,7 @@
 
         let formOppLogoSrc = '';
         let formCompLogoSrc = '';
+        let sponsorLogoSrcs = ['', '', ''];
         const loadedImageCache = new Map();
 
         let currentScorers = [
@@ -811,6 +869,39 @@
             img.src = src;
             loadedImageCache.set(src, img);
             return null;
+        }
+
+        function onSponsorFileUploaded(index, input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    sponsorLogoSrcs[index] = e.target.result;
+                    const pathEl = document.getElementById(`sponsor-path-${index}`);
+                    if (pathEl) pathEl.value = '';
+                    getCachedImage(sponsorLogoSrcs[index]);
+                    renderResultsCanvas();
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function onSponsorPathChanged(index) {
+            const pathEl = document.getElementById(`sponsor-path-${index}`);
+            const fileEl = document.getElementById(`sponsor-file-${index}`);
+            if (fileEl) fileEl.value = '';
+            const val = pathEl ? pathEl.value.trim() : '';
+            sponsorLogoSrcs[index] = val;
+            if (val) getCachedImage(val);
+            renderResultsCanvas();
+        }
+
+        function clearSponsorLogo(index) {
+            const fileEl = document.getElementById(`sponsor-file-${index}`);
+            const pathEl = document.getElementById(`sponsor-path-${index}`);
+            if (fileEl) fileEl.value = '';
+            if (pathEl) pathEl.value = '';
+            sponsorLogoSrcs[index] = '';
+            renderResultsCanvas();
         }
 
         function parseDateObject(rawValue) {
@@ -1675,6 +1766,43 @@
             return { x: dx, y: dy, w: boxW, h: boxH };
         }
 
+        function getReadySponsorLogos() {
+            return sponsorLogoSrcs
+                .map(src => getCachedImage(src))
+                .filter(Boolean);
+        }
+
+        function drawSponsorLogosStrip(x, y, w, h) {
+            const logos = getReadySponsorLogos();
+            if (!logos.length) return;
+
+            const count = logos.length;
+            const gap = 18;
+            const slotW = Math.floor((w - gap * (count - 1)) / count);
+            const padBox = 8;
+
+            logos.forEach((img, idx) => {
+                const slotX = x + idx * (slotW + gap);
+                const innerMaxW = Math.max(16, slotW - padBox * 2);
+                const innerMaxH = Math.max(16, h - padBox * 2);
+                const scale = Math.min(innerMaxW / img.naturalWidth, innerMaxH / img.naturalHeight);
+                const dw = img.naturalWidth * scale;
+                const dh = img.naturalHeight * scale;
+
+                const boxW = Math.min(slotW, dw + padBox * 2);
+                const boxH = Math.min(h, dh + padBox * 2);
+                const boxX = slotX + (slotW - boxW) / 2;
+                const boxY = y + (h - boxH) / 2;
+
+                ctx.save();
+                drawRoundedRect(boxX, boxY, boxW, boxH, 10);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+                ctx.fill();
+                ctx.drawImage(img, boxX + (boxW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
+                ctx.restore();
+            });
+        }
+
         function resolveMatchOppLogo(match) {
             return getCachedImage(match.oppLogoSrc);
         }
@@ -1698,6 +1826,8 @@
 
             const matches = getActiveMatchesForPoster();
             const matchCount = matches.length;
+            const readySponsors = getReadySponsorLogos();
+            const hasSponsors = readySponsors.length > 0;
 
             ctx.clearRect(0, 0, W, H);
 
@@ -1724,11 +1854,11 @@
             ctx.fillStyle = accent;
             ctx.fillRect(0, 0, W, 18);
 
-            const padX = matchCount === 4 ? 32 : (matchCount > 4 ? 36 : 48);
-            const compactHeader = matchCount >= 3;
-            const circleRadius = compactHeader ? (isStory ? 72 : 60) : (isStory ? 112 : 96);
+            const padX = isStory ? 44 : (matchCount === 4 ? 32 : (matchCount > 4 ? 36 : 48));
+            const compactHeader = !isStory && matchCount >= 3;
+            const circleRadius = isStory ? 92 : (compactHeader ? 60 : 96);
             const crestCx = W - padX - circleRadius;
-            const topY = compactHeader ? (isStory ? 28 : 22) : (isStory ? 60 : 40);
+            const topY = isStory ? 54 : (compactHeader ? 22 : 40);
             const crestCy = topY + circleRadius;
 
             const ourImg = getOurClubLogoReady();
@@ -1739,31 +1869,41 @@
             ctx.textBaseline = 'top';
 
             ctx.fillStyle = accent;
-            ctx.font = `900 ${compactHeader ? 22 : (isStory ? 34 : 30)}px system-ui, sans-serif`;
+            ctx.font = `900 ${isStory ? 28 : (compactHeader ? 22 : 30)}px system-ui, sans-serif`;
             ctx.fillText(kicker, padX, topY, headerMaxW);
 
             ctx.fillStyle = '#ffffff';
-            let headlinePx = compactHeader ? (isStory ? 54 : 44) : (isStory ? 84 : 70);
+            let headlinePx = isStory ? 72 : (compactHeader ? 44 : 70);
             ctx.font = `italic 900 ${headlinePx}px system-ui, sans-serif`;
             while (headlinePx > 34 && ctx.measureText(headline).width > headerMaxW) {
                 headlinePx -= 3;
                 ctx.font = `italic 900 ${headlinePx}px system-ui, sans-serif`;
             }
-            ctx.fillText(headline, padX, topY + (compactHeader ? 28 : (isStory ? 44 : 38)));
+            const headlineOffsetY = isStory ? 40 : (compactHeader ? 28 : 38);
+            ctx.fillText(headline, padX, topY + headlineOffsetY);
 
-            const headerBottom = Math.max(crestCy + circleRadius, topY + (compactHeader ? 28 : 44) + headlinePx);
-            const footerHeight = 38;
-            const contentTop = headerBottom + (compactHeader ? 12 : 22);
-            const contentBottom = H - footerHeight;
+            const headerBottom = Math.max(crestCy + circleRadius, topY + headlineOffsetY + headlinePx);
+            const clubTextHeight = 36;
+            const sponsorStripH = hasSponsors ? (isStory ? 112 : 84) : 0;
+            const sponsorStripGap = hasSponsors ? 14 : 0;
+            const bottomReserved = clubTextHeight + sponsorStripH + sponsorStripGap;
+
+            const contentTop = headerBottom + (isStory ? 28 : (compactHeader ? 12 : 22));
+            const contentBottom = H - bottomReserved;
             const contentW = W - padX * 2;
             const contentH = Math.max(120, contentBottom - contentTop);
 
             if (matchCount === 1) {
                 drawFittedSingleMatchCard(matches[0], padX, contentTop, contentW, contentH, accent, crestBg, ourImg, isStory);
-            } else if (matchCount === 4 && contentW >= 900) {
+            } else if (matchCount === 4 && contentW >= 900 && !isStory) {
                 drawFourSquareMatchCards(matches, padX, contentTop, contentW, contentH, accent, crestBg, ourImg, isStory);
             } else {
                 drawMultiMatchCards(matches, padX, contentTop, contentW, contentH, accent, crestBg, ourImg, isStory);
+            }
+
+            if (hasSponsors) {
+                const sponsorStripY = H - clubTextHeight - sponsorStripH;
+                drawSponsorLogosStrip(padX, sponsorStripY, contentW, sponsorStripH);
             }
 
             ctx.fillStyle = '#94a3b8';
@@ -1774,25 +1914,25 @@
         }
 
         function drawFittedSingleMatchCard(m, x, areaTop, w, areaH, accent, crestBg, ourImg, isStory) {
-            const innerPadX = 30;
+            const innerPadX = isStory ? 34 : 30;
             const innerW = w - innerPadX * 2;
-            const topPad = isStory ? 36 : 28;
-            const bottomPad = isStory ? 36 : 28;
+            const topPad = isStory ? 44 : 28;
+            const bottomPad = isStory ? 44 : 28;
 
             const formattedDate = formatToDDMonthYYYY(m.date);
             const metaParts = [m.competition, formattedDate, m.venue].filter(Boolean).map(s => s.toUpperCase());
             const compImg = getCachedImage(m.compLogoSrc);
             const oppImg = resolveMatchOppLogo(m);
 
-            const compLogoW = compImg ? (isStory ? 96 : 80) : 0;
-            const compLogoH = compImg ? (isStory ? 84 : 70) : 0;
-            const metaH = metaParts.length ? (isStory ? 40 : 32) : 0;
+            const compLogoW = compImg ? (isStory ? 92 : 80) : 0;
+            const compLogoH = compImg ? (isStory ? 78 : 70) : 0;
+            const metaH = metaParts.length ? (isStory ? 42 : 32) : 0;
             const topBarH = Math.max(compLogoH, metaH);
 
-            const scoreBoxW = isStory ? 256 : 228;
-            const scoreBoxH = isStory ? 140 : 120;
-            const logoR = isStory ? 62 : 52;
-            const teamFontPx = isStory ? 34 : 29;
+            const scoreBoxW = isStory ? 248 : 228;
+            const scoreBoxH = isStory ? 132 : 120;
+            const logoR = isStory ? 58 : 52;
+            const teamFontPx = isStory ? 32 : 29;
             const teamLineH = teamFontPx + 6;
 
             const homeIsUs = Boolean(m.ourIsFirst);
@@ -1818,9 +1958,9 @@
 
             const scorerList = m.scorers && m.scorers.length ? m.scorers.map(formatScorerVerticalLine) : [];
             const hasScorers = scorerList.length > 0;
-            const scorerHeaderH = hasScorers ? (isStory ? 34 : 28) : 0;
-            const potmReserveH = m.potm ? (isStory ? 66 : 56) : 0;
-            const sectionGap = isStory ? 28 : 22;
+            const scorerHeaderH = hasScorers ? (isStory ? 36 : 28) : 0;
+            const potmReserveH = m.potm ? (isStory ? 64 : 56) : 0;
+            const sectionGap = isStory ? 36 : 22;
 
             const fixedAboveScorers =
                 topPad +
@@ -1832,15 +1972,15 @@
             const availableForScorersAndPotm = Math.max(40, areaH - fixedAboveScorers - bottomPad);
             const availableScorerH = hasScorers ? Math.max(32, availableForScorersAndPotm - potmReserveH) : 0;
 
-            let sFontPx = scorerList.length > 6 ? (isStory ? 24 : 20) : (isStory ? 33 : 28);
+            let sFontPx = scorerList.length > 6 ? (isStory ? 24 : 20) : (isStory ? 32 : 28);
             let sLineH = hasScorers ? Math.floor(availableScorerH / scorerList.length) : 0;
             if (hasScorers) {
-                if (sLineH > sFontPx + 10) {
-                    sLineH = sFontPx + 10;
-                } else if (sLineH < sFontPx + 3) {
-                    sFontPx = Math.max(16, sLineH - 3);
+                if (sLineH > sFontPx + 12) {
+                    sLineH = sFontPx + 12;
+                } else if (sLineH < sFontPx + 4) {
+                    sFontPx = Math.max(16, sLineH - 4);
                 }
-                sLineH = Math.max(18, sLineH);
+                sLineH = Math.max(20, sLineH);
             }
 
             const actualScorersH = hasScorers ? scorerList.length * sLineH : 0;
@@ -1876,11 +2016,16 @@
 
                 if (metaParts.length) {
                     ctx.fillStyle = accent;
-                    ctx.font = `800 ${isStory ? 25 : 21}px system-ui, sans-serif`;
+                    ctx.font = `800 ${isStory ? 23 : 21}px system-ui, sans-serif`;
                     ctx.textAlign = compImg ? 'left' : 'center';
                     ctx.textBaseline = 'middle';
                     const textX = compImg ? leftMetaX : (x + w / 2);
-                    ctx.fillText(metaParts.join('  •  '), textX, cursorY + topBarH / 2, metaMaxW);
+                    const metaLines = wrapAllLines(metaParts.join('  •  '), metaMaxW).slice(0, 2);
+                    const mLineH = isStory ? 28 : 25;
+                    const mStartY = cursorY + topBarH / 2 - ((metaLines.length - 1) * mLineH) / 2;
+                    metaLines.forEach((mLine, mIdx) => {
+                        ctx.fillText(mLine, textX, mStartY + mIdx * mLineH, metaMaxW);
+                    });
                 }
                 cursorY += topBarH + sectionGap;
             }
@@ -1893,7 +2038,7 @@
             ctx.fill();
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = `italic 900 ${isStory ? 80 : 68}px system-ui, sans-serif`;
+            ctx.font = `italic 900 ${isStory ? 76 : 68}px system-ui, sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(`${m.homeScore} - ${m.awayScore}`, scoreBoxX + scoreBoxW / 2, scoreBoxY + scoreBoxH / 2 + 2);
@@ -1932,10 +2077,12 @@
                 ctx.lineTo(x + w - innerPadX, cursorY - Math.round(sectionGap * 0.5));
                 ctx.stroke();
 
-                const scorerAnchorX = homeIsUs
-                    ? (x + (homeNameLeftX + homeNameRightX) / 2)
-                    : (x + (awayNameLeftX + awayNameRightX) / 2);
-                const scorerColW = Math.max(260, Math.max(homeTextW, awayTextW) + logoR * 2 + 24);
+                const scorerAnchorX = isStory
+                    ? (x + w / 2)
+                    : (homeIsUs
+                        ? (x + (homeNameLeftX + homeNameRightX) / 2)
+                        : (x + (awayNameLeftX + awayNameRightX) / 2));
+                const scorerColW = isStory ? (innerW - 20) : Math.max(260, Math.max(homeTextW, awayTextW) + logoR * 2 + 24);
 
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'top';
@@ -1955,7 +2102,7 @@
             if (m.potm) {
                 const potmY = cardY + totalCardH - bottomPad - (isStory ? 48 : 40);
                 const potmText = `★ PLAYER OF THE MATCH: ${m.potm.toUpperCase()}`;
-                ctx.font = `800 ${isStory ? 23 : 19}px system-ui, sans-serif`;
+                ctx.font = `800 ${isStory ? 22 : 19}px system-ui, sans-serif`;
                 const pillW = Math.min(innerW - 20, ctx.measureText(potmText).width + 48);
                 const pillH = isStory ? 48 : 40;
                 const pillX = x + (w - pillW) / 2;
@@ -2018,7 +2165,6 @@
                 const scorerList = m.scorers && m.scorers.length ? m.scorers.map(formatScorerVerticalLine) : [];
                 const hasScorers = scorerList.length > 0;
 
-                // Larger top matchup section
                 const matchupBandH = hasScorers
                     ? Math.max(158, Math.round((bottomLimit - headerBottom) * 0.56))
                     : Math.max(158, bottomLimit - headerBottom);
@@ -2057,7 +2203,6 @@
                 const homeIsUs = Boolean(m.ourIsFirst);
                 const awayIsUs = !homeIsUs;
 
-                // Left side: team name at top, club logo enlarged to fill available space at bottom
                 ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
                 ctx.fillStyle = homeIsUs ? '#86efac' : '#ffffff';
                 ctx.textAlign = 'center';
@@ -2071,7 +2216,6 @@
                 const leftLogoCy = Math.max(leftNameBottom + leftLogoR, matchupBottomY - 2 - leftLogoR);
                 drawBadgeCircle(homeIsUs ? ourImg : oppImg, leftColCenterX, leftLogoCy, leftLogoR, accent, crestBg, homeIsUs ? 'WAUN' : 'OPP');
 
-                // Right side: team name at top, club logo enlarged to fill available space at bottom
                 ctx.font = `900 ${teamFontPx}px system-ui, sans-serif`;
                 ctx.fillStyle = awayIsUs ? '#86efac' : '#ffffff';
                 ctx.textAlign = 'center';
@@ -2136,14 +2280,14 @@
 
         function drawMultiMatchCards(matches, x, y, w, h, accent, crestBg, ourImg, isStory) {
             const count = matches.length;
-            const useTwoCols = count >= 5 && w >= 900;
+            const useTwoCols = count >= 5 && w >= 900 && !isStory;
             const cols = useTwoCols ? 2 : 1;
             const rows = Math.ceil(count / cols);
 
             const gapX = useTwoCols ? 20 : 0;
-            const gapY = rows >= 5 ? 12 : (rows >= 3 ? 16 : 20);
+            const gapY = isStory ? 22 : (rows >= 5 ? 12 : (rows >= 3 ? 16 : 20));
 
-            const uniformCardH = Math.max(96, Math.floor((h - gapY * (rows - 1)) / rows));
+            const uniformCardH = Math.max(104, Math.floor((h - gapY * (rows - 1)) / rows));
             const totalStackH = uniformCardH * rows + gapY * Math.max(0, rows - 1);
             let cursorY = y + Math.max(0, Math.round((h - totalStackH) / 2));
 
@@ -2177,8 +2321,8 @@
 
                     const innerPad = useTwoCols ? 18 : 24;
                     const innerW = actualW - innerPad * 2;
-                    const topPad = Math.max(10, Math.min(18, Math.round(cardH * 0.06)));
-                    const bottomPad = Math.max(10, Math.min(18, Math.round(cardH * 0.06)));
+                    const topPad = Math.max(12, Math.min(20, Math.round(cardH * 0.07)));
+                    const bottomPad = Math.max(12, Math.min(20, Math.round(cardH * 0.07)));
 
                     const hasCompLogo = Boolean(m.compLogoSrc);
                     const compLogoSlotW = hasCompLogo ? (useTwoCols ? 68 : (count === 2 ? 96 : 80)) : 0;
@@ -2207,26 +2351,26 @@
                         );
                     }
 
-                    const bodyTop = cy + topPad + Math.max(metaFontPx + 8, compLogoSlotH + 6);
+                    const bodyTop = cy + topPad + Math.max(metaFontPx + 10, compLogoSlotH + 6);
                     const bodyBottom = cy + cardH - bottomPad;
                     const bodyH = Math.max(56, bodyBottom - bodyTop);
 
                     const maxBadgeByRow = Math.max(14, Math.floor((actualW * 0.34 - innerPad - 44) / 2));
                     const desiredLogoR = useTwoCols
                         ? Math.round(bodyH * 0.24)
-                        : Math.round(bodyH * 0.26);
-                    const maxBadgeByBodyH = Math.max(14, Math.floor((bodyH - 12) * 0.42));
+                        : Math.round(bodyH * 0.25);
+                    const maxBadgeByBodyH = Math.max(14, Math.floor((bodyH - 12) * 0.40));
                     const miniLogoR = Math.max(14, Math.min(desiredLogoR, maxBadgeByRow, maxBadgeByBodyH));
 
                     const sbW = useTwoCols
                         ? Math.max(116, Math.min(144, Math.round(actualW * 0.23)))
-                        : (isStory ? 184 : 164);
-                    const sbH = Math.max(40, Math.min(68, Math.round(bodyH * 0.38)));
+                        : (isStory ? 176 : 164);
+                    const sbH = Math.max(40, Math.min(68, Math.round(bodyH * 0.36)));
                     const sbX = cx + (actualW - sbW) / 2;
 
                     const minBadgeCenterY = bodyTop + miniLogoR + 4;
                     const maxBadgeCenterY = Math.max(minBadgeCenterY, bodyBottom - miniLogoR - 4);
-                    const targetBadgeCenterY = bodyTop + Math.round(bodyH * 0.38);
+                    const targetBadgeCenterY = bodyTop + Math.round(bodyH * 0.36);
                     const badgeCenterY = Math.max(minBadgeCenterY, Math.min(maxBadgeCenterY, targetBadgeCenterY));
                     const sbY = badgeCenterY - Math.round(sbH / 2);
 
@@ -2274,7 +2418,7 @@
 
                     if (m.scorers && m.scorers.length > 0) {
                         const verticalScorers = m.scorers.map(formatScorerVerticalLine);
-                        const scorerStartY = Math.max(sbY + sbH, badgeCenterY + miniLogoR) + 6;
+                        const scorerStartY = Math.max(sbY + sbH, badgeCenterY + miniLogoR) + 8;
                         const potmFontPx = Math.max(13, Math.min(18, Math.round(cardH * 0.062)));
                         const potmReserve = m.potm ? (potmFontPx + 6) : 0;
                         const maxScorerBottom = bodyBottom - potmReserve;
@@ -2284,8 +2428,8 @@
                             ? Math.max(15, Math.min(20, Math.round(cardH * 0.072)))
                             : Math.max(19, Math.min(26, Math.round(cardH * 0.088)));
                         let sLineH = verticalScorers.length > 0
-                            ? Math.min(sFontPx + 5, Math.max(16, Math.floor(availableScorerH / verticalScorers.length)))
-                            : sFontPx + 5;
+                            ? Math.min(sFontPx + 6, Math.max(16, Math.floor(availableScorerH / verticalScorers.length)))
+                            : sFontPx + 6;
                         if (sLineH < sFontPx + 2) {
                             sFontPx = Math.max(13, sLineH - 2);
                         }
