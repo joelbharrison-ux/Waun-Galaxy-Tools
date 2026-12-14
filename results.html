@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset=‘UTF-8’>
-    <meta name="viewport" content=“width=device-width, initial-scale=1.0”>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Waun Galaxy - Results &amp; Scorers Studio</title>
     <style>
         :root {
@@ -461,7 +461,7 @@
     <div class="header-bar">
         <div>
             <h1>Waun Galaxy Pro Media Engine</h1>
-            <div class="badge">Full-time results &amp; Scorers Studio</div>
+            <div class="badge">Full-Time Results &amp; Scorers Studio</div>
         </div>
         <div class="header-actions">
             <div class="status-pill">
@@ -482,9 +482,9 @@
             </h2>
 
             <div class="form-group">
-                <label for="fixture-select">Select Fixture from Fixtures.csv(Date Order • Autofills Details)</label>
+                <label for="fixture-select">Select Fixture from Fixtures.csv (Date Order • Autofills Details)</label>
                 <select id="fixture-select" onchange="onFixtureSelected()">
-                    <option value="">- Custom / Unlisted Match --</option>
+                    <option value="">-- Custom / Unlisted Match --</option>
                 </select>
             </div>
 
@@ -2463,7 +2463,7 @@
                             ? (badgeCenterY + miniLogoR + 10)
                             : (badgeCenterY + teamBlockHalfH + 8);
                         const potmFontPx = Math.max(13, Math.min(18, Math.round(cardH * 0.062)));
-                        const potmReserve = m.potm ? (potmFontPx + 6) : 0;
+                        const potmReserve = m.potm ? (potmFontPx + 8) : 0;
                         const maxScorerBottom = bodyBottom - potmReserve;
                         const availableScorerH = Math.max(0, maxScorerBottom - scorerStartY);
 
@@ -2485,14 +2485,14 @@
                         let colAlign = 'left';
                         let colMaxW = awaySideW;
 
-                        if (isStory) {
-                            colX = cx + innerPad;
-                            colAlign = 'left';
-                            colMaxW = m.potm ? Math.max(160, innerW * 0.64) : innerW;
-                        } else if (homeIsUs) {
+                        if (homeIsUs) {
                             colX = homeNameRightX;
                             colAlign = 'right';
-                            colMaxW = homeSideW;
+                            colMaxW = isStory ? Math.max(homeSideW, innerW * 0.72) : homeSideW;
+                        } else if (isStory) {
+                            colX = awayNameLeftX;
+                            colAlign = 'left';
+                            colMaxW = Math.max(awaySideW, innerW * 0.72);
                         }
 
                         ctx.textAlign = colAlign;
