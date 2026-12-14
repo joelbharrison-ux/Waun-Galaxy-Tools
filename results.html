@@ -1816,8 +1816,9 @@
                 awayLines.length * teamLineH
             );
 
-            const scorerList = m.scorers && m.scorers.length ? m.scorers.map(formatScorerVerticalLine) : ['No goals recorded'];
-            const scorerHeaderH = isStory ? 34 : 28;
+            const scorerList = m.scorers && m.scorers.length ? m.scorers.map(formatScorerVerticalLine) : [];
+            const hasScorers = scorerList.length > 0;
+            const scorerHeaderH = hasScorers ? (isStory ? 34 : 28) : 0;
             const potmReserveH = m.potm ? (isStory ? 66 : 56) : 0;
             const sectionGap = isStory ? 28 : 22;
 
@@ -1825,25 +1826,28 @@
                 topPad +
                 topBarH +
                 (topBarH ? sectionGap : 0) +
-                scoreboardRowH + sectionGap +
-                scorerHeaderH;
+                scoreboardRowH +
+                (hasScorers ? sectionGap + scorerHeaderH : 0);
 
-            const availableForScorersAndPotm = Math.max(60, areaH - fixedAboveScorers - bottomPad);
-            const availableScorerH = Math.max(32, availableForScorersAndPotm - potmReserveH);
+            const availableForScorersAndPotm = Math.max(40, areaH - fixedAboveScorers - bottomPad);
+            const availableScorerH = hasScorers ? Math.max(32, availableForScorersAndPotm - potmReserveH) : 0;
 
             let sFontPx = scorerList.length > 6 ? (isStory ? 24 : 20) : (isStory ? 33 : 28);
-            let sLineH = Math.floor(availableScorerH / Math.max(1, scorerList.length));
-            if (sLineH > sFontPx + 10) {
-                sLineH = sFontPx + 10;
-            } else if (sLineH < sFontPx + 3) {
-                sFontPx = Math.max(16, sLineH - 3);
+            let sLineH = hasScorers ? Math.floor(availableScorerH / scorerList.length) : 0;
+            if (hasScorers) {
+                if (sLineH > sFontPx + 10) {
+                    sLineH = sFontPx + 10;
+                } else if (sLineH < sFontPx + 3) {
+                    sFontPx = Math.max(16, sLineH - 3);
+                }
+                sLineH = Math.max(18, sLineH);
             }
-            sLineH = Math.max(18, sLineH);
 
-            const actualScorersH = scorerList.length * sLineH;
+            const actualScorersH = hasScorers ? scorerList.length * sLineH : 0;
+            const extraBeforePotm = (hasScorers && m.potm) ? sectionGap : 0;
             const totalCardH = Math.min(
                 areaH,
-                fixedAboveScorers + actualScorersH + potmReserveH + bottomPad
+                fixedAboveScorers + actualScorersH + extraBeforePotm + potmReserveH + bottomPad
             );
 
             const cardY = areaTop + Math.max(0, Math.round((areaH - totalCardH) / 2));
@@ -1920,31 +1924,33 @@
             const scoreboardBottomY = Math.max(scoreBoxY + scoreBoxH, cursorY + scoreboardRowH);
             cursorY = scoreboardBottomY + sectionGap;
 
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(x + innerPadX, cursorY - Math.round(sectionGap * 0.5));
-            ctx.lineTo(x + w - innerPadX, cursorY - Math.round(sectionGap * 0.5));
-            ctx.stroke();
+            if (hasScorers) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x + innerPadX, cursorY - Math.round(sectionGap * 0.5));
+                ctx.lineTo(x + w - innerPadX, cursorY - Math.round(sectionGap * 0.5));
+                ctx.stroke();
 
-            const scorerAnchorX = homeIsUs
-                ? (x + (homeNameLeftX + homeNameRightX) / 2)
-                : (x + (awayNameLeftX + awayNameRightX) / 2);
-            const scorerColW = Math.max(260, Math.max(homeTextW, awayTextW) + logoR * 2 + 24);
+                const scorerAnchorX = homeIsUs
+                    ? (x + (homeNameLeftX + homeNameRightX) / 2)
+                    : (x + (awayNameLeftX + awayNameRightX) / 2);
+                const scorerColW = Math.max(260, Math.max(homeTextW, awayTextW) + logoR * 2 + 24);
 
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'top';
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = `800 ${isStory ? 23 : 19}px system-ui, sans-serif`;
-            ctx.fillText(`${m.team.toUpperCase()} SCORERS`, scorerAnchorX, cursorY, scorerColW);
-            cursorY += scorerHeaderH;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = `800 ${isStory ? 23 : 19}px system-ui, sans-serif`;
+                ctx.fillText(`${m.team.toUpperCase()} SCORERS`, scorerAnchorX, cursorY, scorerColW);
+                cursorY += scorerHeaderH;
 
-            ctx.font = `700 ${sFontPx}px system-ui, sans-serif`;
-            ctx.fillStyle = m.scorers && m.scorers.length ? '#ffffff' : '#64748b';
-            scorerList.forEach((line, idx) => {
-                const ly = cursorY + idx * sLineH;
-                ctx.fillText(line, scorerAnchorX, ly, scorerColW);
-            });
+                ctx.font = `700 ${sFontPx}px system-ui, sans-serif`;
+                ctx.fillStyle = '#ffffff';
+                scorerList.forEach((line, idx) => {
+                    const ly = cursorY + idx * sLineH;
+                    ctx.fillText(line, scorerAnchorX, ly, scorerColW);
+                });
+            }
 
             if (m.potm) {
                 const potmY = cardY + totalCardH - bottomPad - (isStory ? 48 : 40);
