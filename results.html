@@ -2139,7 +2139,6 @@
             const useTwoCols = count >= 5 && w >= 900;
             const cols = useTwoCols ? 2 : 1;
             const rows = Math.ceil(count / cols);
-            const isTwoOrThreeRows = !useTwoCols && (count === 2 || count === 3);
 
             const gapX = useTwoCols ? 20 : 0;
             const gapY = rows >= 5 ? 12 : (rows >= 3 ? 16 : 20);
@@ -2208,19 +2207,27 @@
                         );
                     }
 
-                    const bodyTop = cy + topPad + Math.max(metaFontPx + 8, compLogoSlotH + 4);
+                    const bodyTop = cy + topPad + Math.max(metaFontPx + 8, compLogoSlotH + 6);
                     const bodyBottom = cy + cardH - bottomPad;
                     const bodyH = Math.max(56, bodyBottom - bodyTop);
+
+                    const maxBadgeByRow = Math.max(14, Math.floor((actualW * 0.34 - innerPad - 44) / 2));
+                    const desiredLogoR = useTwoCols
+                        ? Math.round(bodyH * 0.24)
+                        : Math.round(bodyH * 0.26);
+                    const maxBadgeByBodyH = Math.max(14, Math.floor((bodyH - 12) * 0.42));
+                    const miniLogoR = Math.max(14, Math.min(desiredLogoR, maxBadgeByRow, maxBadgeByBodyH));
 
                     const sbW = useTwoCols
                         ? Math.max(116, Math.min(144, Math.round(actualW * 0.23)))
                         : (isStory ? 184 : 164);
-                    const sbH = Math.max(40, Math.min(68, Math.round(cardH * 0.22)));
+                    const sbH = Math.max(40, Math.min(68, Math.round(bodyH * 0.38)));
                     const sbX = cx + (actualW - sbW) / 2;
 
-                    const badgeCenterY = isTwoOrThreeRows
-                        ? (cy + Math.round(cardH * 0.33))
-                        : (bodyTop + Math.round(bodyH * 0.36));
+                    const minBadgeCenterY = bodyTop + miniLogoR + 4;
+                    const maxBadgeCenterY = Math.max(minBadgeCenterY, bodyBottom - miniLogoR - 4);
+                    const targetBadgeCenterY = bodyTop + Math.round(bodyH * 0.38);
+                    const badgeCenterY = Math.max(minBadgeCenterY, Math.min(maxBadgeCenterY, targetBadgeCenterY));
                     const sbY = badgeCenterY - Math.round(sbH / 2);
 
                     drawRoundedRect(sbX, sbY, sbW, sbH, 12);
@@ -2233,12 +2240,6 @@
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     ctx.fillText(`${m.homeScore} - ${m.awayScore}`, sbX + sbW / 2, sbY + sbH / 2 + 1);
-
-                    const maxBadgeByRow = Math.max(16, Math.floor((sbX - (cx + innerPad) - 44) / 2));
-                    const desiredLogoR = useTwoCols
-                        ? Math.round(cardH * 0.13)
-                        : Math.round(cardH * 0.14);
-                    const miniLogoR = Math.max(16, Math.min(desiredLogoR, maxBadgeByRow, Math.floor(cardH * 0.24)));
 
                     const homeIsUs = Boolean(m.ourIsFirst);
                     const awayIsUs = !homeIsUs;
@@ -2273,7 +2274,7 @@
 
                     if (m.scorers && m.scorers.length > 0) {
                         const verticalScorers = m.scorers.map(formatScorerVerticalLine);
-                        const scorerStartY = Math.max(sbY + sbH, badgeCenterY + miniLogoR) + (isTwoOrThreeRows ? 8 : 6);
+                        const scorerStartY = Math.max(sbY + sbH, badgeCenterY + miniLogoR) + 6;
                         const potmFontPx = Math.max(13, Math.min(18, Math.round(cardH * 0.062)));
                         const potmReserve = m.potm ? (potmFontPx + 6) : 0;
                         const maxScorerBottom = bodyBottom - potmReserve;
