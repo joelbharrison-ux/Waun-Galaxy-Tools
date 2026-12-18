@@ -15,6 +15,8 @@
             --border-green: #124012;    /* Darker fixture-box outline green */
             --text-light: #ffffff;
             --text-muted: #a0a5a1;
+            --overlay-strength: 0.55;
+            --body-font-scale: 1;
         }
 
         body {
@@ -41,13 +43,21 @@
         }
 
         .controls-panel h2 {
-            margin-top: 0;
+            margin-top: 14px;
             font-size: 20px;
             color: var(--text-light);
             border-bottom: 2px solid #2d3238;
             padding-bottom: 10px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+        }
+
+        .btn {
+            display: inline-block;
+            text-decoration: none;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
         }
 
         label {
@@ -60,14 +70,14 @@
             letter-spacing: 0.5px;
         }
 
-        select, button {
+        select, button, .btn {
             width: 100%;
             padding: 12px;
             border-radius: 6px;
             border: 1px solid #3a4149;
             background-color: #16191c;
             color: white;
-            font-size: 15px;
+            font-size: 14px;
             box-sizing: border-box;
             font-family: 'Montserrat', sans-serif;
         }
@@ -143,7 +153,7 @@
             opacity: 0.9;
         }
 
-        /* POSTER CANVAS (Perfect Square Ratio for IG/FB grids) */
+        /* POSTER CANVAS */
         .poster-canvas {
             width: 750px;
             height: 750px;
@@ -158,10 +168,23 @@
             transform-origin: top center;
         }
 
+        .poster-canvas.format-portrait {
+            height: 938px; /* 4:5 */
+        }
+
+        .poster-canvas.format-story {
+            height: 1333px; /* 9:16 */
+        }
+
+        .poster-canvas.format-landscape {
+            height: 393px; /* ~1.91:1 FB post */
+        }
+
         /* Top Section: High-End Dynamic Showcase Graphics */
         .top-showcase {
             position: relative;
-            height: 62%;
+            flex: 1 1 auto;
+            min-height: 220px;
             display: flex;
             align-items: flex-end;
             padding: 0 45px 30px 45px;
@@ -175,7 +198,7 @@
             position: absolute;
             top: 0;
             right: 0;
-            width: 60%;
+            width: 62%;
             height: 100%;
             overflow: hidden;
             z-index: 2;
@@ -186,7 +209,8 @@
             top: 0;
             left: 0;
             width: 100%;
-            height: auto; 
+            height: auto;
+            opacity: 0.9;
             display: block;
             transform-origin: center center;
         }
@@ -199,9 +223,10 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: linear-gradient(90deg, var(--dark-bg) 0%, rgba(8,9,10,0.2) 40%, transparent 70%),
-                        linear-gradient(0deg, var(--dark-bg) 0%, transparent 25%);
+            background: linear-gradient(90deg, rgba(8,9,10,var(--overlay-strength)) 0%, rgba(8,9,10,calc(var(--overlay-strength) * 0.25)) 45%, transparent 78%),
+                        linear-gradient(0deg, rgba(8,9,10,calc(var(--overlay-strength) * 0.85)) 0%, transparent 28%);
             z-index: 3;
+            pointer-events: none;
         }
 
         /* Branding Core Header Layout block */
@@ -215,17 +240,22 @@
         }
 
         .club-badge {
-            width: 240px;
-            height: 240px;
+            width: 210px;
+            height: 210px;
             object-fit: contain;
             display: block;
             filter: drop-shadow(0 0 12px rgba(45, 185, 45, 0.5));
         }
 
+        .poster-canvas.format-landscape .club-badge {
+            width: 120px;
+            height: 120px;
+        }
+
         .player-info-text {
             position: relative;
             z-index: 5;
-            max-width: 50%;
+            max-width: 52%;
         }
 
         .player-info-text h1 {
@@ -245,7 +275,7 @@
             background-color: var(--accent-green);
             color: black;
             padding: 6px 16px;
-            font-size: 11px;
+            font-size: calc(11px * var(--body-font-scale));
             font-weight: 900;
             text-transform: uppercase;
             border-radius: 4px;
@@ -268,7 +298,7 @@
             width: fit-content;
             margin: -29px auto 12px auto;
             padding: 5px 22px;
-            font-size: 11px;
+            font-size: calc(11px * var(--body-font-scale));
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 1.5px;
@@ -301,7 +331,7 @@
         }
 
         .package-title {
-            font-size: 11px;
+            font-size: calc(11px * var(--body-font-scale));
             font-weight: 900;
             color: white;
             text-transform: uppercase;
@@ -321,7 +351,7 @@
         }
 
         .package-price {
-            font-size: 24px;
+            font-size: calc(24px * var(--body-font-scale));
             font-weight: 900;
             color: var(--accent-green);
             margin-bottom: 6px;
@@ -337,7 +367,7 @@
         }
 
         .package-features li {
-            font-size: 10px;
+            font-size: calc(10px * var(--body-font-scale));
             color: var(--text-muted);
             margin-bottom: 4px;
             line-height: 1.3;
@@ -351,7 +381,7 @@
             left: 0;
             color: var(--accent-green);
             font-weight: bold;
-            font-size: 11px;
+            font-size: calc(11px * var(--body-font-scale));
         }
 
         /* Bottom Section: Strategic Marketing Footer Layout */
@@ -365,7 +395,7 @@
         }
 
         .footer-title {
-            font-size: 11px;
+            font-size: calc(11px * var(--body-font-scale));
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 2.5px;
@@ -382,7 +412,7 @@
         }
 
         .perk-item {
-            font-size: 9px;
+            font-size: calc(9px * var(--body-font-scale));
             text-transform: uppercase;
             font-weight: 700;
             color: #b3b3b3;
@@ -410,19 +440,18 @@
                 width: 100%;
             }
 
-            /* Forces the 750px canvas to scale down elegantly like an image on mobile */
             .poster-canvas {
-                transform: scale(calc(100vw / 820)); 
+                transform: scale(calc(100vw / 820));
                 margin-top: 0;
-                margin-bottom: calc((750px * (1 - (100vw / 820))) * -1);
+                margin-bottom: calc((var(--poster-h, 750px) * (1 - (100vw / 820))) * -1);
                 box-shadow: 0 5px 20px rgba(0,0,0,0.5);
             }
         }
-        
+
         @media screen and (max-width: 500px) {
             .poster-canvas {
                 transform: scale(calc(100vw / 400));
-                margin-bottom: calc((750px * (1 - (100vw / 400))) * -1);
+                margin-bottom: calc((var(--poster-h, 750px) * (1 - (100vw / 400))) * -1);
             }
         }
     </style>
@@ -432,7 +461,15 @@
     <div class="controls-panel">
         <a href="index.html" class="btn btn-secondary">← Back to Dashboard</a>
         <h2>Poster Controls</h2>
-        
+
+        <label for="formatSelect">Dimensions (FB / IG / Stories):</label>
+        <select id="formatSelect">
+            <option value="square" data-h="750" selected>Square 1:1 (750×750 — IG/FB Grid)</option>
+            <option value="portrait" data-h="938">Portrait 4:5 (750×938 — IG/FB Feed)</option>
+            <option value="story" data-h="1333">Story / Reel 9:16 (750×1333)</option>
+            <option value="landscape" data-h="393">Landscape (750×393 — FB Post)</option>
+        </select>
+
         <label for="playerSelect">Select Player:</label>
         <select id="playerSelect">
             <option value="">-- Select Line Up Name --</option>
@@ -444,21 +481,40 @@
         </div>
 
         <div class="slider-group">
-            <h3>Crop & Frame Photo</h3>
-            
+            <h3>Crop &amp; Lighten Photo</h3>
+
+            <div class="slider-item">
+                <div><span>Photo Opacity (Lighter)</span><span id="opacityVal">90%</span></div>
+                <input type="range" id="opacitySlider" min="0.2" max="1" step="0.05" value="0.9">
+            </div>
+
             <div class="slider-item">
                 <div><span>Zoom / Scale</span><span id="zoomVal">1.0x</span></div>
                 <input type="range" id="zoomSlider" min="0.5" max="4" step="0.05" value="1">
             </div>
-            
+
             <div class="slider-item">
                 <div><span>Move Horizontal (X)</span><span id="xVal">0%</span></div>
                 <input type="range" id="xSlider" min="-100" max="100" step="1" value="0">
             </div>
-            
+
             <div class="slider-item">
                 <div><span>Move Vertical (Y)</span><span id="yVal">0%</span></div>
                 <input type="range" id="ySlider" min="-100" max="100" step="1" value="0">
+            </div>
+        </div>
+
+        <div class="slider-group">
+            <h3>Typography Sizes</h3>
+
+            <div class="slider-item">
+                <div><span>Side / Header Name Font</span><span id="headerFontVal">44px</span></div>
+                <input type="range" id="headerFontSlider" min="28" max="84" step="2" value="44">
+            </div>
+
+            <div class="slider-item">
+                <div><span>Main Body Text Scale</span><span id="bodyFontVal">1.0x</span></div>
+                <input type="range" id="bodyFontSlider" min="0.8" max="1.6" step="0.05" value="1">
             </div>
         </div>
 
@@ -466,7 +522,7 @@
     </div>
 
     <div class="poster-canvas" id="poster">
-        
+
         <div class="top-showcase">
             <div class="brand-header">
                 <img src="WaunG.png" alt="Club Badge" class="club-badge" id="clubBadgeEl">
@@ -475,7 +531,7 @@
             <div class="player-photo-viewport">
                 <img src="" alt="" id="playerImg" class="player-photo-bg" style="display: none;">
             </div>
-            
+
             <div class="player-info-text">
                 <h1 id="playerName">SELECT A PLAYER</h1>
                 <div class="sponsor-tag">Available to Sponsor</div>
@@ -484,7 +540,7 @@
 
         <div class="packages-section">
             <div class="packages-header-badge">Sponsorship Packages</div>
-            
+
             <div class="packages-grid">
                 <div class="package-card">
                     <svg class="package-icon" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="1.5"><path d="M20.38 4.22a.75.75 0 0 0-.6-.22L15 4.5 9 4.05 4.22 3.62a.75.75 0 0 0-.72.48L2.1 8.22A.75.75 0 0 0 2.5 9.1l2 .8v10.35a.75.75 0 0 0 .75.75h13.5a.75.75 0 0 0 .75-.75V9.9l2-.8a.75.75 0 0 0 .4-.88l-1.4-4.12zM7 19V9.5l5 1 5-1V19H7z" fill="none"/></svg>
@@ -536,41 +592,82 @@
     <script>
         let playerData = [];
 
+        const opacitySlider = document.getElementById('opacitySlider');
         const zoomSlider = document.getElementById('zoomSlider');
         const xSlider = document.getElementById('xSlider');
         const ySlider = document.getElementById('ySlider');
+        const headerFontSlider = document.getElementById('headerFontSlider');
+        const bodyFontSlider = document.getElementById('bodyFontSlider');
+        const formatSelect = document.getElementById('formatSelect');
+        const posterEl = document.getElementById('poster');
 
-        [zoomSlider, xSlider, ySlider].forEach(slider => {
+        [opacitySlider, zoomSlider, xSlider, ySlider].forEach(slider => {
             slider.addEventListener('input', applyImageTransformations);
         });
 
+        [headerFontSlider, bodyFontSlider].forEach(slider => {
+            slider.addEventListener('input', applyTypographySettings);
+        });
+
+        formatSelect.addEventListener('change', applyFormatDimensions);
+
+        function applyFormatDimensions() {
+            const mode = formatSelect.value;
+            const opt = formatSelect.selectedOptions[0];
+            const h = opt ? opt.dataset.h : '750';
+            posterEl.classList.remove('format-portrait', 'format-story', 'format-landscape');
+            if (mode !== 'square') {
+                posterEl.classList.add(`format-${mode}`);
+            }
+            posterEl.style.setProperty('--poster-h', `${h}px`);
+        }
+
+        function applyTypographySettings() {
+            const headerPx = Number(headerFontSlider.value);
+            const bodyScale = Number(bodyFontSlider.value);
+
+            document.getElementById('headerFontVal').textContent = `${headerPx}px`;
+            document.getElementById('bodyFontVal').textContent = `${bodyScale.toFixed(2).replace(/\.00$/, '.0')}x`;
+
+            document.getElementById('playerName').style.fontSize = `${headerPx}px`;
+            posterEl.style.setProperty('--body-font-scale', String(bodyScale));
+        }
+
         function applyImageTransformations() {
+            const opacity = Number(opacitySlider.value);
             const zoom = zoomSlider.value;
             const x = xSlider.value;
             const y = ySlider.value;
-            
+
+            document.getElementById('opacityVal').textContent = `${Math.round(opacity * 100)}%`;
             document.getElementById('zoomVal').textContent = zoom + 'x';
             document.getElementById('xVal').textContent = x + '%';
             document.getElementById('yVal').textContent = y + '%';
-            
+
+            // Inverse overlay darkening slightly as user raises photo opacity so it looks lighter
+            const overlayStrength = Math.max(0.12, (1.15 - opacity) * 0.7);
+            posterEl.style.setProperty('--overlay-strength', overlayStrength.toFixed(2));
+
             const img = document.getElementById('playerImg');
-            if(img) {
+            if (img) {
+                img.style.opacity = String(opacity);
                 img.style.transform = `scale(${zoom}) translate(${x}%, ${y}%)`;
             }
         }
 
         function resetSliders() {
+            opacitySlider.value = 0.9;
             zoomSlider.value = 1;
             xSlider.value = 0;
             ySlider.value = 0;
-            document.getElementById('zoomVal').textContent = '1.0x';
-            document.getElementById('xVal').textContent = '0%';
-            document.getElementById('yVal').textContent = '0%';
-            const img = document.getElementById('playerImg');
-            if(img) img.style.transform = 'scale(1) translate(0%, 0%)';
+            applyImageTransformations();
         }
 
         window.onload = async function() {
+            applyFormatDimensions();
+            applyTypographySettings();
+            applyImageTransformations();
+
             try {
                 const response = await fetch('Player List.csv?v=' + new Date().getTime());
                 if (!response.ok) throw new Error("Could not load CSV file.");
@@ -589,19 +686,19 @@
 
             const separator = cleanText.includes(';') ? ';' : ',';
             const headers = lines[0].split(separator).map(h => h.trim().toLowerCase().replace(/[^a-z0-9 ]/g, ''));
-            
+
             let refIndex = headers.indexOf('ref');
             let lineUpNameIndex = headers.indexOf('line up name');
 
-            if (refIndex === -1) refIndex = 0; 
-            if (lineUpNameIndex === -1) lineUpNameIndex = 1; 
+            if (refIndex === -1) refIndex = 0;
+            if (lineUpNameIndex === -1) lineUpNameIndex = 1;
 
             for (let i = 1; i < lines.length; i++) {
                 const cols = lines[i].split(separator);
                 if (cols.length > Math.max(refIndex, lineUpNameIndex)) {
                     const rawRef = cols[refIndex].trim();
                     const rawName = cols[lineUpNameIndex].trim();
-                    
+
                     if (rawRef && rawName) {
                         playerData.push({
                             ref: rawRef,
@@ -615,10 +712,10 @@
 
         function populateDropdown() {
             const select = document.getElementById('playerSelect');
-            select.innerHTML = '<option value="">-- Select Line Up Name --</option>'; 
-            
+            select.innerHTML = '<option value="">-- Select Line Up Name --</option>';
+
             playerData.forEach(player => {
-                if(player.lineUpName) {
+                if (player.lineUpName) {
                     const option = document.createElement('option');
                     option.value = player.ref;
                     option.textContent = player.lineUpName;
@@ -641,11 +738,11 @@
             resetSliders();
             const selectedRef = document.getElementById('playerSelect').value;
             const player = playerData.find(p => p.ref === selectedRef);
-            
+
             const photoBox = document.getElementById('photoSelectorBox');
             const photoSelect = document.getElementById('photoSelect');
             const imgElement = document.getElementById('playerImg');
-            
+
             photoBox.style.display = "none";
             photoSelect.innerHTML = "";
             imgElement.style.display = "none";
@@ -690,10 +787,10 @@
                         opt.textContent = displayTitle;
                         photoSelect.appendChild(opt);
                     });
-                    
+
                     imgElement.src = foundImages[0];
                     imgElement.style.display = "block";
-                    
+
                     photoSelect.onchange = function() {
                         imgElement.src = this.value;
                         resetSliders();
@@ -706,23 +803,31 @@
         }
 
         function downloadPoster() {
-            const posterElement = document.getElementById('poster');
             const nameText = document.getElementById('playerName').textContent;
-            
-            window.scrollTo(0,0); 
-            
-            html2canvas(posterElement, { 
-                useCORS: true, 
+            const prevTransform = posterEl.style.transform;
+            const width = posterEl.offsetWidth;
+            const height = posterEl.offsetHeight;
+
+            window.scrollTo(0, 0);
+            posterEl.style.transform = 'none';
+
+            html2canvas(posterEl, {
+                useCORS: true,
                 scale: 2,
                 logging: false,
                 allowTaint: true,
-                windowWidth: 750,
-                windowHeight: 750
+                width: width,
+                height: height,
+                windowWidth: width,
+                windowHeight: height
             }).then(canvas => {
+                posterEl.style.transform = prevTransform;
                 const link = document.createElement('a');
-                link.download = `${nameText.replace(/\s+/g, '_')}_Sponsorship.jpg`;
+                link.download = `${nameText.replace(/\s+/g, '_')}_${formatSelect.value}_Sponsorship.jpg`;
                 link.href = canvas.toDataURL('image/jpeg', 0.95);
                 link.click();
+            }).catch(() => {
+                posterEl.style.transform = prevTransform;
             });
         }
     </script>
