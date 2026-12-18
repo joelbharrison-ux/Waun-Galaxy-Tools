@@ -68,10 +68,12 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
         }
         canvas {
             max-width: 100%;
+            max-height: 760px;
+            width: auto;
             height: auto;
             border-radius: 6px;
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
@@ -87,6 +89,25 @@
             font-weight: 500;
             color: #94a3b8;
         }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-primary);
+            border: 1px solid #7f1d1d;
+            border-radius: 6px;
+            padding: 10px 14px;
+            color: #fca5a5;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 16px;
+        }
+        .checkbox-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #dc2626;
+            cursor: pointer;
+        }
         input, select, textarea {
             width: 100%;
             padding: 10px;
@@ -100,6 +121,7 @@
         input[type="range"] {
             padding: 0;
             cursor: pointer;
+            accent-color: var(--accent);
         }
         input:focus, select:focus {
             outline: none;
@@ -119,24 +141,37 @@
             grid-template-columns: 1fr 1fr 1fr;
             gap: 8px;
         }
-        .history-controls {
+        .history-controls, .export-row {
             display: flex;
             gap: 10px;
             margin-bottom: 16px;
+            width: 100%;
+        }
+        .export-row {
+            margin-top: 14px;
+            margin-bottom: 0;
         }
         .action-btn {
             flex: 1;
-            padding: 8px 12px;
+            padding: 10px 12px;
             background-color: var(--bg-primary);
             border: 1px solid var(--border);
             color: var(--text);
             border-radius: 6px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
             transition: background-color 0.2s;
         }
+        .action-btn.primary {
+            background-color: var(--accent);
+            border-color: #22c55e;
+            color: #ffffff;
+        }
         .action-btn:hover:not(:disabled) {
             background-color: var(--border);
+        }
+        .action-btn.primary:hover:not(:disabled) {
+            filter: brightness(1.08);
         }
         .action-btn:disabled {
             opacity: 0.4;
@@ -176,12 +211,28 @@
                 <button id="undo-btn" class="action-btn" onclick="undoState()" disabled>↩ Undo</button>
                 <button id="redo-btn" class="action-btn" onclick="redoState()" disabled>↪ Redo</button>
             </div>
-            
-            <div class="form-group">
-                <label for="fixture-selector">Select Active Fixture Row</label>
-                <select id="fixture-selector" onchange="onFixtureRowChange()">
-                    <option value="">-- Loading schedules --</option>
-                </select>
+
+            <label class="checkbox-row" for="postponed-checkbox">
+                <input type="checkbox" id="postponed-checkbox" onchange="updateCanvasPreview(); saveState();">
+                <span>Match Postponed (Large Red Watermark)</span>
+            </label>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="dimension-preset">Dimensions (FB / IG / Stories)</label>
+                    <select id="dimension-preset" onchange="onDimensionPresetChange()">
+                        <option value="SQUARE" selected>Square 1:1 (1000×1000)</option>
+                        <option value="PORTRAIT">Portrait 4:5 (1000×1250)</option>
+                        <option value="STORY">Story / Reel 9:16 (1000×1778)</option>
+                        <option value="LANDSCAPE">Landscape (1000×523)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="fixture-selector">Select Active Fixture Row</label>
+                    <select id="fixture-selector" onchange="onFixtureRowChange()">
+                        <option value="">-- Loading schedules --</option>
+                    </select>
+                </div>
             </div>
 
             <div class="row-grid">
@@ -214,8 +265,8 @@
             <!-- Background Image Controls -->
             <div class="row-grid">
                 <div class="form-group">
-                    <label for="bg-opacity-slider">Background Opacity (<span id="opacity-val">90%</span>)</label>
-                    <input type="range" id="bg-opacity-slider" min="0" max="1" step="0.05" value="0.9" oninput="onOpacityChange(this.value)">
+                    <label for="bg-opacity-slider">Background Opacity (<span id="opacity-val">95%</span>)</label>
+                    <input type="range" id="bg-opacity-slider" min="0.1" max="1" step="0.05" value="0.95" oninput="onOpacityChange(this.value)">
                 </div>
                 <div class="form-group">
                     <label for="bg-zoom-slider">Background Zoom (<span id="zoom-val">100%</span>)</label>
@@ -232,6 +283,23 @@
                     <label for="bg-offset-y-slider">Vertical Pan (Y Offset: <span id="offset-y-val">0px</span>)</label>
                     <input type="range" id="bg-offset-y-slider" min="-300" max="300" step="5" value="0" oninput="onOffsetYChange(this.value)">
                 </div>
+            </div>
+
+            <!-- Font Size Controls -->
+            <div class="row-grid">
+                <div class="form-group">
+                    <label for="side-font-slider">Side Team Name Font (<span id="side-font-val">18px</span>)</label>
+                    <input type="range" id="side-font-slider" min="14" max="34" step="1" value="18" oninput="onSideFontChange(this.value)">
+                </div>
+                <div class="form-group">
+                    <label for="title-font-slider">Match Title Font (<span id="title-font-val">48px</span>)</label>
+                    <input type="range" id="title-font-slider" min="28" max="76" step="2" value="48" oninput="onTitleFontChange(this.value)">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="body-font-slider">Main Body Text Scale (<span id="body-font-val">100%</span>)</label>
+                <input type="range" id="body-font-slider" min="0.75" max="1.6" step="0.05" value="1.0" oninput="onBodyFontChange(this.value)">
             </div>
 
             <hr>
@@ -302,15 +370,26 @@
 
         <!-- Canvas Preview Panel -->
         <div class="panel preview-panel">
-            <h2>Live Production Canvas</h2>
+            <h2>Live Production Canvas (<span id="dims-label">1000×1000</span>)</h2>
             <canvas id="clubMediaCanvas" width="1000" height="1000"></canvas>
-            <p style="font-size: 0.8rem; color: #64748b; margin-top: 14px; text-align: center; font-weight: 500;">
-                Right-click the production window above to save or export your matchday graphic asset.
+            <div class="export-row">
+                <button type="button" class="action-btn primary" onclick="exportCanvas('image/png', 'png')">Download PNG</button>
+                <button type="button" class="action-btn" onclick="exportCanvas('image/jpeg', 'jpg')">Download JPG</button>
+            </div>
+            <p style="font-size: 0.8rem; color: #64748b; margin-top: 12px; text-align: center; font-weight: 500;">
+                Use the buttons above or right-click the canvas to export your matchday graphic.
             </p>
         </div>
     </div>
 
     <script>
+        const DIMENSIONS = {
+            SQUARE:    { width: 1000, height: 1000 },
+            PORTRAIT:  { width: 1000, height: 1250 },
+            STORY:     { width: 1000, height: 1778 },
+            LANDSCAPE: { width: 1000, height: 523 }
+        };
+
         let fixturesData = [];
         const canvas = document.getElementById('clubMediaCanvas');
         const ctx = canvas.getContext('2d');
@@ -320,15 +399,15 @@
         let compLogoImg = new Image();
         let posterBackgroundImg = new Image();
         let sponsorImgs = [new Image(), new Image(), new Image()];
-        
+
         clubLogoImg.crossOrigin = "anonymous";
         opponentLogoImg.crossOrigin = "anonymous";
         compLogoImg.crossOrigin = "anonymous";
         posterBackgroundImg.crossOrigin = "anonymous";
         sponsorImgs.forEach(img => img.crossOrigin = "anonymous");
-        
+
         clubLogoImg.src = 'WaunG.png';
-        
+
         clubLogoImg.onload = () => updateCanvasPreview();
         posterBackgroundImg.onload = () => updateCanvasPreview();
         opponentLogoImg.onload = () => updateCanvasPreview();
@@ -341,6 +420,7 @@
         let isUndoRedoOperation = false;
 
         window.addEventListener('load', () => {
+            onDimensionPresetChange();
             loadFixturesCSVFile();
             scanGitHubMainBranchImages();
             setupChangeListeners();
@@ -354,6 +434,15 @@
                     if (!isUndoRedoOperation) saveState();
                 });
             });
+        }
+
+        function onDimensionPresetChange() {
+            const key = document.getElementById('dimension-preset').value;
+            const dims = DIMENSIONS[key] || DIMENSIONS.SQUARE;
+            canvas.width = dims.width;
+            canvas.height = dims.height;
+            document.getElementById('dims-label').textContent = `${dims.width}×${dims.height}`;
+            updateCanvasPreview();
         }
 
         function onOpacityChange(val) {
@@ -376,14 +465,34 @@
             updateCanvasPreview();
         }
 
+        function onSideFontChange(val) {
+            document.getElementById('side-font-val').textContent = `${val}px`;
+            updateCanvasPreview();
+        }
+
+        function onTitleFontChange(val) {
+            document.getElementById('title-font-val').textContent = `${val}px`;
+            updateCanvasPreview();
+        }
+
+        function onBodyFontChange(val) {
+            document.getElementById('body-font-val').textContent = `${Math.round(val * 100)}%`;
+            updateCanvasPreview();
+        }
+
         function getCurrentState() {
             return {
+                dimensionPreset: document.getElementById('dimension-preset').value,
+                postponed: document.getElementById('postponed-checkbox').checked,
                 homeAway: document.getElementById('home-away-select').value,
                 opponentLogoSelect: document.getElementById('manual-opponent-logo-select').value,
                 bgOpacity: document.getElementById('bg-opacity-slider').value,
                 bgZoom: document.getElementById('bg-zoom-slider').value,
                 bgOffsetX: document.getElementById('bg-offset-x-slider').value,
                 bgOffsetY: document.getElementById('bg-offset-y-slider').value,
+                sideFont: document.getElementById('side-font-slider').value,
+                titleFont: document.getElementById('title-font-slider').value,
+                bodyFont: document.getElementById('body-font-slider').value,
                 compInput: document.getElementById('comp-input').value,
                 squadInput: document.getElementById('squad-input').value,
                 teamInput: document.getElementById('team-input').value,
@@ -399,22 +508,39 @@
 
         function restoreState(state) {
             isUndoRedoOperation = true;
+            if (state.dimensionPreset) {
+                document.getElementById('dimension-preset').value = state.dimensionPreset;
+                onDimensionPresetChange();
+            }
+            document.getElementById('postponed-checkbox').checked = Boolean(state.postponed);
             document.getElementById('home-away-select').value = state.homeAway;
             document.getElementById('manual-opponent-logo-select').value = state.opponentLogoSelect;
             document.getElementById('bg-opacity-slider').value = state.bgOpacity;
             document.getElementById('opacity-val').textContent = `${Math.round(state.bgOpacity * 100)}%`;
-            
-            if(state.bgZoom !== undefined) {
+
+            if (state.bgZoom !== undefined) {
                 document.getElementById('bg-zoom-slider').value = state.bgZoom;
                 document.getElementById('zoom-val').textContent = `${Math.round(state.bgZoom * 100)}%`;
             }
-            if(state.bgOffsetX !== undefined) {
+            if (state.bgOffsetX !== undefined) {
                 document.getElementById('bg-offset-x-slider').value = state.bgOffsetX;
                 document.getElementById('offset-x-val').textContent = `${state.bgOffsetX}px`;
             }
-            if(state.bgOffsetY !== undefined) {
+            if (state.bgOffsetY !== undefined) {
                 document.getElementById('bg-offset-y-slider').value = state.bgOffsetY;
                 document.getElementById('offset-y-val').textContent = `${state.bgOffsetY}px`;
+            }
+            if (state.sideFont !== undefined) {
+                document.getElementById('side-font-slider').value = state.sideFont;
+                document.getElementById('side-font-val').textContent = `${state.sideFont}px`;
+            }
+            if (state.titleFont !== undefined) {
+                document.getElementById('title-font-slider').value = state.titleFont;
+                document.getElementById('title-font-val').textContent = `${state.titleFont}px`;
+            }
+            if (state.bodyFont !== undefined) {
+                document.getElementById('body-font-slider').value = state.bodyFont;
+                document.getElementById('body-font-val').textContent = `${Math.round(state.bodyFont * 100)}%`;
             }
 
             document.getElementById('comp-input').value = state.compInput;
@@ -437,7 +563,7 @@
         function saveState() {
             if (isUndoRedoOperation) return;
             const currentState = getCurrentState();
-            
+
             if (historyIndex < historyStack.length - 1) {
                 historyStack = historyStack.slice(0, historyIndex + 1);
             }
@@ -485,7 +611,7 @@
             const month = parseInt(parts[1], 10) - 1;
             const day = parseInt(parts[2], 10);
             const dateObj = new Date(year, month, day);
-            
+
             if (isNaN(dateObj.getTime())) return rawDateStr;
 
             const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -508,7 +634,7 @@
         function getRepoMetadata() {
             const hostname = window.location.hostname;
             const pathname = window.location.pathname;
-            let owner = "joelbharrison-ux"; 
+            let owner = "joelbharrison-ux";
             let repo = "Waun-Galaxy-Tools";
             const pathParts = pathname.split('/').filter(p => p.trim().length > 0);
 
@@ -562,7 +688,7 @@
             if (lines.length === 0) return;
 
             const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-            
+
             const idxOpponent = headers.findIndex(h => h.includes('opp'));
             const idxDate = headers.findIndex(h => h.includes('dat'));
             const idxVenue = headers.findIndex(h => h.includes('ven'));
@@ -618,7 +744,7 @@
 
             const selectedMatch = fixturesData[index];
             if (!selectedMatch) return;
-            
+
             document.getElementById('team-input').value = selectedMatch.opponent;
             document.getElementById('venue-input').value = selectedMatch.venue;
             document.getElementById('comp-input').value = selectedMatch.competition;
@@ -692,11 +818,11 @@
         function onManualImageChange() { resolveOpponentImagePipeline(); saveState(); }
         function onManualTeamTextInput() { resolveOpponentImagePipeline(); updateCanvasPreview(); }
 
-        function drawWrappedText(text, centerX, startY, maxWidth, lineHeight, isBelow = false) {
+        function drawWrappedText(text, centerX, startY, maxWidth, lineHeight, fontPx, isBelow = false) {
             ctx.fillStyle = "#0f172a";
-            ctx.font = "bold 18px system-ui, sans-serif";
+            ctx.font = `bold ${fontPx}px system-ui, sans-serif`;
             ctx.textAlign = "center";
-            
+
             const words = text.split(" ");
             let lines = [];
             let currentLine = words[0] || "";
@@ -726,11 +852,12 @@
             }
         }
 
-        function drawCrestWithLabel(imgObj, fallbackText, labelText, centerX, centerY, crestDimension, crestBgColor, isTopTeam) {
+        function drawCrestWithLabel(imgObj, fallbackText, labelText, centerX, centerY, crestDimension, crestBgColor, sideFontPx, isTopTeam) {
+            const lineH = Math.round(sideFontPx * 1.22);
             if (isTopTeam) {
-                drawWrappedText(labelText, centerX, centerY + (crestDimension / 2) + 14, 220, 22, true);
+                drawWrappedText(labelText, centerX, centerY + (crestDimension / 2) + 14, 220, lineH, sideFontPx, true);
             } else {
-                drawWrappedText(labelText, centerX, centerY - (crestDimension / 2) - 14, 220, 22, false);
+                drawWrappedText(labelText, centerX, centerY - (crestDimension / 2) - 14, 220, lineH, sideFontPx, false);
             }
 
             ctx.fillStyle = crestBgColor;
@@ -754,6 +881,49 @@
             }
         }
 
+        function drawRoundedRect(x, y, w, h, r) {
+            const rad = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + rad, y);
+            ctx.lineTo(x + w - rad, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+            ctx.lineTo(x + w, y + h - rad);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+            ctx.lineTo(x + rad, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+            ctx.lineTo(x, y + rad);
+            ctx.quadraticCurveTo(x, y, x + rad, y);
+            ctx.closePath();
+        }
+
+        function drawPostponedWatermark(W, H) {
+            ctx.save();
+            ctx.translate(W / 2, H / 2);
+            ctx.rotate(-0.46);
+
+            const fontPx = Math.round(Math.min(W, H) * 0.14);
+            ctx.font = `italic 900 ${fontPx}px system-ui, -apple-system, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const label = 'POSTPONED';
+            const padX = fontPx * 0.38;
+            const padY = fontPx * 0.16;
+            const boxW = ctx.measureText(label).width + padX * 2;
+            const boxH = fontPx + padY * 2;
+
+            drawRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 22);
+            ctx.fillStyle = 'rgba(127, 29, 29, 0.25)';
+            ctx.fill();
+            ctx.lineWidth = Math.max(8, Math.round(fontPx * 0.08));
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.78)';
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.56)';
+            ctx.fillText(label, 0, 4);
+            ctx.restore();
+        }
+
         function updateCanvasPreview() {
             const comp = document.getElementById('comp-input').value.toUpperCase();
             const squad = document.getElementById('squad-input').value.toUpperCase();
@@ -765,26 +935,30 @@
             const homeCrestBg = document.getElementById('home-crest-bg-color').value;
             const awayCrestBg = document.getElementById('away-crest-bg-color').value;
             const textColor = document.getElementById('text-color').value;
+            const isPostponed = document.getElementById('postponed-checkbox').checked;
 
-            // Image Transforms
             const bgOpacity = parseFloat(document.getElementById('bg-opacity-slider').value);
             const bgZoom = parseFloat(document.getElementById('bg-zoom-slider').value);
             const bgOffsetX = parseFloat(document.getElementById('bg-offset-x-slider').value);
             const bgOffsetY = parseFloat(document.getElementById('bg-offset-y-slider').value);
+            const sideFontPx = parseInt(document.getElementById('side-font-slider').value, 10) || 18;
+            const titleFontPx = parseInt(document.getElementById('title-font-slider').value, 10) || 48;
+            const bodyScale = parseFloat(document.getElementById('body-font-slider').value) || 1.0;
             const isHome = document.getElementById('home-away-select').value === "HOME";
 
-            const leftStripWidth = 240; 
-            
-            // Active sponsors check
+            const W = canvas.width;
+            const H = canvas.height;
+            const leftStripWidth = 240;
+
             const activeSponsors = sponsorImgs.filter(img => img.src && img.complete && img.naturalWidth !== 0);
             const hasSponsors = activeSponsors.length > 0;
-            const bottomStripHeight = hasSponsors ? 220 : 0; 
+            const bottomStripHeight = hasSponsors ? Math.min(220, Math.round(H * 0.18)) : 0;
 
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.clearRect(0, 0, W, H);
 
             // Layer 1: Background Image Area
-            const activeViewWidth = canvas.width - leftStripWidth;
-            const activeViewHeight = canvas.height - bottomStripHeight;
+            const activeViewWidth = W - leftStripWidth;
+            const activeViewHeight = H - bottomStripHeight;
 
             ctx.fillStyle = "#0c111d";
             ctx.fillRect(leftStripWidth, 0, activeViewWidth, activeViewHeight);
@@ -817,11 +991,13 @@
                 ctx.drawImage(posterBackgroundImg, drawX, drawY, drawW, drawH);
                 ctx.restore();
 
+                // Lighter tint overlay tied inversely to bgOpacity
+                const tintAlpha = Math.max(0.08, (1.05 - bgOpacity) * 0.55);
                 ctx.save();
                 ctx.beginPath();
                 ctx.rect(leftStripWidth, 0, activeViewWidth, activeViewHeight);
                 ctx.clip();
-                ctx.fillStyle = "rgba(10, 15, 30, 0.45)";
+                ctx.fillStyle = `rgba(10, 15, 30, ${tintAlpha.toFixed(2)})`;
                 ctx.fillRect(leftStripWidth, 0, activeViewWidth, activeViewHeight);
                 ctx.restore();
             }
@@ -830,37 +1006,37 @@
             ctx.fillStyle = brandingColor;
             ctx.fillRect(leftStripWidth, 0, activeViewWidth, 16);
 
-            // Gradient Overlay for Active Viewport
-            let gradient = ctx.createLinearGradient(leftStripWidth, 0, canvas.width, activeViewHeight);
-            gradient.addColorStop(0, "rgba(12, 17, 29, 0.1)");
-            gradient.addColorStop(1, "rgba(12, 17, 29, 0.95)");
+            // Soft Gradient Overlay for Text Readability
+            const gradAlpha = Math.max(0.18, (1.15 - bgOpacity) * 0.85);
+            let gradient = ctx.createLinearGradient(leftStripWidth, 0, W, activeViewHeight);
+            gradient.addColorStop(0, "rgba(12, 17, 29, 0.05)");
+            gradient.addColorStop(1, `rgba(12, 17, 29, ${gradAlpha.toFixed(2)})`);
             ctx.fillStyle = gradient;
             ctx.fillRect(leftStripWidth, 0, activeViewWidth, activeViewHeight);
 
             // Layer 2: Left Side White Panel Overlay
             ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, leftStripWidth, canvas.height);
+            ctx.fillRect(0, 0, leftStripWidth, H);
 
-            // Subtle Right Border Accent on Left Strip
             ctx.fillStyle = brandingColor;
-            ctx.fillRect(leftStripWidth - 5, 0, 5, canvas.height);
+            ctx.fillRect(leftStripWidth - 5, 0, 5, H);
 
             // Layer 3: Bottom Horizontal White Sponsor Strip
             if (hasSponsors) {
                 ctx.fillStyle = "#ffffff";
-                ctx.fillRect(0, canvas.height - bottomStripHeight, canvas.width, bottomStripHeight);
-                
+                ctx.fillRect(0, H - bottomStripHeight, W, bottomStripHeight);
+
                 ctx.fillStyle = brandingColor;
-                ctx.fillRect(leftStripWidth, canvas.height - bottomStripHeight, activeViewWidth, 5);
+                ctx.fillRect(leftStripWidth, H - bottomStripHeight, activeViewWidth, 5);
 
                 const sponsorCount = activeSponsors.length;
-                const slotWidth = canvas.width / sponsorCount;
-                const maxSponsorH = 140;
+                const slotWidth = W / sponsorCount;
+                const maxSponsorH = Math.max(70, bottomStripHeight - 64);
                 const maxSponsorW = slotWidth * 0.75;
 
                 activeSponsors.forEach((img, idx) => {
                     const centerX = (slotWidth * idx) + (slotWidth / 2);
-                    const centerY = canvas.height - (bottomStripHeight / 2);
+                    const centerY = H - (bottomStripHeight / 2);
 
                     let renderW = img.naturalWidth;
                     let renderH = img.naturalHeight;
@@ -872,17 +1048,17 @@
                 });
             }
 
-            // Layer 4: Competition Logo (Doubled size: 200px x 200px)
+            // Layer 4: Competition Logo
             if (compLogoImg.src && compLogoImg.complete && compLogoImg.naturalWidth !== 0) {
-                const compSize = 200;
-                ctx.drawImage(compLogoImg, canvas.width - compSize - 35, 35, compSize, compSize);
+                const compSize = Math.min(200, Math.round(activeViewHeight * 0.22));
+                ctx.drawImage(compLogoImg, W - compSize - 35, 35, compSize, compSize);
             }
 
             // Layer 5: Left-Side Vertical Stacked Club Logos
-            const crestDimension = 200;
+            const crestDimension = Math.min(200, Math.round(activeViewHeight * 0.21));
             const centerX = leftStripWidth / 2;
-            const topY = 200;
-            const bottomY = 650;
+            const topY = Math.round(activeViewHeight * 0.22);
+            const bottomY = Math.round(activeViewHeight * 0.72);
 
             const waunLogoData = {
                 img: clubLogoImg,
@@ -898,58 +1074,73 @@
             const topTeam = isHome ? waunLogoData : oppLogoData;
             const bottomTeam = isHome ? oppLogoData : waunLogoData;
 
-            drawCrestWithLabel(topTeam.img, topTeam.fallback, topTeam.label, centerX, topY, crestDimension, homeCrestBg, true);
+            drawCrestWithLabel(topTeam.img, topTeam.fallback, topTeam.label, centerX, topY, crestDimension, homeCrestBg, sideFontPx, true);
 
             const vsY = (topY + bottomY) / 2;
             ctx.fillStyle = "#0f172a";
-            ctx.font = "black italic 900 48px system-ui, sans-serif";
+            ctx.font = "italic 900 48px system-ui, sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText("VS", centerX, vsY);
 
-            drawCrestWithLabel(bottomTeam.img, bottomTeam.fallback, bottomTeam.label, centerX, bottomY, crestDimension, awayCrestBg, false);
+            drawCrestWithLabel(bottomTeam.img, bottomTeam.fallback, bottomTeam.label, centerX, bottomY, crestDimension, awayCrestBg, sideFontPx, false);
 
-            // Layer 6: Main Content Area (Separated onto Two Lines)
+            // Layer 6: Main Content Area
             const rightAreaX = leftStripWidth + 45;
+            const maxRightW = W - rightAreaX - 40;
 
             ctx.textAlign = "left";
             ctx.textBaseline = "top";
-            
+
             ctx.fillStyle = brandingColor;
-            ctx.font = "900 30px system-ui, sans-serif";
-            ctx.letterSpacing = "4px";
-            ctx.fillText("UPCOMING FIXTURE", rightAreaX, 55);
+            ctx.font = `900 ${Math.round(30 * bodyScale)}px system-ui, sans-serif`;
+            ctx.fillText("UPCOMING FIXTURE", rightAreaX, 55, maxRightW);
 
             const squadText = squad || "FIRST TEAM";
             const opponentText = team || "OPPONENTS";
-            
+
             ctx.fillStyle = textColor;
-            ctx.font = "black italic 900 48px system-ui, sans-serif";
-            ctx.letterSpacing = "0px";
-            
-            // Line 1: Squad Classification
-            ctx.fillText(squadText, rightAreaX, 95);
-            // Line 2: VS Opponent Name (Underneath)
-            ctx.fillText(`VS ${opponentText}`, rightAreaX, 155);
+            ctx.font = `italic 900 ${titleFontPx}px system-ui, sans-serif`;
+
+            const line1Y = 98;
+            const line2Y = line1Y + titleFontPx + 12;
+            ctx.fillText(squadText, rightAreaX, line1Y, maxRightW);
+            ctx.fillText(`VS ${opponentText}`, rightAreaX, line2Y, maxRightW);
 
             // Layer 7: Match Details Panel
-            const panelY = hasSponsors ? 590 : 680; 
+            const panelHeight = Math.round(210 * bodyScale);
+            const panelY = Math.max(line2Y + titleFontPx + 36, activeViewHeight - panelHeight - 40);
 
             ctx.fillStyle = brandingColor;
-            ctx.font = "900 30px system-ui, sans-serif";
-            ctx.fillText(comp || "MATCHDAY PREVIEW", rightAreaX, panelY);
+            ctx.font = `900 ${Math.round(30 * bodyScale)}px system-ui, sans-serif`;
+            ctx.fillText(comp || "MATCHDAY PREVIEW", rightAreaX, panelY, maxRightW);
 
             ctx.fillStyle = textColor;
-            ctx.font = "bold 32px system-ui, sans-serif";
-            ctx.fillText(date || "DATE PENDING", rightAreaX, panelY + 55);
+            ctx.font = `bold ${Math.round(32 * bodyScale)}px system-ui, sans-serif`;
+            ctx.fillText(date || "DATE PENDING", rightAreaX, panelY + Math.round(55 * bodyScale), maxRightW);
 
             ctx.fillStyle = textColor;
-            ctx.font = "800 28px system-ui, sans-serif";
-            ctx.fillText(formattedTime ? `KICK-OFF — ${formattedTime}` : "KICK-OFF TIME PENDING", rightAreaX, panelY + 110);
+            ctx.font = `800 ${Math.round(28 * bodyScale)}px system-ui, sans-serif`;
+            ctx.fillText(formattedTime ? `KICK-OFF — ${formattedTime}` : "KICK-OFF TIME PENDING", rightAreaX, panelY + Math.round(110 * bodyScale), maxRightW);
 
-            ctx.fillStyle = "#94a3b8";
-            ctx.font = "600 24px system-ui, sans-serif";
-            ctx.fillText(venue ? `VENUE: ${venue}` : "VENUE DATA UNSET", rightAreaX, panelY + 160);
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = `600 ${Math.round(24 * bodyScale)}px system-ui, sans-serif`;
+            ctx.fillText(venue ? `VENUE: ${venue}` : "VENUE DATA UNSET", rightAreaX, panelY + Math.round(160 * bodyScale), maxRightW);
+
+            if (isPostponed) {
+                drawPostponedWatermark(W, H);
+            }
+        }
+
+        function exportCanvas(mimeType, ext) {
+            updateCanvasPreview();
+            const team = (document.getElementById('team-input').value || 'Waun_Galaxy').replace(/[^a-z0-9]+/gi, '_');
+            const preset = document.getElementById('dimension-preset').value.toLowerCase();
+            const postponedSuffix = document.getElementById('postponed-checkbox').checked ? '_POSTPONED' : '';
+            const link = document.createElement('a');
+            link.download = `${team}_${preset}${postponedSuffix}.${ext}`;
+            link.href = canvas.toDataURL(mimeType, 0.95);
+            link.click();
         }
     </script>
 </body>
