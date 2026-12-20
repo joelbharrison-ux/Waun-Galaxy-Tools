@@ -545,12 +545,12 @@
             </div>
 
             <div class="form-group">
-                <label for="potm-input">Player of the Match (Optional)</label>
+                <label for="potm-input">Man of the Match (Optional)</label>
                 <div style="display:flex; gap:8px;">
                     <select id="potm-select" style="width: 48%;" onchange="onPotmDropdownChange()">
                         <option value="">-- Pick from Roster --</option>
                     </select>
-                    <input type="text" id="potm-input" placeholder="Or type POTM name" oninput="syncLiveEditor()">
+                    <input type="text" id="potm-input" placeholder="Or type MOTM name" oninput="syncLiveEditor()">
                 </div>
             </div>
 
@@ -788,7 +788,7 @@
         let currentFormat = 'SQUARE';
         let fixturesFileHandle = null;
         let csvSeparator = ',';
-        let csvHeaders = ['Date', 'Time', 'Team', 'Competition', 'Home Team', 'Home Score', 'Away Score', 'Away Team', 'Opposition', 'Venue', 'Scorers', 'POTM', 'Status'];
+        let csvHeaders = ['Date', 'Time', 'Team', 'Competition', 'Home Team', 'Home Score', 'Away Score', 'Away Team', 'Opposition', 'Venue', 'Scorers', 'MOTM', 'Status'];
         let fixturesRows = [];
         let rosterPlayers = [];
 
@@ -1194,8 +1194,8 @@
             if (findHeaderIndex(normCheck, ['scorers', 'goalscorers', 'goals']) === -1) {
                 csvHeaders.push('Scorers');
             }
-            if (findHeaderIndex(normCheck, ['potm', 'motm', 'player of the match']) === -1) {
-                csvHeaders.push('POTM');
+            if (findHeaderIndex(normCheck, ['potm', 'motm', 'man of the match', 'player of the match']) === -1) {
+                csvHeaders.push('MOTM');
             }
 
             fixturesRows = [];
@@ -1220,7 +1220,7 @@
                 awayScore: findHeaderIndex(norm, ['away score', 'away goals', 'ftag', 'as', 'score away']),
                 awayTeam: findHeaderIndex(norm, ['away team', 'away', 'away side', 'opposition', 'opponent', 'opposition team', 'opponent team']),
                 scorers: findHeaderIndex(norm, ['scorers', 'goalscorers', 'goals']),
-                potm: findHeaderIndex(norm, ['potm', 'motm', 'player of the match']),
+                potm: findHeaderIndex(norm, ['motm', 'potm', 'man of the match', 'player of the match']),
                 venue: findHeaderIndex(norm, ['venue', 'ground', 'location']),
                 homeAway: findHeaderIndex(norm, ['home away', 'ha', 'h a']),
                 status: findHeaderIndex(norm, ['status', 'result', 'played'])
@@ -1244,7 +1244,6 @@
             );
         }
 
-        // Failsafe: if venue is 'Waunarlwydd Park' or 'Elba', we are home (shown 1st); otherwise we are shown 2nd
         function isHomeByVenueFailsafe(venue) {
             const v = (venue || '').toLowerCase();
             return v.includes('waunarlwydd park') || v.includes('elba');
@@ -1276,7 +1275,6 @@
                 };
             }
 
-            // Not at Waunarlwydd Park or Elba: show us 2nd (right), matching home/away score columns
             return {
                 ...m,
                 team: squadLabel,
@@ -1772,26 +1770,36 @@
                 .filter(Boolean);
         }
 
+        function getSponsorStripWidth(fullW, count) {
+            if (count <= 0) return 0;
+            if (count === 1) return Math.round(fullW * 0.46);
+            if (count === 2) return Math.round(fullW * 0.74);
+            return fullW;
+        }
+
         function drawSponsorLogosStrip(x, y, w, h) {
             const logos = getReadySponsorLogos();
-            if (!logos.length) return;
+            const count = logos.length;
+            if (!count) return;
+
+            const stripW = getSponsorStripWidth(w, count);
+            const stripX = x + Math.round((w - stripW) / 2);
 
             ctx.save();
-            drawRoundedRect(x, y, w, h, 16);
+            drawRoundedRect(stripX, y, stripW, h, 18);
             ctx.fillStyle = '#ffffff';
             ctx.fill();
             ctx.restore();
 
-            const count = logos.length;
-            const innerPadX = 22;
-            const innerPadY = 10;
-            const gap = 22;
-            const usableW = Math.max(40, w - innerPadX * 2);
+            const innerPadX = 24;
+            const innerPadY = 14;
+            const gap = 24;
+            const usableW = Math.max(40, stripW - innerPadX * 2);
             const usableH = Math.max(24, h - innerPadY * 2);
             const slotW = Math.floor((usableW - gap * (count - 1)) / count);
 
             logos.forEach((img, idx) => {
-                const slotX = x + innerPadX + idx * (slotW + gap);
+                const slotX = stripX + innerPadX + idx * (slotW + gap);
                 const scale = Math.min(slotW / img.naturalWidth, usableH / img.naturalHeight);
                 const dw = img.naturalWidth * scale;
                 const dh = img.naturalHeight * scale;
@@ -1896,8 +1904,9 @@
             const textHeaderBottom = headlineTopY + headlineLines.length * headlineLineH;
             const headerBottom = Math.max(crestCy + circleRadius, textHeaderBottom);
             const clubTextHeight = 36;
-            const sponsorStripH = hasSponsors ? (isStory ? 148 : 112) : 0;
-            const sponsorStripGap = hasSponsors ? 16 : 0;
+            // Vertical size increased by 50% (148 -> 222 for Story, 112 -> 168 otherwise)
+            const sponsorStripH = hasSponsors ? (isStory ? 222 : 168) : 0;
+            const sponsorStripGap = hasSponsors ? 18 : 0;
             const bottomReserved = clubTextHeight + sponsorStripH + sponsorStripGap;
 
             const contentTop = headerBottom + (isStory ? 26 : (compactHeader ? 12 : 22));
@@ -2115,7 +2124,7 @@
 
             if (m.potm) {
                 const potmY = cardY + totalCardH - bottomPad - (isStory ? 48 : 40);
-                const potmText = `★ PLAYER OF THE MATCH: ${m.potm.toUpperCase()}`;
+                const potmText = `★ MAN OF THE MATCH: ${m.potm.toUpperCase()}`;
                 ctx.font = `800 ${isStory ? 22 : 19}px system-ui, sans-serif`;
                 const pillW = Math.min(innerW - 20, ctx.measureText(potmText).width + 48);
                 const pillH = isStory ? 48 : 40;
@@ -2287,7 +2296,7 @@
                     ctx.font = '700 17px system-ui, sans-serif';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'bottom';
-                    ctx.fillText(`★ POTM: ${m.potm}`, cx + colW / 2, cy + rowH - 10, innerW);
+                    ctx.fillText(`★ MOTM: ${m.potm}`, cx + colW / 2, cy + rowH - 10, innerW);
                 }
             });
         }
@@ -2510,7 +2519,7 @@
                         ctx.font = `700 ${potmFontPx}px system-ui, sans-serif`;
                         ctx.textAlign = 'right';
                         ctx.textBaseline = 'bottom';
-                        ctx.fillText(`★ POTM: ${m.potm}`, cx + actualW - innerPad, bodyBottom, innerW * 0.45);
+                        ctx.fillText(`★ MOTM: ${m.potm}`, cx + actualW - innerPad, bodyBottom, innerW * 0.45);
                     }
                 }
 
