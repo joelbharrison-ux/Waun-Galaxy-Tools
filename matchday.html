@@ -241,7 +241,6 @@
             .canvas-container { flex-direction: row; align-items: flex-start; }
         }
 
-        /* Logical export resolution is 1080px wide; aspect-ratio sets height for 1:1, 4:5, or 9:16 */
         .canvas-responsive-scaler {
             width: 100%;
             max-width: 480px;
@@ -270,12 +269,8 @@
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
             transform-origin: top left;
         }
-        .poster-canvas.fmt-portrait {
-            height: 1350px;
-        }
-        .poster-canvas.fmt-story {
-            height: 1920px;
-        }
+        .poster-canvas.fmt-portrait { height: 1350px; }
+        .poster-canvas.fmt-story { height: 1920px; }
 
         .canvas-header {
             background: linear-gradient(180deg, rgba(13, 43, 17, 0.95) 0%, transparent 100%);
@@ -328,7 +323,6 @@
             z-index: 15;
         }
 
-        /* Single vertical lineup list: left side = player name, right side = sponsor */
         .lineup-single-list {
             display: flex;
             flex-direction: column;
@@ -630,16 +624,59 @@
         }
         .clear-btn:hover { background: #3b424b; }
 
-        .sponsor-upload-row {
+        .media-slot-card {
+            background: #16191c;
+            border: 1px solid #3a4149;
+            border-radius: 6px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .media-slot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .media-slot-title {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #e2e8f0;
+        }
+        .media-mode-toggle {
+            display: inline-flex;
+            border: 1px solid #3a4149;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .media-mode-btn {
+            background: #1c2023;
+            color: #cbd5e1;
+            border: none;
+            padding: 4px 8px;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .media-mode-btn.active {
+            background: var(--accent-green);
+            color: #000;
+        }
+        .media-slot-row {
             display: flex;
             align-items: center;
             gap: 6px;
         }
-        .sponsor-upload-row input[type="file"] {
+        .media-slot-row input[type="file"],
+        .media-slot-row input[type="text"],
+        .media-slot-row select {
             flex: 1;
             min-width: 0;
-            font-size: 10px;
-            padding: 5px;
+            font-size: 11px;
+            padding: 6px 8px;
         }
     </style>
 </head>
@@ -728,24 +765,68 @@
             </div>
 
             <h2>Club & Poster Sponsors (Up to 3)</h2>
-            <div style="display:flex; flex-direction:column; gap:8px; background:#16191c; padding:12px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
-                <div class="flex-field">
-                    <label>Sponsor 1:</label>
-                    <div class="sponsor-upload-row">
+            <div style="display:flex; flex-direction:column; gap:8px; background:#1c2023; padding:10px; border-radius:6px; border:1px solid #3a4149; margin-bottom:14px;">
+                <!-- Sponsor 1 -->
+                <div class="media-slot-card">
+                    <div class="media-slot-header">
+                        <span class="media-slot-title">Sponsor 1</span>
+                        <div class="media-mode-toggle">
+                            <button type="button" class="media-mode-btn active" id="sponsor-mode-repo-0" onclick="setMediaSlotMode('sponsor0', 'repo')">Repo</button>
+                            <button type="button" class="media-mode-btn" id="sponsor-mode-local-0" onclick="setMediaSlotMode('sponsor0', 'local')">Local File</button>
+                        </div>
+                    </div>
+                    <div id="sponsor-repo-wrap-0" style="display:flex; flex-direction:column; gap:6px;">
+                        <div class="media-slot-row">
+                            <select id="sponsorRepoSelect0" onchange="onRepoSelectChange('sponsor0', this)"></select>
+                            <button type="button" class="clear-btn" onclick="clearSponsorLogo(0)">✕</button>
+                        </div>
+                        <input type="text" id="sponsorRepoPath0" placeholder="Custom repo path (e.g. Images/Sponsors/s1.png)" oninput="onSponsorRepoPathChange(0)">
+                    </div>
+                    <div id="sponsor-local-wrap-0" style="display:none;" class="media-slot-row">
                         <input type="file" id="sponsor1Input" accept="image/*" onchange="onSponsorLogoChange(0, this)">
                         <button type="button" class="clear-btn" onclick="clearSponsorLogo(0)">✕</button>
                     </div>
                 </div>
-                <div class="flex-field">
-                    <label>Sponsor 2:</label>
-                    <div class="sponsor-upload-row">
+
+                <!-- Sponsor 2 -->
+                <div class="media-slot-card">
+                    <div class="media-slot-header">
+                        <span class="media-slot-title">Sponsor 2</span>
+                        <div class="media-mode-toggle">
+                            <button type="button" class="media-mode-btn active" id="sponsor-mode-repo-1" onclick="setMediaSlotMode('sponsor1', 'repo')">Repo</button>
+                            <button type="button" class="media-mode-btn" id="sponsor-mode-local-1" onclick="setMediaSlotMode('sponsor1', 'local')">Local File</button>
+                        </div>
+                    </div>
+                    <div id="sponsor-repo-wrap-1" style="display:flex; flex-direction:column; gap:6px;">
+                        <div class="media-slot-row">
+                            <select id="sponsorRepoSelect1" onchange="onRepoSelectChange('sponsor1', this)"></select>
+                            <button type="button" class="clear-btn" onclick="clearSponsorLogo(1)">✕</button>
+                        </div>
+                        <input type="text" id="sponsorRepoPath1" placeholder="Custom repo path (e.g. Images/Sponsors/s2.png)" oninput="onSponsorRepoPathChange(1)">
+                    </div>
+                    <div id="sponsor-local-wrap-1" style="display:none;" class="media-slot-row">
                         <input type="file" id="sponsor2Input" accept="image/*" onchange="onSponsorLogoChange(1, this)">
                         <button type="button" class="clear-btn" onclick="clearSponsorLogo(1)">✕</button>
                     </div>
                 </div>
-                <div class="flex-field">
-                    <label>Sponsor 3:</label>
-                    <div class="sponsor-upload-row">
+
+                <!-- Sponsor 3 -->
+                <div class="media-slot-card">
+                    <div class="media-slot-header">
+                        <span class="media-slot-title">Sponsor 3</span>
+                        <div class="media-mode-toggle">
+                            <button type="button" class="media-mode-btn active" id="sponsor-mode-repo-2" onclick="setMediaSlotMode('sponsor2', 'repo')">Repo</button>
+                            <button type="button" class="media-mode-btn" id="sponsor-mode-local-2" onclick="setMediaSlotMode('sponsor2', 'local')">Local File</button>
+                        </div>
+                    </div>
+                    <div id="sponsor-repo-wrap-2" style="display:flex; flex-direction:column; gap:6px;">
+                        <div class="media-slot-row">
+                            <select id="sponsorRepoSelect2" onchange="onRepoSelectChange('sponsor2', this)"></select>
+                            <button type="button" class="clear-btn" onclick="clearSponsorLogo(2)">✕</button>
+                        </div>
+                        <input type="text" id="sponsorRepoPath2" placeholder="Custom repo path (e.g. Images/Sponsors/s3.png)" oninput="onSponsorRepoPathChange(2)">
+                    </div>
+                    <div id="sponsor-local-wrap-2" style="display:none;" class="media-slot-row">
                         <input type="file" id="sponsor3Input" accept="image/*" onchange="onSponsorLogoChange(2, this)">
                         <button type="button" class="clear-btn" onclick="clearSponsorLogo(2)">✕</button>
                     </div>
@@ -757,8 +838,9 @@
                 <div style="display:flex; flex-direction:column; gap:4px;">
                     <label style="font-size:9px; font-weight:700; text-transform:uppercase;">Photo Source Target:</label>
                     <select id="lineupPhotoSourceMode" onchange="toggleLineupPhotoSource()">
-                        <option value="player">Linked Squad Player Photo</option>
-                        <option value="manual">Enter Manual Path Directly</option>
+                        <option value="player">Linked Squad Player Photo (Repo)</option>
+                        <option value="repo">Repository Background / Image</option>
+                        <option value="local">Local File Upload</option>
                     </select>
                 </div>
 
@@ -777,9 +859,18 @@
                     </div>
                 </div>
 
-                <div id="lineupPhotoManualGroup" style="display:none; flex-direction:column; gap:4px;">
-                    <label style="font-size:9px; font-weight:700; text-transform:uppercase;">Manual Path:</label>
-                    <input type="text" id="lineupManualPhotoPath" value="Images/WG1/HS.jpg" oninput="updateLineupPoster()">
+                <div id="lineupPhotoRepoGroup" style="display:none; flex-direction:column; gap:6px;">
+                    <label style="font-size:9px; font-weight:700; text-transform:uppercase;">Repository Image:</label>
+                    <select id="lineupRepoSelect" onchange="onRepoSelectChange('lineupBg', this)"></select>
+                    <input type="text" id="lineupManualPhotoPath" value="Images/WG1/HS.jpg" placeholder="e.g. Images/Backgrounds/pitch.jpg" oninput="updateLineupPoster()">
+                </div>
+
+                <div id="lineupPhotoLocalGroup" style="display:none; flex-direction:column; gap:6px;">
+                    <label style="font-size:9px; font-weight:700; text-transform:uppercase;">Upload Local Background / Player Image:</label>
+                    <div class="media-slot-row">
+                        <input type="file" id="lineupLocalPhotoInput" accept="image/*" onchange="onLineupLocalPhotoChange(this)">
+                        <button type="button" class="clear-btn" onclick="clearLineupLocalPhoto()">✕</button>
+                    </div>
                 </div>
 
                 <div class="color-inputs-container">
@@ -911,6 +1002,48 @@
                     </div>
 
                     <div class="form-grid-2">
+                        <div class="media-slot-card">
+                            <div class="media-slot-header">
+                                <span class="media-slot-title">Alert Player / BG Photo</span>
+                                <div class="media-mode-toggle">
+                                    <button type="button" class="media-mode-btn active" id="event-photo-mode-player" onclick="setAlertPhotoMode('player')">Player</button>
+                                    <button type="button" class="media-mode-btn" id="event-photo-mode-repo" onclick="setAlertPhotoMode('repo')">Repo</button>
+                                    <button type="button" class="media-mode-btn" id="event-photo-mode-local" onclick="setAlertPhotoMode('local')">Local</button>
+                                </div>
+                            </div>
+                            <div id="event-photo-repo-wrap" style="display:none; flex-direction:column; gap:6px;">
+                                <select id="eventPhotoRepoSelect" onchange="onRepoSelectChange('eventPhoto', this)"></select>
+                                <input type="text" id="eventPhotoRepoPath" placeholder="e.g. Images/Backgrounds/alert.jpg" oninput="generateMatchEvent()">
+                            </div>
+                            <div id="event-photo-local-wrap" style="display:none;" class="media-slot-row">
+                                <input type="file" id="eventLocalPhotoInput" accept="image/*" onchange="onEventLocalPhotoChange(this)">
+                                <button type="button" class="clear-btn" onclick="clearEventLocalPhoto()">✕</button>
+                            </div>
+                        </div>
+
+                        <div class="media-slot-card">
+                            <div class="media-slot-header">
+                                <span class="media-slot-title">Banner Company Logo</span>
+                                <div class="media-mode-toggle">
+                                    <button type="button" class="media-mode-btn active" id="banner-logo-mode-local" onclick="setMediaSlotMode('bannerLogo', 'local')">Local</button>
+                                    <button type="button" class="media-mode-btn" id="banner-logo-mode-repo" onclick="setMediaSlotMode('bannerLogo', 'repo')">Repo</button>
+                                </div>
+                            </div>
+                            <div id="banner-logo-local-wrap" class="media-slot-row">
+                                <input type="file" id="bannerCompanyLogoInput" accept="image/*" onchange="onBannerCompanyLogoChange(this)">
+                                <button type="button" class="clear-btn" onclick="clearBannerCompanyLogo()">✕</button>
+                            </div>
+                            <div id="banner-logo-repo-wrap" style="display:none; flex-direction:column; gap:6px;">
+                                <div class="media-slot-row">
+                                    <select id="bannerLogoRepoSelect" onchange="onRepoSelectChange('bannerLogo', this)"></select>
+                                    <button type="button" class="clear-btn" onclick="clearBannerCompanyLogo()">✕</button>
+                                </div>
+                                <input type="text" id="bannerLogoRepoPath" placeholder="e.g. Images/Sponsors/partner.png" oninput="onBannerLogoRepoPathChange()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
                         <div class="flex-field">
                             <label>Match Minute (e.g. 24' or 87):</label>
                             <input type="text" id="matchMinuteInput" placeholder="e.g. 24'" oninput="generateMatchEvent()">
@@ -918,14 +1051,6 @@
                         <div class="flex-field">
                             <label>Current Score (e.g. 2 - 1):</label>
                             <input type="text" id="currentScoreInput" placeholder="e.g. 2 - 1" oninput="generateMatchEvent()">
-                        </div>
-                    </div>
-
-                    <div class="flex-field">
-                        <label>Banner Company Logo (Right Side of Sponsorship Banner):</label>
-                        <div style="display:flex; gap:8px; align-items:center;">
-                            <input type="file" id="bannerCompanyLogoInput" accept="image/*" style="flex:1;" onchange="onBannerCompanyLogoChange(this)">
-                            <button type="button" class="clear-btn" onclick="clearBannerCompanyLogo()">Remove</button>
                         </div>
                     </div>
 
@@ -1030,12 +1155,41 @@
             STORY:    { width: 1080, height: 1920, className: 'fmt-story' }
         };
 
+        const DEFAULT_REPO_ASSETS = {
+            backgrounds: [
+                'Images/WG1/HS.jpg',
+                'Images/WG1/01.jpg',
+                'Images/WG1/02.jpg',
+                'Images/Backgrounds/pitch.jpg',
+                'Images/Backgrounds/stadium.jpg',
+                'Images/Other/WaunG.png'
+            ],
+            sponsors: [
+                'Images/Sponsors/sponsor1.png',
+                'Images/Sponsors/sponsor2.png',
+                'Images/Sponsors/sponsor3.png',
+                'WaunG.png'
+            ]
+        };
+
         let posterFormats = {
             lineup: 'SQUARE',
             event: 'SQUARE'
         };
 
-        let sponsorLogos = ['', '', ''];
+        let mediaModes = {
+            sponsor0: 'repo',
+            sponsor1: 'repo',
+            sponsor2: 'repo',
+            bannerLogo: 'local',
+            eventPhoto: 'player'
+        };
+
+        let sponsorLocalLogos = ['', '', ''];
+        let lineupLocalPhoto = '';
+        let eventLocalPhoto = '';
+        let bannerLocalLogo = '';
+
         let allPlayers = [];
         let allFixtures = [];
         let lockedSquad = [];
@@ -1048,10 +1202,13 @@
 
         window.onload = async function() {
             populateSubCountSelector();
+            populateRepoAssetDropdowns(DEFAULT_REPO_ASSETS);
             applyPosterFormat('lineup', 'SQUARE');
             applyPosterFormat('event', 'SQUARE');
             setupResponsiveRescalerEngine();
             window.addEventListener('resize', setupResponsiveRescalerEngine);
+
+            await loadRepoMediaManifest();
 
             try {
                 const response = await fetch('Player List.csv?v=' + new Date().getTime());
@@ -1066,8 +1223,117 @@
             }
 
             await loadFixturesCSV();
+            renderSponsorStrips();
             generateMatchEvent();
         };
+
+        async function loadRepoMediaManifest() {
+            try {
+                const resp = await fetch('media-manifest.json?v=' + new Date().getTime());
+                if (!resp.ok) return;
+                const data = await resp.json();
+                const merged = {
+                    backgrounds: Array.from(new Set([
+                        ...(Array.isArray(data.backgrounds) ? data.backgrounds : []),
+                        ...DEFAULT_REPO_ASSETS.backgrounds
+                    ])),
+                    sponsors: Array.from(new Set([
+                        ...(Array.isArray(data.sponsors) ? data.sponsors : []),
+                        ...DEFAULT_REPO_ASSETS.sponsors
+                    ]))
+                };
+                populateRepoAssetDropdowns(merged);
+            } catch (_) {
+                // Optional manifest not present
+            }
+        }
+
+        function populateRepoAssetDropdowns(assets) {
+            const fillSelect = (id, list, placeholder) => {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                const prev = sel.value;
+                sel.innerHTML = `<option value="">${placeholder}</option>`;
+                list.forEach(path => {
+                    const opt = document.createElement('option');
+                    opt.value = path;
+                    opt.textContent = path;
+                    sel.appendChild(opt);
+                });
+                if (prev && list.includes(prev)) sel.value = prev;
+            };
+
+            [0, 1, 2].forEach(i => fillSelect(`sponsorRepoSelect${i}`, assets.sponsors, '-- Repo Sponsor Logo --'));
+            fillSelect('lineupRepoSelect', assets.backgrounds, '-- Repo Background / Player Image --');
+            fillSelect('eventPhotoRepoSelect', assets.backgrounds, '-- Repo Player / BG Image --');
+            fillSelect('bannerLogoRepoSelect', assets.sponsors, '-- Repo Partner Logo --');
+        }
+
+        function setMediaSlotMode(slot, mode) {
+            mediaModes[slot] = mode;
+
+            if (slot.startsWith('sponsor')) {
+                const idx = parseInt(slot.replace('sponsor', ''), 10);
+                document.getElementById(`sponsor-mode-repo-${idx}`).classList.toggle('active', mode === 'repo');
+                document.getElementById(`sponsor-mode-local-${idx}`).classList.toggle('active', mode === 'local');
+                document.getElementById(`sponsor-repo-wrap-${idx}`).style.display = mode === 'repo' ? 'flex' : 'none';
+                document.getElementById(`sponsor-local-wrap-${idx}`).style.display = mode === 'local' ? 'flex' : 'none';
+                renderSponsorStrips();
+            } else if (slot === 'bannerLogo') {
+                document.getElementById('banner-logo-mode-local').classList.toggle('active', mode === 'local');
+                document.getElementById('banner-logo-mode-repo').classList.toggle('active', mode === 'repo');
+                document.getElementById('banner-logo-local-wrap').style.display = mode === 'local' ? 'flex' : 'none';
+                document.getElementById('banner-logo-repo-wrap').style.display = mode === 'repo' ? 'flex' : 'none';
+                updateBannerCompanyLogoDisplay();
+            }
+        }
+
+        function setAlertPhotoMode(mode) {
+            mediaModes.eventPhoto = mode;
+            document.getElementById('event-photo-mode-player').classList.toggle('active', mode === 'player');
+            document.getElementById('event-photo-mode-repo').classList.toggle('active', mode === 'repo');
+            document.getElementById('event-photo-mode-local').classList.toggle('active', mode === 'local');
+            document.getElementById('event-photo-repo-wrap').style.display = mode === 'repo' ? 'flex' : 'none';
+            document.getElementById('event-photo-local-wrap').style.display = mode === 'local' ? 'flex' : 'none';
+            generateMatchEvent();
+        }
+
+        function onRepoSelectChange(target, selectEl) {
+            const val = selectEl.value;
+            if (target.startsWith('sponsor')) {
+                const idx = parseInt(target.replace('sponsor', ''), 10);
+                const pathInp = document.getElementById(`sponsorRepoPath${idx}`);
+                if (pathInp && val) pathInp.value = val;
+                renderSponsorStrips();
+            } else if (target === 'lineupBg') {
+                const pathInp = document.getElementById('lineupManualPhotoPath');
+                if (pathInp && val) pathInp.value = val;
+                updateLineupPoster();
+            } else if (target === 'eventPhoto') {
+                const pathInp = document.getElementById('eventPhotoRepoPath');
+                if (pathInp && val) pathInp.value = val;
+                generateMatchEvent();
+            } else if (target === 'bannerLogo') {
+                const pathInp = document.getElementById('bannerLogoRepoPath');
+                if (pathInp && val) pathInp.value = val;
+                updateBannerCompanyLogoDisplay();
+            }
+        }
+
+        function onSponsorRepoPathChange() {
+            renderSponsorStrips();
+        }
+
+        function getActiveSponsorLogos() {
+            return [0, 1, 2].map(idx => {
+                if (mediaModes[`sponsor${idx}`] === 'local') {
+                    return sponsorLocalLogos[idx] || '';
+                }
+                const pathInp = document.getElementById(`sponsorRepoPath${idx}`);
+                const selInp = document.getElementById(`sponsorRepoSelect${idx}`);
+                return (pathInp?.value || '').trim() || (selInp?.value || '').trim();
+            }).filter(Boolean);
+        }
 
         function setPosterFormat(target, formatKey) {
             applyPosterFormat(target, formatKey);
@@ -1087,9 +1353,7 @@
             const canvas = document.getElementById(target === 'lineup' ? 'lineupCanvas' : 'eventCanvas');
             const dimsLabel = document.getElementById(target === 'lineup' ? 'lineupDimsLabel' : 'eventDimsLabel');
 
-            if (dimsLabel) {
-                dimsLabel.textContent = `${preset.width}×${preset.height}`;
-            }
+            if (dimsLabel) dimsLabel.textContent = `${preset.width}×${preset.height}`;
 
             ['SQUARE', 'PORTRAIT', 'STORY'].forEach(k => {
                 const btn = document.getElementById(`${target}-fmt-${k}`);
@@ -1108,7 +1372,7 @@
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    sponsorLogos[index] = e.target.result;
+                    sponsorLocalLogos[index] = e.target.result;
                     renderSponsorStrips();
                 };
                 reader.readAsDataURL(input.files[0]);
@@ -1116,14 +1380,18 @@
         }
 
         function clearSponsorLogo(index) {
-            sponsorLogos[index] = '';
+            sponsorLocalLogos[index] = '';
             const input = document.getElementById(`sponsor${index + 1}Input`);
+            const pathInp = document.getElementById(`sponsorRepoPath${index}`);
+            const selInp = document.getElementById(`sponsorRepoSelect${index}`);
             if (input) input.value = '';
+            if (pathInp) pathInp.value = '';
+            if (selInp) selInp.value = '';
             renderSponsorStrips();
         }
 
         function renderSponsorStrips() {
-            const activeLogos = sponsorLogos.filter(Boolean);
+            const activeLogos = getActiveSponsorLogos();
             ['lineupSponsorStrip', 'eventSponsorStrip'].forEach(stripId => {
                 const strip = document.getElementById(stripId);
                 if (!strip) return;
@@ -1137,6 +1405,7 @@
                     const img = document.createElement('img');
                     img.src = src;
                     img.alt = `Sponsor ${idx + 1}`;
+                    img.onerror = function() { this.style.display = 'none'; };
                     strip.appendChild(img);
                 });
             });
@@ -1310,25 +1579,88 @@
         }
 
         function onBannerCompanyLogoChange(input) {
-            const wrap = document.getElementById('bannerCompanyLogoWrap');
-            const img = document.getElementById('bannerCompanyLogoImg');
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    img.src = e.target.result;
-                    wrap.style.display = 'flex';
+                    bannerLocalLogo = e.target.result;
+                    updateBannerCompanyLogoDisplay();
                 };
                 reader.readAsDataURL(input.files[0]);
             }
         }
 
-        function clearBannerCompanyLogo() {
-            const input = document.getElementById('bannerCompanyLogoInput');
+        function onBannerLogoRepoPathChange() {
+            updateBannerCompanyLogoDisplay();
+        }
+
+        function updateBannerCompanyLogoDisplay() {
             const wrap = document.getElementById('bannerCompanyLogoWrap');
             const img = document.getElementById('bannerCompanyLogoImg');
+            if (!wrap || !img) return;
+
+            let src = '';
+            if (mediaModes.bannerLogo === 'local') {
+                src = bannerLocalLogo;
+            } else {
+                const pathInp = document.getElementById('bannerLogoRepoPath');
+                const selInp = document.getElementById('bannerLogoRepoSelect');
+                src = (pathInp?.value || '').trim() || (selInp?.value || '').trim();
+            }
+
+            if (src) {
+                img.src = src;
+                wrap.style.display = 'flex';
+            } else {
+                img.removeAttribute('src');
+                wrap.style.display = 'none';
+            }
+        }
+
+        function clearBannerCompanyLogo() {
+            bannerLocalLogo = '';
+            const input = document.getElementById('bannerCompanyLogoInput');
+            const pathInp = document.getElementById('bannerLogoRepoPath');
+            const selInp = document.getElementById('bannerLogoRepoSelect');
             if (input) input.value = '';
-            if (img) img.removeAttribute('src');
-            if (wrap) wrap.style.display = 'none';
+            if (pathInp) pathInp.value = '';
+            if (selInp) selInp.value = '';
+            updateBannerCompanyLogoDisplay();
+        }
+
+        function onLineupLocalPhotoChange(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    lineupLocalPhoto = e.target.result;
+                    updateLineupPoster();
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function clearLineupLocalPhoto() {
+            lineupLocalPhoto = '';
+            const inp = document.getElementById('lineupLocalPhotoInput');
+            if (inp) inp.value = '';
+            updateLineupPoster();
+        }
+
+        function onEventLocalPhotoChange(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    eventLocalPhoto = e.target.result;
+                    generateMatchEvent();
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function clearEventLocalPhoto() {
+            eventLocalPhoto = '';
+            const inp = document.getElementById('eventLocalPhotoInput');
+            if (inp) inp.value = '';
+            generateMatchEvent();
         }
 
         function setupResponsiveRescalerEngine() {
@@ -1534,7 +1866,6 @@
                     subsY = yMid;
                 }
                 if ((raw.startsWith('official') || raw === 'team') && (officialsY === null || yMid < officialsY)) {
-                    // Confirm "Team officials" via nearby words or exact match
                     if (raw.startsWith('official')) {
                         officialsY = yMid;
                     } else if (raw === 'team') {
@@ -1555,12 +1886,8 @@
                 for (let i = 0; i < lines.length; i++) {
                     const norm = lines[i].toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
                     const approxY = Math.round(((i + 0.5) / Math.max(1, lines.length)) * h);
-                    if (subsY === null && /\bsubstitutes?\b/.test(norm)) {
-                        subsY = approxY;
-                    }
-                    if (officialsY === null && /\bteam\s+officials?\b/.test(norm)) {
-                        officialsY = approxY;
-                    }
+                    if (subsY === null && /\bsubstitutes?\b/.test(norm)) subsY = approxY;
+                    if (officialsY === null && /\bteam\s+officials?\b/.test(norm)) officialsY = approxY;
                 }
             }
 
@@ -1583,14 +1910,10 @@
                 const r = srcData[i], g = srcData[i + 1], b = srcData[i + 2];
                 const maxC = Math.max(r, g, b);
                 const minC = Math.min(r, g, b);
-                if (r > 165 && g > 165 && b > 165 && (maxC - minC) < 55) {
-                    whitePixels++;
-                }
+                if (r > 165 && g > 165 && b > 165 && (maxC - minC) < 55) whitePixels++;
             }
 
-            if (whitePixels < 10) {
-                return { text: '', hasWhite: false };
-            }
+            if (whitePixels < 10) return { text: '', hasWhite: false };
 
             const scale = 3.5;
             const c = document.createElement('canvas');
@@ -1613,11 +1936,8 @@
             }
             ctx.putImageData(imgData, 0, 0);
 
-            const { data } = await Tesseract.recognize(c, 'eng', {
-                tessedit_pageseg_mode: '7'
-            });
-            const text = (data.text || '').trim();
-            return { text, hasWhite: true };
+            const { data } = await Tesseract.recognize(c, 'eng', { tessedit_pageseg_mode: '7' });
+            return { text: (data.text || '').trim(), hasWhite: true };
         }
 
         async function ocrBadgeNumberAtNatY(natCtx, natY, side) {
@@ -1646,10 +1966,7 @@
             }
             bCtx.putImageData(imgData, 0, 0);
 
-            const { data } = await Tesseract.recognize(bCanvas, 'eng', {
-                tessedit_char_whitelist: '0123456789'
-            });
-
+            const { data } = await Tesseract.recognize(bCanvas, 'eng', { tessedit_char_whitelist: '0123456789' });
             const match = (data.text || '').trim().match(/\b([1-9][0-9]?)\b/);
             return match ? match[1] : '';
         }
@@ -1711,23 +2028,14 @@
                     if (t1.length === 1 && t0.length >= 2) {
                         const surnameMatch = fuzzyTokenMatch(t0, lastName);
                         const initialMatch = firstName.startsWith(t1) || (cTokens.length > 2 && cTokens[1].startsWith(t1));
-                        if (surnameMatch && initialMatch) {
-                            bestScore = Math.max(bestScore, 98);
-                            continue;
-                        }
-                        if (surnameMatch) {
-                            bestScore = Math.max(bestScore, 78);
-                            continue;
-                        }
+                        if (surnameMatch && initialMatch) { bestScore = Math.max(bestScore, 98); continue; }
+                        if (surnameMatch) { bestScore = Math.max(bestScore, 78); continue; }
                     }
 
                     if (t0.length === 1 && t1.length >= 2) {
                         const initialMatch = firstName.startsWith(t0);
                         const surnameMatch = fuzzyTokenMatch(t1, lastName);
-                        if (initialMatch && surnameMatch) {
-                            bestScore = Math.max(bestScore, 95);
-                            continue;
-                        }
+                        if (initialMatch && surnameMatch) { bestScore = Math.max(bestScore, 95); continue; }
                     }
                 }
 
@@ -1758,9 +2066,7 @@
                 const lineMatches = [];
                 for (const p of allPlayers) {
                     const s = scorePlayerAgainstLine(p, line);
-                    if (s >= 65) {
-                        lineMatches.push({ player: p, score: s, matchedLine: line });
-                    }
+                    if (s >= 65) lineMatches.push({ player: p, score: s, matchedLine: line });
                 }
                 if (lineMatches.length) {
                     lineMatches.sort((a, b) => b.score - a.score);
@@ -1769,22 +2075,13 @@
                 }
             }
 
-            if (!bestMatches.length) {
-                return { status: 'none', candidates: [], matchedLine: '' };
-            }
-
+            if (!bestMatches.length) return { status: 'none', candidates: [], matchedLine: '' };
             const topScore = bestMatches[0].score;
             const close = bestMatches.filter(m => m.score >= topScore - 3);
-
             if (close.length === 1 && topScore >= 80) {
                 return { status: 'single', candidates: [close[0].player], matchedLine: close[0].matchedLine };
             }
-
-            return {
-                status: 'ambiguous',
-                candidates: close.map(m => m.player),
-                matchedLine: close[0].matchedLine
-            };
+            return { status: 'ambiguous', candidates: close.map(m => m.player), matchedLine: close[0].matchedLine };
         }
 
         function loadImageFromFile(file) {
@@ -1828,22 +2125,16 @@
             }
 
             let targetPicker = null;
-            if (bucket === 'starter') {
-                targetPicker = startPickers.find(p => p.value === '');
-            } else if (bucket === 'sub') {
-                targetPicker = subPickers.find(p => p.value === '');
-            } else {
-                targetPicker = startPickers.find(p => p.value === '') || subPickers.find(p => p.value === '');
-            }
+            if (bucket === 'starter') targetPicker = startPickers.find(p => p.value === '');
+            else if (bucket === 'sub') targetPicker = subPickers.find(p => p.value === '');
+            else targetPicker = startPickers.find(p => p.value === '') || subPickers.find(p => p.value === '');
 
             if (!targetPicker) return false;
 
             targetPicker.value = playerRef;
             const parts = targetPicker.id.split('_');
             const numInp = document.getElementById(`${parts[0]}_num_${parts[2]}`);
-            if (numInp && shirtNum) {
-                numInp.value = shirtNum;
-            }
+            if (numInp && shirtNum) numInp.value = shirtNum;
             return true;
         }
 
@@ -1902,11 +2193,8 @@
             pendingAmbiguousItems.forEach((item, idx) => {
                 const sel = document.getElementById(`ambig_sel_${idx}`);
                 const chosenRef = sel ? sel.value : '';
-                if (chosenRef) {
-                    assignPlayerToSlot(chosenRef, item.shirtNum, item.bucket || 'any');
-                } else {
-                    remaining.push(item);
-                }
+                if (chosenRef) assignPlayerToSlot(chosenRef, item.shirtNum, item.bucket || 'any');
+                else remaining.push(item);
             });
 
             pendingAmbiguousItems = remaining;
@@ -1931,12 +2219,10 @@
                 statusEl.textContent = 'Please choose a screenshot image first.';
                 return;
             }
-
             if (typeof Tesseract === 'undefined') {
                 statusEl.textContent = 'OCR library not loaded. Check internet access to Tesseract CDN.';
                 return;
             }
-
             if (!allPlayers.length) {
                 statusEl.textContent = 'Player List.csv is empty or not loaded.';
                 return;
@@ -1946,9 +2232,7 @@
             statusEl.textContent = `Scanning left-side headers & ${sideLabel} squad...`;
             pendingAmbiguousItems = [];
 
-            document.querySelectorAll('.squad-picker').forEach(sel => {
-                sel.value = '';
-            });
+            document.querySelectorAll('.squad-picker').forEach(sel => { sel.value = ''; });
 
             try {
                 const img = await loadImageFromFile(fileInput.files[0]);
@@ -1956,13 +2240,10 @@
                 const { subsY, officialsY } = await ocrLeftSideHeaders(natCtx);
                 const badgeCentersY = findBadgeCircleCentersY(natCtx, side);
 
-                // Count how many badge rows sit below the left-side "Substitutes" header (and above "Team officials")
                 let detectedSubsCount = 0;
                 for (const bY of badgeCentersY) {
                     if (officialsY !== null && bY >= officialsY - 8) break;
-                    if (subsY !== null && bY >= subsY - 8) {
-                        detectedSubsCount++;
-                    }
+                    if (subsY !== null && bY >= subsY - 8) detectedSubsCount++;
                 }
                 if (subsY !== null && detectedSubsCount > 0) {
                     const subCountSel = document.getElementById('subCountSelector');
@@ -2058,9 +2339,7 @@
         function buildDropdownDomElements() {
             const startContainer = document.getElementById('startingSelectorsContainer');
             startContainer.innerHTML = '';
-            for (let i = 1; i <= 11; i++) {
-                createSelectorRow(startContainer, i, 'start');
-            }
+            for (let i = 1; i <= 11; i++) createSelectorRow(startContainer, i, 'start');
             adjustSubDropdownCount();
         }
 
@@ -2069,26 +2348,17 @@
             const subContainer = document.getElementById('subSelectorsContainer');
 
             const currentValues = {};
-            subContainer.querySelectorAll('select').forEach(sel => {
-                currentValues[sel.id] = sel.value;
-            });
+            subContainer.querySelectorAll('select').forEach(sel => { currentValues[sel.id] = sel.value; });
             const currentNumbers = {};
-            subContainer.querySelectorAll('input[type="number"]').forEach(inp => {
-                currentNumbers[inp.id] = inp.value;
-            });
+            subContainer.querySelectorAll('input[type="number"]').forEach(inp => { currentNumbers[inp.id] = inp.value; });
 
             subContainer.innerHTML = '';
             for (let i = 1; i <= count; i++) {
                 createSelectorRow(subContainer, i, 'sub');
-
                 const targetSel = document.getElementById(`sub_sel_${i}`);
-                if (targetSel && currentValues[`sub_sel_${i}`]) {
-                    targetSel.value = currentValues[`sub_sel_${i}`];
-                }
+                if (targetSel && currentValues[`sub_sel_${i}`]) targetSel.value = currentValues[`sub_sel_${i}`];
                 const targetInp = document.getElementById(`sub_num_${i}`);
-                if (targetInp && currentNumbers[`sub_num_${i}`]) {
-                    targetInp.value = currentNumbers[`sub_num_${i}`];
-                }
+                if (targetInp && currentNumbers[`sub_num_${i}`]) targetInp.value = currentNumbers[`sub_num_${i}`];
             }
 
             populateAllDropdownOptions();
@@ -2184,7 +2454,7 @@
             select.value = currentVal;
         }
 
-        function handleDropdownExclusion(changedSelect) {
+        function handleDropdownExclusion() {
             populateAllDropdownOptions();
             updateLineupPoster();
         }
@@ -2192,7 +2462,8 @@
         function toggleLineupPhotoSource() {
             const mode = document.getElementById('lineupPhotoSourceMode').value;
             document.getElementById('lineupPhotoPlayerGroup').style.display = (mode === 'player') ? 'flex' : 'none';
-            document.getElementById('lineupPhotoManualGroup').style.display = (mode === 'manual') ? 'flex' : 'none';
+            document.getElementById('lineupPhotoRepoGroup').style.display = (mode === 'repo') ? 'flex' : 'none';
+            document.getElementById('lineupPhotoLocalGroup').style.display = (mode === 'local') ? 'flex' : 'none';
             updateLineupPoster();
         }
 
@@ -2243,22 +2514,13 @@
 
             startersList.innerHTML = '';
             subList.innerHTML = '';
-
-            if (subCount === 0) {
-                subsBlock.style.display = 'none';
-            } else {
-                subsBlock.style.display = 'flex';
-            }
+            subsBlock.style.display = subCount === 0 ? 'none' : 'flex';
 
             const isStory = posterFormats.lineup === 'STORY';
             const isPortrait = posterFormats.lineup === 'PORTRAIT';
 
-            for (let i = 1; i <= 11; i++) {
-                startersList.appendChild(buildPosterPlayerElement(i, 'start', i, 'starter-item'));
-            }
-            for (let i = 1; i <= subCount; i++) {
-                subList.appendChild(buildPosterPlayerElement(i, 'sub', 'Sub', 'sub-item'));
-            }
+            for (let i = 1; i <= 11; i++) startersList.appendChild(buildPosterPlayerElement(i, 'start', i, 'starter-item'));
+            for (let i = 1; i <= subCount; i++) subList.appendChild(buildPosterPlayerElement(i, 'sub', 'Sub', 'sub-item'));
 
             const stylePatchId = 'dynamic-squad-fonts-patch';
             let stylePatch = document.getElementById(stylePatchId);
@@ -2282,58 +2544,49 @@
 
             const imgElement = document.getElementById('lineupPosterFeatureImage');
             const mode = document.getElementById('lineupPhotoSourceMode').value;
+            let src = '';
 
             if (mode === 'player') {
                 const targetRef = document.getElementById('lineupFeaturedPlayerSelect').value;
                 const variant = document.getElementById('lineupImageVariant').value;
-
-                if (targetRef) {
-                    imgElement.src = `Images/${targetRef}/${variant}.jpg`;
-                    imgElement.style.display = 'block';
-                } else {
-                    imgElement.style.display = 'none';
-                }
-            } else {
-                const path = document.getElementById('lineupManualPhotoPath').value;
-                if (path) {
-                    imgElement.src = path;
-                    imgElement.style.display = 'block';
-                } else {
-                    imgElement.style.display = 'none';
-                }
+                if (targetRef) src = `Images/${targetRef}/${variant}.jpg`;
+            } else if (mode === 'repo') {
+                const pathInp = document.getElementById('lineupManualPhotoPath');
+                const selInp = document.getElementById('lineupRepoSelect');
+                src = (pathInp?.value || '').trim() || (selInp?.value || '').trim();
+            } else if (mode === 'local') {
+                src = lineupLocalPhoto;
             }
 
-            imgElement.onerror = function() {
+            if (src) {
+                imgElement.src = src;
+                imgElement.style.display = 'block';
+            } else {
+                imgElement.removeAttribute('src');
                 imgElement.style.display = 'none';
-            };
+            }
 
+            imgElement.onerror = function() { imgElement.style.display = 'none'; };
             applyLineupPhotoAdjustments();
         }
 
         function applyLineupPhotoAdjustments() {
             const img = document.getElementById('lineupPosterFeatureImage');
             const mask = document.getElementById('lineupFadeMask');
-
             const zoom = document.getElementById('lpZoom').value;
             const hori = document.getElementById('lpHori').value;
             const vert = document.getElementById('lpVert').value;
             const fade = document.getElementById('lpFade').value;
 
-            if (img) {
-                img.style.transform = `scale(${zoom}) translate(${hori}px, ${vert}px)`;
-            }
-            if (mask) {
-                mask.style.background = `linear-gradient(180deg, rgba(8,9,10,0.6) 0%, rgba(8,9,10,0.85) ${Math.max(0, Math.min(100, Number(fade)))}%)`;
-            }
+            if (img) img.style.transform = `scale(${zoom}) translate(${hori}px, ${vert}px)`;
+            if (mask) mask.style.background = `linear-gradient(180deg, rgba(8,9,10,0.6) 0%, rgba(8,9,10,0.85) ${Math.max(0, Math.min(100, Number(fade)))}%)`;
         }
 
         function handleAlertTemplateSwitch() {
             const mode = document.getElementById('alertModeSelector').value;
-
             document.getElementById('goalEventFields').style.display = (mode === 'GOAL') ? 'grid' : 'none';
             document.getElementById('subEventFields').style.display = (mode === 'SUB') ? 'grid' : 'none';
             document.getElementById('saveEventFields').style.display = (mode === 'SAVE') ? 'grid' : 'none';
-
             generateMatchEvent();
         }
 
@@ -2346,10 +2599,8 @@
                     const player = allPlayers.find(p => p.ref === picker.value);
                     if (player) {
                         const idParts = picker.id.split('_');
-                        const numInputId = `${idParts[0]}_num_${idParts[2]}`;
-                        const targetInp = document.getElementById(numInputId);
+                        const targetInp = document.getElementById(`${idParts[0]}_num_${idParts[2]}`);
                         const shirtNum = targetInp ? (targetInp.value || '#') : '#';
-
                         lockedSquad.push({
                             ...player,
                             shirtNumber: shirtNum,
@@ -2387,9 +2638,7 @@
             const gkSelect = document.getElementById('gkSelect');
             const chosenGkRef = document.getElementById('manualGkSelector')?.value || '';
             const gkPlayer = lockedSquad.find(p => p.ref === chosenGkRef) || lockedSquad.find(p => (p.role || '').includes('GK'));
-            if (gkSelect && gkPlayer) {
-                gkSelect.value = gkPlayer.ref;
-            }
+            if (gkSelect && gkPlayer) gkSelect.value = gkPlayer.ref;
 
             handleAlertTemplateSwitch();
             alert(`Engine Confirmed! ${lockedSquad.length} team members synchronized to live event alerts.`);
@@ -2411,8 +2660,7 @@
 
             if (minuteBadge) {
                 if (minuteRaw) {
-                    const formattedMin = minuteRaw.endsWith("'") ? minuteRaw : `${minuteRaw}'`;
-                    minuteBadge.textContent = formattedMin;
+                    minuteBadge.textContent = minuteRaw.endsWith("'") ? minuteRaw : `${minuteRaw}'`;
                     minuteBadge.style.display = 'inline-block';
                 } else {
                     minuteBadge.textContent = '';
@@ -2437,50 +2685,53 @@
                 hero.textContent = "GOAL!";
                 const scorerRef = document.getElementById('goalScorerSelect').value;
                 const assistRef = document.getElementById('goalAssistSelect').value;
-
                 focusPlayer = lockedSquad.find(p => p.ref === scorerRef);
                 pText.textContent = focusPlayer ? focusPlayer.name.toUpperCase() : "PLAYER NAME";
-
                 const assistPlayer = lockedSquad.find(p => p.ref === assistRef);
                 dText.textContent = (assistPlayer && assistRef !== 'none') ? `Assist: ${assistPlayer.name}` : "";
                 dText.style.display = (assistPlayer && assistRef !== 'none') ? "inline-block" : "none";
-
             } else if (mode === 'SUB') {
                 header.textContent = "TACTICAL CHANGE";
                 hero.textContent = "SUBSTITUTION";
                 const offRef = document.getElementById('subOffSelect').value;
                 const onRef = document.getElementById('subOnSelect').value;
-
                 const playerOff = lockedSquad.find(p => p.ref === offRef);
                 focusPlayer = lockedSquad.find(p => p.ref === onRef);
-
                 pText.textContent = focusPlayer ? `ON: ${focusPlayer.name.toUpperCase()}` : "PLAYER ON";
                 dText.textContent = playerOff ? `OFF: ${playerOff.name}` : "PLAYER OFF";
                 dText.style.display = "inline-block";
-
             } else if (mode === 'SAVE') {
                 header.textContent = "CRUCIAL MOMENT";
                 hero.textContent = "PENALTY SAVE!";
                 const gkRef = document.getElementById('gkSelect').value;
-
                 focusPlayer = lockedSquad.find(p => p.ref === gkRef);
                 pText.textContent = focusPlayer ? focusPlayer.name.toUpperCase() : "GOALKEEPER";
                 dText.textContent = "";
                 dText.style.display = "none";
             }
 
-            if (focusPlayer) {
-                photoImg.src = `Images/${focusPlayer.ref}/${imageVariant}.jpg`;
+            let alertSrc = '';
+            if (mediaModes.eventPhoto === 'local') {
+                alertSrc = eventLocalPhoto;
+            } else if (mediaModes.eventPhoto === 'repo') {
+                const pathInp = document.getElementById('eventPhotoRepoPath');
+                const selInp = document.getElementById('eventPhotoRepoSelect');
+                alertSrc = (pathInp?.value || '').trim() || (selInp?.value || '').trim();
+            } else if (focusPlayer) {
+                alertSrc = `Images/${focusPlayer.ref}/${imageVariant}.jpg`;
+            }
+
+            if (alertSrc) {
+                photoImg.src = alertSrc;
                 photoImg.style.display = "block";
             } else {
+                photoImg.removeAttribute('src');
                 photoImg.style.display = "none";
             }
 
-            photoImg.onerror = function() {
-                photoImg.style.display = "none";
-            };
-
+            photoImg.onerror = function() { photoImg.style.display = "none"; };
             applyEventPhotoAdjustments();
+            updateBannerCompanyLogoDisplay();
 
             const nameTarget = document.getElementById('eventSponsorName');
             const labelTarget = document.getElementById('eventSponsorLabel');
@@ -2497,18 +2748,13 @@
         function applyEventPhotoAdjustments() {
             const img = document.getElementById('eventPlayerPhoto');
             const mask = document.getElementById('alertFadeMask');
-
             const zoom = document.getElementById('evZoom').value;
             const hori = document.getElementById('evHori').value;
             const vert = document.getElementById('evVert').value;
             const fade = document.getElementById('evFade').value;
 
-            if (img) {
-                img.style.transform = `scale(${zoom}) translate(${hori}px, ${vert}px)`;
-            }
-            if (mask) {
-                mask.style.background = `linear-gradient(90deg, var(--canvas-bg) 0%, rgba(8,9,10,0.75) ${fade}%, transparent 100%)`;
-            }
+            if (img) img.style.transform = `scale(${zoom}) translate(${hori}px, ${vert}px)`;
+            if (mask) mask.style.background = `linear-gradient(90deg, var(--canvas-bg) 0%, rgba(8,9,10,0.75) ${fade}%, transparent 100%)`;
         }
 
         function downloadGraphic(canvasId, nameString) {
