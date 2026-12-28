@@ -290,9 +290,16 @@
             pointer-events: none;
         }
         .photo-layer img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: auto;
+            height: auto;
+            min-width: 100%;
+            min-height: 100%;
+            max-width: none;
+            max-height: none;
+            transform: translate(-50%, -50%) scale(1);
             transform-origin: center center;
         }
         .photo-overlay {
@@ -1021,7 +1028,7 @@
             const z = document.getElementById('photoZoom').value;
             const x = document.getElementById('photoX').value;
             const y = document.getElementById('photoY').value;
-            img.style.transform = `scale(${z}) translate(${x}px, ${y}px)`;
+            img.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${z})`;
         }
 
         function updatePoster() {
@@ -1095,14 +1102,62 @@
             const canvasEl = document.getElementById('posterCanvas');
             const preset = FORMATS[currentFormat] || FORMATS.SQUARE;
             const prevTransform = canvasEl.style.transform;
+
+            // Snapshot rendered dimensions of non-photo images (club badge, sponsor logo)
+            // before clearing the responsive preview transform.
+            const liveImgs = Array.from(canvasEl.querySelectorAll('img')).filter(img => img.id !== 'posterPlayerPhoto');
+            const liveRects = new Map(liveImgs.map(img => [img.id || img.src, img.getBoundingClientRect()]));
+
             canvasEl.style.transform = 'none';
-            window.scrollTo(0, 0);
 
             html2canvas(canvasEl, {
                 useCORS: true,
+                allowTaint: true,
                 scale: 1,
                 width: preset.width,
-                height: preset.height
+                height: preset.height,
+                windowWidth: preset.width,
+                windowHeight: preset.height,
+                scrollX: 0,
+                scrollY: 0,
+                onclone: (doc) => {
+                    const clonedCanvas = doc.getElementById('posterCanvas');
+                    if (clonedCanvas) {
+                        clonedCanvas.style.transform = 'none';
+                        clonedCanvas.style.width = `${preset.width}px`;
+                        clonedCanvas.style.height = `${preset.height}px`;
+                    }
+
+                    // Keep the player photo at its natural aspect ratio (never stretched)
+                    const clonedPhoto = doc.getElementById('posterPlayerPhoto');
+                    if (clonedPhoto && clonedPhoto.naturalWidth && clonedPhoto.naturalHeight) {
+                        const layer = clonedPhoto.parentElement;
+                        const boxW = layer ? layer.clientWidth : preset.width;
+                        const boxH = layer ? layer.clientHeight : preset.height;
+                        const coverScale = Math.max(boxW / clonedPhoto.naturalWidth, boxH / clonedPhoto.naturalHeight);
+                        const zoom = parseFloat(document.getElementById('photoZoom').value) || 1;
+                        const x = parseFloat(document.getElementById('photoX').value) || 0;
+                        const y = parseFloat(document.getElementById('photoY').value) || 0;
+
+                        clonedPhoto.style.left = '50%';
+                        clonedPhoto.style.top = '50%';
+                        clonedPhoto.style.width = `${clonedPhoto.naturalWidth}px`;
+                        clonedPhoto.style.height = `${clonedPhoto.naturalHeight}px`;
+                        clonedPhoto.style.minWidth = '0';
+                        clonedPhoto.style.minHeight = '0';
+                        clonedPhoto.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${coverScale * zoom})`;
+                    }
+
+                    // Preserve club badge & sponsor logo aspect ratios inside flex boxes
+                    doc.querySelectorAll('#posterCanvas img').forEach((img) => {
+                        if (img.id === 'posterPlayerPhoto') return;
+                        const rect = liveRects.get(img.id || img.src);
+                        if (rect && rect.width && rect.height) {
+                            img.style.width = `${rect.width}px`;
+                            img.style.height = `${rect.height}px`;
+                        }
+                    });
+                }
             }).then(canvas => {
                 canvasEl.style.transform = prevTransform;
                 const playerName = (document.getElementById('posterPlayerName').textContent || 'Player').replace(/\s+/g, '_');
@@ -1110,6 +1165,8 @@
                 link.download = `Sponsor_Poster_${playerName}_${preset.width}x${preset.height}.jpg`;
                 link.href = canvas.toDataURL('image/jpeg', 0.95);
                 link.click();
+            }).catch(() => {
+                canvasEl.style.transform = prevTransform;
             });
         }
     </script>
