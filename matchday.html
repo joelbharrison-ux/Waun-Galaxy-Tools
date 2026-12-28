@@ -780,7 +780,7 @@
                             <select id="sponsorRepoSelect0" onchange="onRepoSelectChange('sponsor0', this)"></select>
                             <button type="button" class="clear-btn" onclick="clearSponsorLogo(0)">✕</button>
                         </div>
-                        <input type="text" id="sponsorRepoPath0" placeholder="Custom repo path (e.g. Images/Sponsors/s1.png)" oninput="onSponsorRepoPathChange(0)">
+                        <input type="text" id="sponsorRepoPath0" placeholder="Images\Sponsor Logos\logo.png" oninput="onSponsorRepoPathChange(0)">
                     </div>
                     <div id="sponsor-local-wrap-0" style="display:none;" class="media-slot-row">
                         <input type="file" id="sponsor1Input" accept="image/*" onchange="onSponsorLogoChange(0, this)">
@@ -802,7 +802,7 @@
                             <select id="sponsorRepoSelect1" onchange="onRepoSelectChange('sponsor1', this)"></select>
                             <button type="button" class="clear-btn" onclick="clearSponsorLogo(1)">✕</button>
                         </div>
-                        <input type="text" id="sponsorRepoPath1" placeholder="Custom repo path (e.g. Images/Sponsors/s2.png)" oninput="onSponsorRepoPathChange(1)">
+                        <input type="text" id="sponsorRepoPath1" placeholder="Images\Sponsor Logos\logo.png" oninput="onSponsorRepoPathChange(1)">
                     </div>
                     <div id="sponsor-local-wrap-1" style="display:none;" class="media-slot-row">
                         <input type="file" id="sponsor2Input" accept="image/*" onchange="onSponsorLogoChange(1, this)">
@@ -824,7 +824,7 @@
                             <select id="sponsorRepoSelect2" onchange="onRepoSelectChange('sponsor2', this)"></select>
                             <button type="button" class="clear-btn" onclick="clearSponsorLogo(2)">✕</button>
                         </div>
-                        <input type="text" id="sponsorRepoPath2" placeholder="Custom repo path (e.g. Images/Sponsors/s3.png)" oninput="onSponsorRepoPathChange(2)">
+                        <input type="text" id="sponsorRepoPath2" placeholder="Images\Sponsor Logos\logo.png" oninput="onSponsorRepoPathChange(2)">
                     </div>
                     <div id="sponsor-local-wrap-2" style="display:none;" class="media-slot-row">
                         <input type="file" id="sponsor3Input" accept="image/*" onchange="onSponsorLogoChange(2, this)">
@@ -1038,7 +1038,7 @@
                                     <select id="bannerLogoRepoSelect" onchange="onRepoSelectChange('bannerLogo', this)"></select>
                                     <button type="button" class="clear-btn" onclick="clearBannerCompanyLogo()">✕</button>
                                 </div>
-                                <input type="text" id="bannerLogoRepoPath" placeholder="e.g. Images/Sponsors/partner.png" oninput="onBannerLogoRepoPathChange()">
+                                <input type="text" id="bannerLogoRepoPath" placeholder="Images\Sponsor Logos\partner.png" oninput="onBannerLogoRepoPathChange()">
                             </div>
                         </div>
                     </div>
@@ -1155,6 +1155,8 @@
             STORY:    { width: 1080, height: 1920, className: 'fmt-story' }
         };
 
+        const SPONSOR_LOGOS_DIR = 'Images/Sponsor Logos/';
+
         const DEFAULT_REPO_ASSETS = {
             backgrounds: [
                 'Images/WG1/HS.jpg',
@@ -1165,10 +1167,9 @@
                 'Images/Other/WaunG.png'
             ],
             sponsors: [
-                'Images/Sponsors/sponsor1.png',
-                'Images/Sponsors/sponsor2.png',
-                'Images/Sponsors/sponsor3.png',
-                'WaunG.png'
+                `${SPONSOR_LOGOS_DIR}sponsor1.png`,
+                `${SPONSOR_LOGOS_DIR}sponsor2.png`,
+                `${SPONSOR_LOGOS_DIR}sponsor3.png`
             ]
         };
 
@@ -1200,6 +1201,17 @@
             'July', 'August', 'September', 'October', 'November', 'December'
         ];
 
+        function normalizeRepoAssetPath(rawPath) {
+            if (!rawPath) return '';
+            const normalized = String(rawPath).trim().replace(/\\/g, '/').replace(/^\.\//, '');
+            if (!normalized) return '';
+            if (/^(https?:\/\/|data:|blob:)/i.test(normalized)) return normalized;
+            if (!normalized.includes('/')) {
+                return `${SPONSOR_LOGOS_DIR}${normalized}`;
+            }
+            return normalized;
+        }
+
         window.onload = async function() {
             populateSubCountSelector();
             populateRepoAssetDropdowns(DEFAULT_REPO_ASSETS);
@@ -1227,29 +1239,88 @@
             generateMatchEvent();
         };
 
+        async function discoverSponsorFolderFiles() {
+            const found = [];
+            const imageExtRegex = /\.(png|jpe?g|webp|gif|svg)$/i;
+            const cacheBust = '?v=' + new Date().getTime();
+
+            // 1. Optional folder manifest: Images/Sponsor Logos/manifest.json
+            try {
+                const resp = await fetch(`${encodeURI(SPONSOR_LOGOS_DIR)}manifest.json${cacheBust}`);
+                if (resp.ok) {
+                    const json = await resp.json();
+                    const list = Array.isArray(json) ? json : (Array.isArray(json.files) ? json.files : []);
+                    list.forEach(item => {
+                        const path = normalizeRepoAssetPath(typeof item === 'string' ? item : item?.path || item?.name || '');
+                        if (path && imageExtRegex.test(path)) found.push(path);
+                    });
+                }
+            } catch (_) {}
+
+            // 2. HTML directory listing (when enabled by server)
+            try {
+                const resp = await fetch(`${encodeURI(SPONSOR_LOGOS_DIR)}${cacheBust}`);
+                if (resp.ok) {
+                    const contentType = resp.headers.get('content-type') || '';
+                    const html = await resp.text();
+                    if (contentType.includes('text/html') || /<a\s+href=/i.test(html)) {
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        doc.querySelectorAll('a[href]').forEach(a => {
+                            const href = decodeURIComponent(a.getAttribute('href') || '').split('?')[0];
+                            if (!href || href.endsWith('/') || href.startsWith('..')) return;
+                            const cleanName = href.replace(/\\/g, '/').split('/').pop();
+                            if (cleanName && imageExtRegex.test(cleanName)) {
+                                found.push(`${SPONSOR_LOGOS_DIR}${cleanName}`);
+                            }
+                        });
+                    }
+                }
+            } catch (_) {}
+
+            return Array.from(new Set(found));
+        }
+
         async function loadRepoMediaManifest() {
+            let manifestSponsors = [];
+            let manifestBackgrounds = [];
+
             try {
                 const resp = await fetch('media-manifest.json?v=' + new Date().getTime());
-                if (!resp.ok) return;
-                const data = await resp.json();
-                const merged = {
-                    backgrounds: Array.from(new Set([
-                        ...(Array.isArray(data.backgrounds) ? data.backgrounds : []),
-                        ...DEFAULT_REPO_ASSETS.backgrounds
-                    ])),
-                    sponsors: Array.from(new Set([
-                        ...(Array.isArray(data.sponsors) ? data.sponsors : []),
-                        ...DEFAULT_REPO_ASSETS.sponsors
-                    ]))
-                };
-                populateRepoAssetDropdowns(merged);
-            } catch (_) {
-                // Optional manifest not present
-            }
+                if (resp.ok) {
+                    const data = await resp.json();
+                    manifestBackgrounds = Array.isArray(data.backgrounds)
+                        ? data.backgrounds.map(normalizeRepoAssetPath).filter(Boolean)
+                        : [];
+                    const rawSponsors = [
+                        ...(Array.isArray(data.sponsorLogos) ? data.sponsorLogos : []),
+                        ...(Array.isArray(data.sponsors) ? data.sponsors : [])
+                    ];
+                    manifestSponsors = rawSponsors.map(normalizeRepoAssetPath).filter(Boolean);
+                }
+            } catch (_) {}
+
+            const folderSponsors = await discoverSponsorFolderFiles();
+            const isInSponsorFolder = p => p.toLowerCase().startsWith(SPONSOR_LOGOS_DIR.toLowerCase());
+
+            const folderOnly = folderSponsors.filter(isInSponsorFolder);
+            const manifestFolderOnly = manifestSponsors.filter(isInSponsorFolder);
+            const defaultFolderOnly = DEFAULT_REPO_ASSETS.sponsors.filter(isInSponsorFolder);
+
+            const mergedSponsors = folderOnly.length
+                ? Array.from(new Set([...folderOnly, ...manifestFolderOnly]))
+                : (manifestFolderOnly.length
+                    ? Array.from(new Set(manifestFolderOnly))
+                    : defaultFolderOnly);
+
+            const merged = {
+                backgrounds: Array.from(new Set([...manifestBackgrounds, ...DEFAULT_REPO_ASSETS.backgrounds])),
+                sponsors: mergedSponsors
+            };
+            populateRepoAssetDropdowns(merged);
         }
 
         function populateRepoAssetDropdowns(assets) {
-            const fillSelect = (id, list, placeholder) => {
+            const fillSelect = (id, list, placeholder, formatLabel) => {
                 const sel = document.getElementById(id);
                 if (!sel) return;
                 const prev = sel.value;
@@ -1257,16 +1328,24 @@
                 list.forEach(path => {
                     const opt = document.createElement('option');
                     opt.value = path;
-                    opt.textContent = path;
+                    opt.textContent = formatLabel ? formatLabel(path) : path;
                     sel.appendChild(opt);
                 });
                 if (prev && list.includes(prev)) sel.value = prev;
             };
 
-            [0, 1, 2].forEach(i => fillSelect(`sponsorRepoSelect${i}`, assets.sponsors, '-- Repo Sponsor Logo --'));
+            const formatSponsorLabel = (path) => {
+                const normalized = normalizeRepoAssetPath(path);
+                if (normalized.toLowerCase().startsWith(SPONSOR_LOGOS_DIR.toLowerCase())) {
+                    return normalized.slice(SPONSOR_LOGOS_DIR.length);
+                }
+                return normalized;
+            };
+
+            [0, 1, 2].forEach(i => fillSelect(`sponsorRepoSelect${i}`, assets.sponsors, '-- Sponsor Logos Folder --', formatSponsorLabel));
             fillSelect('lineupRepoSelect', assets.backgrounds, '-- Repo Background / Player Image --');
             fillSelect('eventPhotoRepoSelect', assets.backgrounds, '-- Repo Player / BG Image --');
-            fillSelect('bannerLogoRepoSelect', assets.sponsors, '-- Repo Partner Logo --');
+            fillSelect('bannerLogoRepoSelect', assets.sponsors, '-- Sponsor Logos Folder --', formatSponsorLabel);
         }
 
         function setMediaSlotMode(slot, mode) {
@@ -1299,7 +1378,7 @@
         }
 
         function onRepoSelectChange(target, selectEl) {
-            const val = selectEl.value;
+            const val = normalizeRepoAssetPath(selectEl.value);
             if (target.startsWith('sponsor')) {
                 const idx = parseInt(target.replace('sponsor', ''), 10);
                 const pathInp = document.getElementById(`sponsorRepoPath${idx}`);
@@ -1331,7 +1410,8 @@
                 }
                 const pathInp = document.getElementById(`sponsorRepoPath${idx}`);
                 const selInp = document.getElementById(`sponsorRepoSelect${idx}`);
-                return (pathInp?.value || '').trim() || (selInp?.value || '').trim();
+                const raw = (pathInp?.value || '').trim() || (selInp?.value || '').trim();
+                return normalizeRepoAssetPath(raw);
             }).filter(Boolean);
         }
 
@@ -1604,7 +1684,8 @@
             } else {
                 const pathInp = document.getElementById('bannerLogoRepoPath');
                 const selInp = document.getElementById('bannerLogoRepoSelect');
-                src = (pathInp?.value || '').trim() || (selInp?.value || '').trim();
+                const raw = (pathInp?.value || '').trim() || (selInp?.value || '').trim();
+                src = normalizeRepoAssetPath(raw);
             }
 
             if (src) {
@@ -2553,7 +2634,7 @@
             } else if (mode === 'repo') {
                 const pathInp = document.getElementById('lineupManualPhotoPath');
                 const selInp = document.getElementById('lineupRepoSelect');
-                src = (pathInp?.value || '').trim() || (selInp?.value || '').trim();
+                src = normalizeRepoAssetPath((pathInp?.value || '').trim() || (selInp?.value || '').trim());
             } else if (mode === 'local') {
                 src = lineupLocalPhoto;
             }
@@ -2599,7 +2680,8 @@
                     const player = allPlayers.find(p => p.ref === picker.value);
                     if (player) {
                         const idParts = picker.id.split('_');
-                        const targetInp = document.getElementById(`${idParts[0]}_num_${idParts[2]}`);
+                        const numInputId = `${idParts[0]}_num_${idParts[2]}`;
+                        const targetInp = document.getElementById(numInputId);
                         const shirtNum = targetInp ? (targetInp.value || '#') : '#';
                         lockedSquad.push({
                             ...player,
@@ -2716,7 +2798,7 @@
             } else if (mediaModes.eventPhoto === 'repo') {
                 const pathInp = document.getElementById('eventPhotoRepoPath');
                 const selInp = document.getElementById('eventPhotoRepoSelect');
-                alertSrc = (pathInp?.value || '').trim() || (selInp?.value || '').trim();
+                alertSrc = normalizeRepoAssetPath((pathInp?.value || '').trim() || (selInp?.value || '').trim());
             } else if (focusPlayer) {
                 alertSrc = `Images/${focusPlayer.ref}/${imageVariant}.jpg`;
             }

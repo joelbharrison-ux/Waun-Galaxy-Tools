@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waunarlwydd Galaxy - Player List Sync & Age Filter</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&display=swap');
+
+        :root {
+            --dark-bg: #1a1d20;
+            --panel-bg: #22262a;
+            --card-bg: #16191c;
+            --border: #2d3238;
+            --accent-green: #2db92d;
+            --danger-red: #ef4444;
+            --warning-amber: #f59e0b;
+            --text-light: #ffffff;
+            --text-muted: #a0a5a1;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+            margin: 0;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        @media (min-width: 768px) {
+            header {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        h2 {
+            margin: 0 0 12px 0;
+            font-size: 14px;
+            text-transform: uppercase;
+            color: var(--accent-green);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+        }
+
+        .btn {
+            background-color: var(--accent-green);
+            color: #000;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 11px;
+            text-decoration: none;
+            text-align: center;
+            font-family: 'Montserrat', sans-serif;
+        }
+        .btn-secondary {
+            background-color: #3a4149;
+            color: #fff;
+        }
+        .btn-danger {
+            background-color: var(--danger-red);
+            color: #fff;
+        }
+        .btn-small {
+            padding: 6px 10px;
+            font-size: 10px;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .panel {
+            background-color: var(--panel-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+        @media (min-width: 900px) {
+            .controls-grid {
+                grid-template-columns: 1fr 1fr 220px auto;
+                align-items: end;
+            }
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .field label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        input[type="file"],
+        input[type="date"],
+        input[type="text"] {
+            padding: 8px 10px;
+            border-radius: 4px;
+            border: 1px solid #3a4149;
+            background-color: var(--card-bg);
+            color: var(--text-light);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 12px;
+            width: 100%;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+        .stat-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: 900;
+            margin-top: 4px;
+            color: var(--text-light);
+        }
+        .stat-card.green .stat-value { color: var(--accent-green); }
+        .stat-card.amber .stat-value { color: var(--warning-amber); }
+        .stat-card.red .stat-value { color: var(--danger-red); }
+
+        .section-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--card-bg);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #24292f;
+            vertical-align: middle;
+        }
+        th {
+            background-color: #111315;
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255, 255, 255, 0.02); }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-active { background: rgba(45, 185, 45, 0.18); color: #4ade80; }
+        .badge-inactive { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+        .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .checkbox-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent-green);
+            cursor: pointer;
+        }
+        .checkbox-label.danger input[type="checkbox"] {
+            accent-color: var(--danger-red);
+        }
+
+        .status-msg {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 10px;
+        }
+
+        .empty-state {
+            padding: 20px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .submit-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: var(--panel-bg);
+            border: 1px solid var(--accent-green);
+            border-radius: 12px;
+            padding: 16px 20px;
+            position: sticky;
+            bottom: 15px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Player List Sync &amp; Age Filter (16+)</h1>
+        <a href="index.html" class="btn btn-secondary">← Back to Dashboard</a>
+    </header>
+
+    <div class="panel">
+        <h2>1. Load Files</h2>
+        <div class="controls-grid">
+            <div class="field">
+                <label for="resultsFileInput">Results Sheet (Results.xls / .xlsx)</label>
+                <input type="file" id="resultsFileInput" accept=".xls,.xlsx,.csv">
+            </div>
+            <div class="field">
+                <label for="playerListFileInput">Current Player List (Player List.csv)</label>
+                <input type="file" id="playerListFileInput" accept=".csv">
+            </div>
+            <div class="field">
+                <label for="refDateInput">Age Reference Date</label>
+                <input type="date" id="refDateInput">
+            </div>
+            <button type="button" class="btn" id="compareBtn" onclick="runComparison()">Compare Files</button>
+        </div>
+        <div class="status-msg" id="statusMsg">Upload <strong>Results.xls</strong> and <strong>Player List.csv</strong> (or place Player List.csv in the same folder), then click <strong>Compare Files</strong>.</div>
+    </div>
+
+    <div id="resultsContainer" style="display:none;">
+        <div class="stats-bar">
+            <div class="stat-card">
+                <div class="stat-label">Results Total</div>
+                <div class="stat-value" id="statResultsTotal">0</div>
+            </div>
+            <div class="stat-card amber">
+                <div class="stat-label">Filtered Under 16</div>
+                <div class="stat-value" id="statUnder16">0</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">Eligible (16+) Matched</div>
+                <div class="stat-value" id="statMatched">0</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">New Eligible Players</div>
+                <div class="stat-value" id="statNew">0</div>
+            </div>
+            <div class="stat-card red">
+                <div class="stat-label">Missing from Results</div>
+                <div class="stat-value" id="statMissing">0</div>
+            </div>
+        </div>
+
+        <!-- New Eligible Players -->
+        <div class="panel">
+            <div class="section-actions">
+                <h2 style="margin:0; border:none; padding:0;">2. New Eligible Players (16+ on Results, Not in Player List)</h2>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-secondary btn-small" onclick="toggleAllNew(true)">Select All</button>
+                    <button type="button" class="btn btn-secondary btn-small" onclick="toggleAllNew(false)">Deselect All</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Add</th>
+                            <th>New ID</th>
+                            <th>COMET Name</th>
+                            <th>DOB</th>
+                            <th>Age</th>
+                            <th>Status</th>
+                            <th>Line Up Name</th>
+                            <th>Sponsor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="newPlayersBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Missing Players -->
+        <div class="panel">
+            <div class="section-actions">
+                <h2 style="margin:0; border:none; padding:0;">3. Players in Player List Not Found on Eligible Results</h2>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-danger btn-small" onclick="toggleAllMissing(true)">Mark All Inactive</button>
+                    <button type="button" class="btn btn-secondary btn-small" onclick="toggleAllMissing(false)">Keep All Active</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Inactive?</th>
+                            <th>ID</th>
+                            <th>COMET Name</th>
+                            <th>Line Up Name</th>
+                            <th>Sponsor</th>
+                            <th>Resulting Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="missingPlayersBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Matched Active Players -->
+        <div class="panel">
+            <h2>4. Matched Players (Automatically Marked Active)</h2>
+            <div class="table-wrap" style="max-height: 300px; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>COMET Name</th>
+                            <th>Line Up Name</th>
+                            <th>Sponsor</th>
+                            <th>Age</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="matchedPlayersBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sticky Submit Bar -->
+        <div class="submit-bar">
+            <div style="font-size:12px; color:#d1d5db;" id="submitSummary">Ready to export updated <strong>Player List.csv</strong>.</div>
+            <button type="button" class="btn" onclick="submitAndDownloadCsv()">Submit &amp; Download Updated Player List.csv</button>
+        </div>
+    </div>
+
+    <script>
+        let currentPlayerList = [];
+        let matchedPlayers = [];
+        let newEligiblePlayers = [];
+        let missingPlayers = [];
+        let maxWgNumber = 0;
+
+        window.onload = async function() {
+            const today = new Date();
+            const iso = today.toISOString().split('T')[0];
+            document.getElementById('refDateInput').value = iso;
+
+            // Try auto-loading Player List.csv from the same directory
+            try {
+                const resp = await fetch('Player List.csv?v=' + Date.now());
+                if (resp.ok) {
+                    const text = await resp.text();
+                    currentPlayerList = parsePlayerListCsv(text);
+                    document.getElementById('statusMsg').innerHTML =
+                        `Auto-loaded <strong>Player List.csv</strong> (${currentPlayerList.length} players). Upload <strong>Results.xls</strong> and click <strong>Compare Files</strong>.`;
+                }
+            } catch (_) {
+                // Silent fallback to manual upload
+            }
+        };
+
+        function normalizeName(str) {
+            return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        }
+
+        function splitCsvLine(line, separator = ',') {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === separator && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += ch;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function parsePlayerListCsv(text) {
+            const clean = text.replace(/^\uFEFF/, '').replace(/\r/g, '');
+            const lines = clean.split('\n').filter(l => l.trim() !== '');
+            if (lines.length < 2) return [];
+
+            const separator = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+            const headers = splitCsvLine(lines[0], separator).map(h => h.toLowerCase().trim());
+
+            const idxOf = (...names) => {
+                for (const n of names) {
+                    const i = headers.indexOf(n);
+                    if (i !== -1) return i;
+                }
+                return -1;
+            };
+
+            const idIdx = idxOf('id', 'ref');
+            const cometIdx = idxOf('comet name', 'name');
+            const lineupIdx = idxOf('line up name', 'lineup name');
+            const sponsorIdx = idxOf('sponsor');
+            const activeIdx = idxOf('active');
+
+            const rows = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = splitCsvLine(lines[i], separator);
+                if (!cols.some(c => c !== '')) continue;
+                rows.push({
+                    id: idIdx !== -1 ? (cols[idIdx] || '') : '',
+                    cometName: cometIdx !== -1 ? (cols[cometIdx] || '') : '',
+                    lineUpName: lineupIdx !== -1 ? (cols[lineupIdx] || '') : '',
+                    sponsor: sponsorIdx !== -1 ? (cols[sponsorIdx] || '') : '',
+                    active: activeIdx !== -1 ? (cols[activeIdx] || '') : 'Active'
+                });
+            }
+            return rows;
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
+        }
+
+        function readSpreadsheetFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const sheetName = wb.SheetNames[0];
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+                    resolve(rows);
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function parseDob(rawDob) {
+            if (rawDob === null || rawDob === undefined || rawDob === '') return null;
+
+            // Excel serial date number
+            if (typeof rawDob === 'number') {
+                const utcDays = Math.floor(rawDob - 25569);
+                const d = new Date(utcDays * 86400 * 1000);
+                return Number.isNaN(d.getTime()) ? null : d;
+            }
+
+            const str = String(rawDob).trim();
+            // DD.MM.YYYY or DD/MM/YYYY or DD-MM-YYYY
+            let m = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+            if (m) {
+                const day = parseInt(m[1], 10);
+                const month = parseInt(m[2], 10) - 1;
+                const year = parseInt(m[3], 10);
+                return new Date(year, month, day);
+            }
+
+            // YYYY-MM-DD
+            m = str.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
+            if (m) {
+                const year = parseInt(m[1], 10);
+                const month = parseInt(m[2], 10) - 1;
+                const day = parseInt(m[3], 10);
+                return new Date(year, month, day);
+            }
+
+            const fallback = new Date(str);
+            return Number.isNaN(fallback.getTime()) ? null : fallback;
+        }
+
+        function formatDobDisplay(rawDob, parsedDate) {
+            if (parsedDate) {
+                const dd = String(parsedDate.getDate()).padStart(2, '0');
+                const mm = String(parsedDate.getMonth() + 1).padStart(2, '0');
+                const yyyy = parsedDate.getFullYear();
+                return `${dd}.${mm}.${yyyy}`;
+            }
+            return String(rawDob || '');
+        }
+
+        function calculateAge(dobDate, refDate) {
+            if (!dobDate || !refDate) return null;
+            let age = refDate.getFullYear() - dobDate.getFullYear();
+            const mDiff = refDate.getMonth() - dobDate.getMonth();
+            if (mDiff < 0 || (mDiff === 0 && refDate.getDate() < dobDate.getDate())) {
+                age--;
+            }
+            return age;
+        }
+
+        async function runComparison() {
+            const resultsInput = document.getElementById('resultsFileInput');
+            const playerInput = document.getElementById('playerListFileInput');
+            const statusEl = document.getElementById('statusMsg');
+
+            if (!resultsInput.files || !resultsInput.files[0]) {
+                statusEl.innerHTML = '<span style="color:#f87171;">Please select <strong>Results.xls</strong> first.</span>';
+                return;
+            }
+
+            if (playerInput.files && playerInput.files[0]) {
+                const csvText = await readFileAsText(playerInput.files[0]);
+                currentPlayerList = parsePlayerListCsv(csvText);
+            }
+
+            if (!currentPlayerList.length) {
+                statusEl.innerHTML = '<span style="color:#f87171;">Please upload <strong>Player List.csv</strong>.</span>';
+                return;
+            }
+
+            const refDateVal = document.getElementById('refDateInput').value;
+            const refDate = refDateVal ? new Date(refDateVal + 'T00:00:00') : new Date();
+
+            let rawResults = [];
+            try {
+                rawResults = await readSpreadsheetFile(resultsInput.files[0]);
+            } catch (err) {
+                console.error(err);
+                statusEl.innerHTML = '<span style="color:#f87171;">Could not read Results file. Make sure it is a valid .xls, .xlsx, or .csv file.</span>';
+                return;
+            }
+
+            // Track max WG number for new player IDs
+            maxWgNumber = 0;
+            currentPlayerList.forEach(p => {
+                const m = String(p.id || '').match(/^WG(\d+)$/i);
+                if (m) {
+                    const n = parseInt(m[1], 10);
+                    if (n > maxWgNumber) maxWgNumber = n;
+                }
+            });
+
+            // Filter results for age >= 16
+            const eligibleResults = [];
+            let under16Count = 0;
+
+            rawResults.forEach(row => {
+                const name = String(row['Name'] || row['COMET Name'] || '').trim();
+                if (!name) return;
+                const rawDob = row['DOB'];
+                const dobDate = parseDob(rawDob);
+                const age = calculateAge(dobDate, refDate);
+                if (age === null || age < 16) {
+                    under16Count++;
+                    return;
+                }
+                eligibleResults.push({
+                    cometId: row['ID'] || '',
+                    name,
+                    dobDisplay: formatDobDisplay(rawDob, dobDate),
+                    age,
+                    status: String(row['Status'] || '').trim()
+                });
+            });
+
+            // Build lookup of eligible results by normalized name
+            const eligibleByName = new Map();
+            eligibleResults.forEach(r => {
+                const key = normalizeName(r.name);
+                if (!eligibleByName.has(key)) eligibleByName.set(key, r);
+            });
+
+            // Build lookup of existing player list by normalized COMET Name / Line Up Name
+            const existingKeys = new Set();
+            matchedPlayers = [];
+            missingPlayers = [];
+
+            currentPlayerList.forEach(p => {
+                const cKey = normalizeName(p.cometName);
+                const lKey = normalizeName(p.lineUpName);
+                if (cKey) existingKeys.add(cKey);
+                if (lKey) existingKeys.add(lKey);
+
+                const match = eligibleByName.get(cKey) || eligibleByName.get(lKey);
+                if (match) {
+                    matchedPlayers.push({ ...p, age: match.age });
+                } else {
+                    const wasInactive = String(p.active || '').trim().toLowerCase() === 'inactive';
+                    missingPlayers.push({ ...p, markInactive: wasInactive });
+                }
+            });
+
+            // Find new eligible players not in Player List
+            newEligiblePlayers = [];
+            let nextNum = maxWgNumber + 1;
+            eligibleByName.forEach((r, key) => {
+                if (!existingKeys.has(key)) {
+                    newEligiblePlayers.push({
+                        include: true,
+                        newId: `WG${nextNum++}`,
+                        cometName: r.name,
+                        dobDisplay: r.dobDisplay,
+                        age: r.age,
+                        status: r.status,
+                        lineUpName: r.name,
+                        sponsor: ''
+                    });
+                }
+            });
+
+            // Update stats
+            document.getElementById('statResultsTotal').textContent = rawResults.length;
+            document.getElementById('statUnder16').textContent = under16Count;
+            document.getElementById('statMatched').textContent = matchedPlayers.length;
+            document.getElementById('statNew').textContent = newEligiblePlayers.length;
+            document.getElementById('statMissing').textContent = missingPlayers.length;
+
+            renderNewPlayersTable();
+            renderMissingPlayersTable();
+            renderMatchedPlayersTable();
+            updateSubmitSummary();
+
+            document.getElementById('resultsContainer').style.display = 'block';
+            statusEl.innerHTML = `Comparison complete! Found <strong>${eligibleByName.size}</strong> eligible (16+) unique players on the results sheet.`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderNewPlayersTable() {
+            const tbody = document.getElementById('newPlayersBody');
+            if (!newEligiblePlayers.length) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No new eligible players found.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = newEligiblePlayers.map((p, idx) => `
+                <tr>
+                    <td>
+                        <label class="checkbox-label">
+                            <input type="checkbox" ${p.include ? 'checked' : ''} onchange="newEligiblePlayers[${idx}].include = this.checked; updateSubmitSummary();">
+                        </label>
+                    </td>
+                    <td><strong>${escapeHtml(p.newId)}</strong></td>
+                    <td>${escapeHtml(p.cometName)}</td>
+                    <td>${escapeHtml(p.dobDisplay)}</td>
+                    <td>${p.age}</td>
+                    <td><span class="badge ${p.status.toUpperCase() === 'APPROVED' ? 'badge-active' : 'badge-warn'}">${escapeHtml(p.status || 'N/A')}</span></td>
+                    <td><input type="text" value="${escapeHtml(p.lineUpName)}" oninput="newEligiblePlayers[${idx}].lineUpName = this.value;"></td>
+                    <td><input type="text" value="${escapeHtml(p.sponsor)}" placeholder="Optional sponsor" oninput="newEligiblePlayers[${idx}].sponsor = this.value;"></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderMissingPlayersTable() {
+            const tbody = document.getElementById('missingPlayersBody');
+            if (!missingPlayers.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Every player in your Player List is on the eligible Results sheet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = missingPlayers.map((p, idx) => `
+                <tr>
+                    <td>
+                        <label class="checkbox-label danger">
+                            <input type="checkbox" ${p.markInactive ? 'checked' : ''} onchange="missingPlayers[${idx}].markInactive = this.checked; updateMissingBadge(${idx}); updateSubmitSummary();">
+                            Inactive
+                        </label>
+                    </td>
+                    <td><strong>${escapeHtml(p.id)}</strong></td>
+                    <td>${escapeHtml(p.cometName)}</td>
+                    <td>${escapeHtml(p.lineUpName)}</td>
+                    <td>${escapeHtml(p.sponsor)}</td>
+                    <td id="missingBadge_${idx}">
+                        <span class="badge ${p.markInactive ? 'badge-inactive' : 'badge-active'}">${p.markInactive ? 'Inactive' : 'Active'}</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateMissingBadge(idx) {
+            const cell = document.getElementById(`missingBadge_${idx}`);
+            if (!cell) return;
+            const inactive = missingPlayers[idx].markInactive;
+            cell.innerHTML = `<span class="badge ${inactive ? 'badge-inactive' : 'badge-active'}">${inactive ? 'Inactive' : 'Active'}</span>`;
+        }
+
+        function renderMatchedPlayersTable() {
+            const tbody = document.getElementById('matchedPlayersBody');
+            if (!matchedPlayers.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No matching players found.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = matchedPlayers.map(p => `
+                <tr>
+                    <td><strong>${escapeHtml(p.id)}</strong></td>
+                    <td>${escapeHtml(p.cometName)}</td>
+                    <td>${escapeHtml(p.lineUpName)}</td>
+                    <td>${escapeHtml(p.sponsor)}</td>
+                    <td>${p.age}</td>
+                    <td><span class="badge badge-active">Active</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function toggleAllNew(state) {
+            newEligiblePlayers.forEach(p => p.include = state);
+            renderNewPlayersTable();
+            updateSubmitSummary();
+        }
+
+        function toggleAllMissing(state) {
+            missingPlayers.forEach(p => p.markInactive = state);
+            renderMissingPlayersTable();
+            updateSubmitSummary();
+        }
+
+        function updateSubmitSummary() {
+            const addedCount = newEligiblePlayers.filter(p => p.include).length;
+            const inactiveCount = missingPlayers.filter(p => p.markInactive).length;
+            const activeCount = matchedPlayers.length + (missingPlayers.length - inactiveCount) + addedCount;
+            document.getElementById('submitSummary').innerHTML =
+                `Export summary: <strong>${activeCount}</strong> Active, <strong>${inactiveCount}</strong> Inactive, <strong>${addedCount}</strong> new players added.`;
+        }
+
+        function csvEscape(val) {
+            const str = String(val ?? '');
+            if (/[",\r\n]/.test(str)) {
+                return `"${str.replace(/"/g, '""')}"`;
+            }
+            return str;
+        }
+
+        function submitAndDownloadCsv() {
+            const updatedRows = [];
+
+            // Keep original Player List order, updating Active status
+            const inactiveById = new Set(missingPlayers.filter(p => p.markInactive).map(p => p.id + '|' + p.cometName));
+
+            currentPlayerList.forEach(p => {
+                const isInactive = inactiveById.has(p.id + '|' + p.cometName);
+                updatedRows.push({
+                    ID: p.id,
+                    'COMET Name': p.cometName,
+                    'Line Up Name': p.lineUpName,
+                    Sponsor: p.sponsor,
+                    Active: isInactive ? 'Inactive' : 'Active'
+                });
+            });
+
+            // Append newly selected eligible players with sequential WG IDs
+            let nextNum = maxWgNumber + 1;
+            newEligiblePlayers.forEach(p => {
+                if (!p.include) return;
+                updatedRows.push({
+                    ID: `WG${nextNum++}`,
+                    'COMET Name': p.cometName,
+                    'Line Up Name': (p.lineUpName || p.cometName).trim(),
+                    Sponsor: (p.sponsor || '').trim(),
+                    Active: 'Active'
+                });
+            });
+
+            const headers = ['ID', 'COMET Name', 'Line Up Name', 'Sponsor', 'Active'];
+            const csvLines = [
+                headers.join(','),
+                ...updatedRows.map(r => headers.map(h => csvEscape(r[h])).join(','))
+            ];
+
+            const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'Player List.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
