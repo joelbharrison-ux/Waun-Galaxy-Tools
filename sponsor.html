@@ -350,23 +350,11 @@
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
-            padding: 24px 40px 28px;
-            gap: 14px;
-        }
-        .player-id-tag {
-            display: inline-block;
-            width: fit-content;
-            background: var(--accent-green);
-            color: #000;
-            font-size: 24px;
-            font-weight: 900;
-            padding: 6px 16px;
-            border-radius: 5px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
+            padding: 24px 40px 26px;
+            gap: 12px;
         }
         .player-name-hero {
-            font-size: 82px;
+            font-size: 86px;
             font-weight: 900;
             text-transform: uppercase;
             line-height: 0.96;
@@ -386,12 +374,12 @@
             z-index: 10;
             background: #050607;
             border-top: 6px solid var(--accent-green);
-            padding: 24px 36px;
+            padding: 26px 36px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 28px;
-            min-height: 220px;
+            min-height: 230px;
         }
 
         .sponsor-info {
@@ -431,19 +419,77 @@
             object-fit: contain;
         }
 
-        .packages-showcase {
+        .packages-list-panel {
+            position: relative;
+            z-index: 10;
+            background: #050607;
+            border-top: 6px solid var(--accent-green);
+            padding: 26px 36px 30px;
             display: none;
-            width: 100%;
             flex-direction: column;
-            gap: 12px;
+            gap: 16px;
         }
-        .packages-showcase img {
-            width: 100%;
-            max-height: 410px;
-            object-fit: contain;
-            background: #ffffff;
-            border-radius: 10px;
-            padding: 10px;
+        .packages-heading {
+            font-size: 24px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--accent-green);
+        }
+        .packages-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+        .package-card {
+            background: #121619;
+            border: 2px solid #2d343b;
+            border-radius: 12px;
+            padding: 18px 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .package-card.featured {
+            border-color: var(--accent-green);
+        }
+        .package-name {
+            font-size: 22px;
+            font-weight: 900;
+            text-transform: uppercase;
+            line-height: 1.15;
+            color: #ffffff;
+        }
+        .package-price {
+            font-size: 46px;
+            font-weight: 900;
+            color: var(--accent-green);
+            line-height: 1;
+        }
+        .package-perks {
+            list-style: none;
+            margin: 4px 0 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #d1d5db;
+            line-height: 1.25;
+        }
+        .package-perks li::before {
+            content: "✓ ";
+            color: var(--accent-green);
+            font-weight: 900;
+        }
+        .packages-contact {
+            font-size: 18px;
+            font-weight: 700;
+            color: #9ca3af;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
         }
 
         .tuning-box {
@@ -549,11 +595,7 @@
             </div>
 
             <div id="unsponsoredControls" style="display:none;">
-                <div class="field">
-                    <label for="packagesImagePath">Packages Graphic</label>
-                    <input type="text" id="packagesImagePath" value="Packages.jpg" oninput="updatePoster()">
-                </div>
-                <div class="hint">No sponsor listed for this player. The poster automatically switches to <strong>Player Sponsorship Opportunity</strong> and displays <strong>Packages.jpg</strong>.</div>
+                <div class="hint">No sponsor listed for this player. The poster automatically switches to <strong>Player Sponsorship Opportunity</strong> and lists the three packages from <strong>Packages.jpg</strong>.</div>
             </div>
 
             <h2>4. Colours</h2>
@@ -593,7 +635,6 @@
                         </div>
 
                         <div class="poster-body">
-                            <div class="player-id-tag" id="posterPlayerId">WG1</div>
                             <div class="player-name-hero" id="posterPlayerName">PLAYER NAME</div>
                             <div class="player-subtitle" id="posterPlayerSubtitle">Squad Profile</div>
                         </div>
@@ -608,10 +649,35 @@
                             </div>
                         </div>
 
-                        <div class="poster-bottom-panel" id="packagesPanel" style="display:none;">
-                            <div class="packages-showcase" id="packagesShowcase">
-                                <img id="posterPackagesImg" src="Packages.jpg" alt="Sponsorship Packages">
+                        <div class="packages-list-panel" id="packagesPanel" style="display:none;">
+                            <div class="packages-heading">Sponsorship Packages</div>
+                            <div class="packages-grid">
+                                <div class="package-card">
+                                    <div class="package-name">Player Sponsor</div>
+                                    <div class="package-price">£200</div>
+                                    <ul class="package-perks">
+                                        <li>Sponsor an individual player</li>
+                                        <li>Recognition across club platforms</li>
+                                    </ul>
+                                </div>
+                                <div class="package-card featured">
+                                    <div class="package-name">Player Sponsor + Banner</div>
+                                    <div class="package-price">£350</div>
+                                    <ul class="package-perks">
+                                        <li>Everything in Player Sponsor</li>
+                                        <li>Advertising banner displayed at our ground</li>
+                                    </ul>
+                                </div>
+                                <div class="package-card">
+                                    <div class="package-name">Player Sponsor + Double Banner</div>
+                                    <div class="package-price">£500</div>
+                                    <ul class="package-perks">
+                                        <li>Full player sponsorship</li>
+                                        <li>Two advertising banners for maximum visibility</li>
+                                    </ul>
+                                </div>
                             </div>
+                            <div class="packages-contact">waunafccic@gmail.com &nbsp;•&nbsp; 07826891766 &nbsp;•&nbsp; @waunarlwyddgalaxyafc</div>
                         </div>
                     </div>
                 </div>
@@ -736,7 +802,6 @@
                 const cols = splitCsvLine(lines[i], sep);
                 if (!cols.some(Boolean)) continue;
                 const activeVal = activeIdx !== -1 ? (cols[activeIdx] || '').trim().toLowerCase() : 'active';
-                // Include players marked Active or blank (legacy CSVs without Active filled)
                 if (activeVal === 'inactive') continue;
 
                 const id = idIdx !== -1 ? cols[idIdx] : `WG${i}`;
@@ -878,7 +943,6 @@
             document.getElementById('playerCustomPhotoPath').value = images[0] || '';
             document.getElementById('sponsorNameInput').value = player.sponsor || '';
 
-            // Auto-select matching sponsor logo if filename matches
             if (player.sponsor) {
                 const slug = player.sponsor.toLowerCase().replace(/[^a-z0-9]/g, '');
                 const repoSel = document.getElementById('sponsorLogoRepoSelect');
@@ -978,13 +1042,11 @@
                 ? 'Player Sponsor'
                 : 'Player Sponsorship Opportunity';
 
-            document.getElementById('posterPlayerId').textContent = player.id;
             document.getElementById('posterPlayerName').textContent = player.displayName;
             document.getElementById('posterPlayerSubtitle').textContent = isSponsored
                 ? 'Backed By Our Club Partners'
                 : 'Sponsor This Player For The Season';
 
-            // Player image
             const photoImg = document.getElementById('posterPlayerPhoto');
             const customPath = (document.getElementById('playerCustomPhotoPath').value || '').trim();
             const photoSrc = playerUploadedPhotoData || customPath;
@@ -998,15 +1060,12 @@
             }
             applyPhotoTransform();
 
-            // Bottom panel: sponsored vs packages
             const sponsoredPanel = document.getElementById('sponsoredPanel');
             const packagesPanel = document.getElementById('packagesPanel');
-            const packagesShowcase = document.getElementById('packagesShowcase');
 
             if (isSponsored) {
                 sponsoredPanel.style.display = 'flex';
                 packagesPanel.style.display = 'none';
-                packagesShowcase.style.display = 'none';
 
                 document.getElementById('posterSponsorName').textContent = sponsorName;
 
@@ -1029,9 +1088,6 @@
             } else {
                 sponsoredPanel.style.display = 'none';
                 packagesPanel.style.display = 'flex';
-                packagesShowcase.style.display = 'flex';
-                const pkgImg = document.getElementById('posterPackagesImg');
-                pkgImg.src = (document.getElementById('packagesImagePath').value || 'Packages.jpg').trim();
             }
         }
 
